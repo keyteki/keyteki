@@ -1,6 +1,6 @@
 /*eslint no-console:0 */
 const fs = require('fs');
-const { fabric } = require('fabric');
+const fabric = require('../../fabric');
 const path = require('path');
 const KeyForgeHalfSizeBuild = require('./KeyForgeHalfSizeBuild');
 
@@ -35,8 +35,12 @@ class KeyforgeImageSource {
         canvas.setDimensions({ width: 300, height: 420 });
         const bottom = await this.loadImage(path.join(imageLangDir, card + '.png'));
         const top = await this.loadImage(path.join(imageLangDir, card + '2.png'));
-        top.rotate(-90).scaleToWidth(300).set({ top: 210, left: 0 });
-        bottom.rotate(-90).scaleToWidth(300).set({ top: 420, left: 0 });
+        top.rotate(-90);
+        top.scaleToWidth(300);
+        top.set({ top: 210, left: 0 });
+        bottom.rotate(-90);
+        bottom.scaleToWidth(300);
+        bottom.set({ top: 420, left: 0 });
 
         canvas.add(top);
         canvas.add(bottom);
@@ -52,9 +56,7 @@ class KeyforgeImageSource {
     }
 
     loadImage(imgPath) {
-        return new Promise((resolve) => {
-            fabric.Image.fromURL(`file://${imgPath}`, (image) => resolve(image));
-        });
+        return fabric.Image.fromURL(`file://${imgPath}`);
     }
 }
 

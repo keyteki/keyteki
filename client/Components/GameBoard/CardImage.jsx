@@ -1,10 +1,8 @@
-import * as fabricModule from 'fabric';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { buildCard, houselessCards } from '../../archonMaker';
-
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
+import { fabric } from '../../fabric';
 
 /**
  * @typedef CardImageProps

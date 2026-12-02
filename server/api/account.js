@@ -6,7 +6,7 @@ const moment = require('moment');
 const EmailService = require('../services/EmailService');
 const fs = require('fs');
 const path = require('path');
-const { fabric } = require('fabric');
+const fabric = require('../fabric');
 
 const logger = require('../log.js');
 const { wrapAsync } = require('../util.js');
@@ -164,33 +164,34 @@ async function getRandomAvatar(user) {
     await fs.promises.writeFile(buildPngPath('public/img/avatar', user.username), avatar);
 }
 
-function processImage(image, width, height) {
-    return new Promise((resolve, reject) => {
-        const canvas = new fabric.StaticCanvas();
-        canvas.setWidth(width);
-        canvas.setHeight(height);
-        fabric.Image.fromURL(
-            'data:image/png;base64,' + image,
-            (img) => {
-                if (!img || img.getElement() == null) {
-                    reject(new Error('Error occurred in fabric'));
-                } else {
-                    img.scaleToWidth(width)
-                        .scaleToHeight(height)
-                        .set({
-                            originX: 'center',
-                            originY: 'center',
-                            left: width / 2,
-                            top: height / 2
-                        });
-                    canvas.add(img);
-                    canvas.renderAll();
-                    resolve(canvas);
-                }
-            },
-            { crossOrigin: 'anonymous' }
-        );
+async function processImage(image, width, height) {
+    const canvas = new fabric.StaticCanvas();
+    canvas.setDimensions({ width, height });
+
+    let img;
+    try {
+        img = await fabric.Image.fromURL('data:image/png;base64,' + image, {
+            crossOrigin: 'anonymous'
+        });
+    } catch {
+        throw new Error('Error occurred in fabric');
+    }
+
+    if (!img || img.getElement() == null) {
+        throw new Error('Error occurred in fabric');
+    }
+
+    img.scaleToWidth(width);
+    img.scaleToHeight(height);
+    img.set({
+        originX: 'center',
+        originY: 'center',
+        left: width / 2,
+        top: height / 2
     });
+    canvas.add(img);
+    canvas.renderAll();
+    return canvas;
 }
 
 async function processAvatar(newUser, user) {

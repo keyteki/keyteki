@@ -1,7 +1,5 @@
-import * as fabricModule from 'fabric';
 import QRCode from 'qrcode';
-
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
+import { fabric } from './fabric';
 
 import { Constants } from './constants';
 
@@ -121,32 +119,27 @@ export const houselessCards = [
     ...skybeasts
 ];
 
-export const loadImage = (url) => {
-    return new Promise((resolve) => {
-        if (!url) {
-            resolve(new fabric.Image());
-            return;
-        }
-        fabric.util.loadImage(url, async (image) => {
-            if (image) {
-                resolve(new fabric.Image(image, imgOptions));
-                return;
-            }
+const loadImageElement = (url) => fabric.util.loadImage(url).catch(() => null);
 
-            const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
-            if (locale) {
-                fabric.util.loadImage(url.replace(`/${locale}/`, '/'), (image) => {
-                    if (image) {
-                        resolve(new fabric.Image(image, imgOptions));
-                        return;
-                    }
-                    resolve(new fabric.Image());
-                });
-                return;
-            }
-            resolve(new fabric.Image());
-        });
-    });
+export const loadImage = async (url) => {
+    if (!url) {
+        return new fabric.Image();
+    }
+
+    const image = await loadImageElement(url);
+    if (image) {
+        return new fabric.Image(image, imgOptions);
+    }
+
+    const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
+    if (locale) {
+        const fallback = await loadImageElement(url.replace(`/${locale}/`, '/'));
+        if (fallback) {
+            return new fabric.Image(fallback, imgOptions);
+        }
+    }
+
+    return new fabric.Image();
 };
 
 const initCanvas = (canvas) => {
@@ -316,8 +309,8 @@ const placeCard = (canvas, card, language, x, y) => {
                 top: y,
                 shadow: new fabric.Shadow(shadowProps)
             })
-            .scaleToWidth(20)
-            .scaleToHeight(20);
+            .scaleToWidth(20);
+        tokenHouseImage.scaleToHeight(20);
         canvas.add(tokenHouseImage);
     }
 };
@@ -391,8 +384,7 @@ export const buildDeckList = async (
     const lineStyle = { fill: 'black', stroke: 'black', strokeWidth: 2 };
 
     if (!deck.houses) {
-        canvas.setWidth(width);
-        canvas.setHeight(600);
+        canvas.setDimensions({ width, height: 600 });
         buildFailImage(canvas, size, width, 600);
         return;
     }
@@ -431,8 +423,7 @@ export const buildDeckList = async (
 
     const height = 600;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width, height });
 
     const houseData = {
         size: 35,
@@ -506,8 +497,8 @@ export const buildDeckList = async (
                 top: houseData[index].y,
                 shadow: new fabric.Shadow(shadowProps)
             })
-            .scaleToWidth(30)
-            .scaleToHeight(30);
+            .scaleToWidth(30);
+        houseImage.scaleToHeight(30);
 
         const houseText = new fabric.Text(
             translate(house).replace(/^\w/, (c) => c.toUpperCase()),
@@ -517,7 +508,7 @@ export const buildDeckList = async (
                 fontSize: 25
             }
         ).set({ left: houseData[index].x + 35, top: houseData[index].y + 5 });
-        canvas.add(houseText).add(houseImage);
+        canvas.add(houseText, houseImage);
     }
 
     // Place prophecies in a single row evenly spaced across the bottom
@@ -627,8 +618,7 @@ export const buildCardBack = async (canvas, deck, size, showDeckName) => {
     const width = 300;
     const height = 420;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width, height });
 
     if (!deck.houses) {
         buildFailImage(canvas, size, width, height);
@@ -1048,7 +1038,7 @@ const applyFilters = (canvas, size, width) => {
     const finalImage = new fabric.Image(canvas.toCanvasElement(), imgOptions);
     canvas.clear();
     finalImage.filters.push(
-        new fabric.Image.filters.Resize({
+        new fabric.filters.Resize({
             resizeType: 'lanczos',
             lanczosLobes: 3,
             scaleX: scale,

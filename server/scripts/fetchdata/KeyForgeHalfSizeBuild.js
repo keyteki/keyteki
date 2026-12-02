@@ -1,11 +1,8 @@
-const { fabric } = require('fabric');
+const fabric = require('../../fabric');
 const { registerFont } = require('canvas');
 const fs = require('fs');
 const path = require('path');
-const loadImage = (imgPath) =>
-    new Promise((resolve) => {
-        fabric.Image.fromURL(imgPath, (image) => resolve(image));
-    });
+const loadImage = (imgPath) => fabric.Image.fromURL(imgPath);
 const parameters = {
     action: { top: 0, height: 250, width: 297.5 },
     artifact: { top: 0, height: 250, width: 297.5 },

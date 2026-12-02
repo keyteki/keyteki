@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as fabricModule from 'fabric';
-
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
-
 import { buildDeckList } from '../../archonMaker';
+import { fabric } from '../../fabric';
 
 /**
  * @typedef IdentityCardProps
