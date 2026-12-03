@@ -38,6 +38,7 @@
     --color-role-contributor: var(--role-contributor);
     --color-role-supporter: var(--role-supporter);
     --color-role-winner: var(--role-winner);
+    --color-role-previous-winner: var(--role-previous-winner);
     --color-first-player: var(--first-player);
     --color-first-player-fg: var(--first-player-fg);
 }

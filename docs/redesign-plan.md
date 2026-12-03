@@ -76,18 +76,20 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
         shared components.
 -   [ ] `ChatArea` moves to phase 1 with the lobby chat, and `FullscreenButton` to phase 7 with
         the game menu.
--   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them (phase 1).
+-   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them. After phase 1 only
+        the profile, the board and Wrapped use them; `AlertPanel` and `ApiStatus` are thin wrappers
+        over `Notice` for now and need doing properly.
 
 ### Phase 1: site pages
 
--   [ ] Navbar and footer in the new look.
--   [ ] Every page on `Page` and `Frame`: lobby, decks, deck view and import, Alliance builder,
+-   [x] Navbar and footer in the new look.
+-   [x] Every page on `Page` and `Frame`: lobby, decks, deck view and import, Alliance builder,
         tournament lobby, stats, login, register, password pages, about, how to play, privacy,
         Patreon, security, block list, not found.
--   [ ] Admin pages under `AdminPage` with the section rail.
--   [ ] Decks and games lists become cards below 640px.
--   [ ] Long-text pages in `prose-site`.
--   [ ] Lobby fixes from #3846: spinner on game buttons until the server answers, refusals shown in
+-   [x] Admin pages under `AdminPage` with the section rail.
+-   [x] Decks and games lists become cards below 640px.
+-   [x] Long-text pages in `prose-site`.
+-   [x] Lobby fixes from #3846: spinner on game buttons until the server answers, refusals shown in
         the games list, removed games cleared, full screen button only where it works, long links
         wrap.
 

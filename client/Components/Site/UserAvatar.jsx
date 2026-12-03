@@ -1,10 +1,8 @@
 import React from 'react';
 import { Avatar } from '@heroui/react';
 
-const UserAvatar = ({ username, version, size, className, style }) => {
-    const src = username
-        ? `/img/avatar/${username}.png${version !== undefined ? `?v=${version}` : ''}`
-        : undefined;
+const UserAvatar = ({ username, avatar, size, className, style }) => {
+    const src = avatar ? `/img/avatar/${avatar}.png` : undefined;
 
     return (
         <Avatar size={size} className={className} style={style}>

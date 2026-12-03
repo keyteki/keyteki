@@ -70,7 +70,7 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
 
     return (
         <div>
-            <label className='mb-1 block text-sm text-foreground'>{label}</label>
+            {label && <span className='mb-1 block text-sm text-ink-dim'>{label}</span>}
             <Popover
                 id={panelId}
                 isOpen={isOpen}
@@ -87,10 +87,13 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
                         variant='tertiary'
                     >
                         <span className='truncate text-left'>{triggerLabel}</span>
-                        <Icon className='text-muted' icon={isOpen ? faChevronUp : faChevronDown} />
+                        <Icon
+                            className='text-ink-faint'
+                            icon={isOpen ? faChevronUp : faChevronDown}
+                        />
                     </Button>
                 </Popover.Trigger>
-                <Popover.Content className='w-[min(520px,calc(100vw-3rem))] max-w-full rounded-md border border-[color:var(--table-border)] !bg-[var(--surface)] p-2 !text-foreground shadow-[var(--overlay-shadow)] dark:border-white/10 dark:!bg-zinc-900/95 dark:!text-zinc-100'>
+                <Popover.Content className='w-[min(520px,calc(100vw-3rem))] max-w-full p-2'>
                     <Popover.Dialog>
                         <div className='mb-2 flex items-center gap-2'>
                             <Input
@@ -123,39 +126,25 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
                                 return (
                                     <Checkbox
                                         key={expansion.value}
-                                        className={`w-full rounded px-2 py-1.5 text-sm transition [&_[data-slot=label]]:!text-foreground [&_[data-slot=label]]:!opacity-100 [&_[data-slot=wrapper]]:!opacity-100 ${
-                                            checked
-                                                ? 'bg-[var(--table-selected-bg)] !text-foreground dark:bg-[var(--table-selected-bg)] dark:!text-zinc-100 dark:[&_[data-slot=label]]:!text-zinc-100'
-                                                : '!text-foreground hover:bg-[var(--table-row-hover)] dark:text-zinc-300 dark:hover:bg-zinc-800/70'
+                                        className={`w-full rounded-sm px-2 py-1.5 text-sm text-ink transition-colors ${
+                                            checked ? 'bg-action-wash' : 'hover:bg-quiet'
                                         }`}
                                         isSelected={checked}
                                         variant='tertiary'
                                         onChange={(isSelected) => toggleSet(expansion, isSelected)}
                                     >
-                                        <span className='text-foreground dark:text-zinc-100'>
-                                            {expansionLabel}
-                                        </span>
+                                        <span>{expansionLabel}</span>
                                     </Checkbox>
                                 );
                             })}
                         </div>
 
-                        <div className='mt-2 border-t border-[color:var(--table-border)] pt-2 dark:border-white/10'>
+                        <div className='mt-2 border-t border-gold-hair pt-2'>
                             <div className='mt-2 flex items-center justify-between gap-2'>
-                                <Button
-                                    className='h-auto min-h-0 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-[var(--table-row-hover)] hover:text-[color:var(--brand)]'
-                                    size='sm'
-                                    variant='ghost'
-                                    onPress={selectAllSets}
-                                >
+                                <Button size='sm' variant='tertiary' onPress={selectAllSets}>
                                     {t('Select all')}
                                 </Button>
-                                <Button
-                                    className='h-auto min-h-0 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-[var(--table-row-hover)] hover:text-[color:var(--brand)]'
-                                    size='sm'
-                                    variant='ghost'
-                                    onPress={clearAllSets}
-                                >
+                                <Button size='sm' variant='tertiary' onPress={clearAllSets}>
                                     {t('Clear all')}
                                 </Button>
                             </div>

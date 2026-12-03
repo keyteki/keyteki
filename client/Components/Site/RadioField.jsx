@@ -3,7 +3,7 @@ import { Label, Radio, RadioGroup } from '@heroui/react';
 import classNames from 'classnames';
 
 export const tileClassName =
-    'w-full cursor-pointer rounded-sm border border-gold-hair p-2 hover:bg-quiet data-[selected=true]:border-gold data-[selected=true]:bg-quiet';
+    'm-0 w-full cursor-pointer rounded-sm border border-gold-hair p-2 hover:bg-quiet data-[selected=true]:border-gold data-[selected=true]:bg-quiet';
 
 export const RadioOption = ({ value, className, contentClassName, children }) => (
     <Radio value={value} className={classNames('relative', className)}>

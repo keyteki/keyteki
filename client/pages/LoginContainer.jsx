@@ -5,7 +5,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import Login from '../Components/Login';
-import Panel from '../Components/Site/Panel';
+import Page from '../Components/Site/Page';
+import Frame from '../Components/Site/Frame';
 import ApiStatus from '../Components/Site/ApiStatus';
 import { useLoginAccountMutation } from '../redux/api';
 import { lobbyAuthenticateRequested, lobbyConnectRequested } from '../redux/socketActions';
@@ -50,12 +51,15 @@ const LoginContainer = () => {
           };
 
     return (
-        <div className='mx-auto w-full max-w-2xl'>
-            <Panel title={t('Login')}>
+        <Page size='narrow'>
+            <Frame title={t('Login')}>
                 <ApiStatus state={apiState} onClose={() => loginState.reset()} />
-                <Login onSubmit={(values) => loginAccount(values)} />
-            </Panel>
-        </div>
+                <Login
+                    isPending={loginState.isLoading}
+                    onSubmit={(values) => loginAccount(values)}
+                />
+            </Frame>
+        </Page>
     );
 };
 

@@ -121,6 +121,10 @@
         background: var(--color-quiet);
     }
 
+    .table-root .table__row[data-selected='true'] .table__cell {
+        background: var(--color-action-wash);
+    }
+
     .frame::before {
         content: '';
         position: absolute;

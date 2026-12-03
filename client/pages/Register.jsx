@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { Formik } from 'formik';
 import * as yup from 'yup';
-import { Button, Input, Label, toast } from '@heroui/react';
+import { Button, toast } from '@heroui/react';
 
 import AlertPanel from '../Components/Site/AlertPanel.jsx';
-import Panel from '../Components/Site/Panel.jsx';
+import Page from '../Components/Site/Page';
+import Field from '../Components/Site/Field';
+import Frame from '../Components/Site/Frame';
 import Link from '../Components/Navigation/Link.jsx';
 import { useRegisterAccountMutation } from '../redux/api';
 
@@ -66,11 +68,11 @@ const Register = () => {
     const initialValues = { username: '', email: '', password: '', password1: '' };
 
     return (
-        <div className='mx-auto w-full max-w-2xl'>
-            {errorBar}
-            <Panel title={t('Register an account')}>
+        <Page size='narrow'>
+            <Frame title={t('Register an account')}>
+                {errorBar}
                 <Trans i18nKey='register.disclosure'>
-                    <p>
+                    <p className='text-sm text-ink-dim'>
                         We require information from you in order to service your access to the site.
                         Please see the <Link href='/privacy'>privacy policy</Link> for details on
                         why we need this information and what we do with it. Please pay particular
@@ -89,103 +91,56 @@ const Register = () => {
                     initialValues={initialValues}
                 >
                     {(formProps) => (
-                        <form onSubmit={formProps.handleSubmit} className='space-y-3'>
-                            <div>
-                                <Label className='sr-only' htmlFor='username'>
-                                    {t('Username')}
-                                </Label>
-                                <Input
-                                    id='username'
-                                    name='username'
-                                    value={formProps.values.username}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    placeholder={t('Username')}
-                                    variant='tertiary'
-                                    className='w-full'
-                                />
-                                {formProps.touched.username && formProps.errors.username ? (
-                                    <div className='mt-1 text-sm text-red-300'>
-                                        {formProps.errors.username}
-                                    </div>
-                                ) : null}
-                            </div>
-                            <div>
-                                <Label className='sr-only' htmlFor='email'>
-                                    {t('Email Address')}
-                                </Label>
-                                <Input
-                                    id='email'
-                                    name='email'
-                                    value={formProps.values.email}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    placeholder={t('Email Address')}
-                                    variant='tertiary'
-                                    className='w-full'
-                                />
-                                {formProps.touched.email && formProps.errors.email ? (
-                                    <div className='mt-1 text-sm text-red-300'>
-                                        {formProps.errors.email}
-                                    </div>
-                                ) : null}
-                            </div>
-                            <div>
-                                <Label className='sr-only' htmlFor='password'>
-                                    {t('Password')}
-                                </Label>
-                                <Input
-                                    id='password'
-                                    name='password'
-                                    type='password'
-                                    value={formProps.values.password}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    placeholder={t('Password')}
-                                    variant='tertiary'
-                                    className='w-full'
-                                />
-                                {formProps.touched.password && formProps.errors.password ? (
-                                    <div className='mt-1 text-sm text-red-300'>
-                                        {formProps.errors.password}
-                                    </div>
-                                ) : null}
-                            </div>
-                            <div>
-                                <Label className='sr-only' htmlFor='password1'>
-                                    {t('Password (again)')}
-                                </Label>
-                                <Input
-                                    id='password1'
-                                    name='password1'
-                                    type='password'
-                                    value={formProps.values.password1}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    placeholder={t('Password (again)')}
-                                    variant='tertiary'
-                                    className='w-full'
-                                />
-                                {formProps.touched.password1 && formProps.errors.password1 ? (
-                                    <div className='mt-1 text-sm text-red-300'>
-                                        {formProps.errors.password1}
-                                    </div>
-                                ) : null}
-                            </div>
-                            <div className='pt-1'>
-                                <Button
-                                    type='submit'
-                                    variant='primary'
-                                    isPending={registerState.isLoading}
-                                >
-                                    {t('Register')}
-                                </Button>
-                            </div>
+                        <form onSubmit={formProps.handleSubmit} className='flex flex-col gap-4'>
+                            <Field
+                                label={t('Username')}
+                                autoComplete='username'
+                                {...formProps.getFieldProps('username')}
+                                isInvalid={
+                                    !!(formProps.touched.username && formProps.errors.username)
+                                }
+                                errorMessage={formProps.errors.username}
+                            />
+                            <Field
+                                label={t('Email Address')}
+                                autoComplete='email'
+                                {...formProps.getFieldProps('email')}
+                                isInvalid={!!(formProps.touched.email && formProps.errors.email)}
+                                errorMessage={formProps.errors.email}
+                            />
+                            <Field
+                                label={t('Password')}
+                                type='password'
+                                autoComplete='new-password'
+                                {...formProps.getFieldProps('password')}
+                                isInvalid={
+                                    !!(formProps.touched.password && formProps.errors.password)
+                                }
+                                errorMessage={formProps.errors.password}
+                            />
+                            <Field
+                                label={t('Password (again)')}
+                                type='password'
+                                autoComplete='new-password'
+                                {...formProps.getFieldProps('password1')}
+                                isInvalid={
+                                    !!(formProps.touched.password1 && formProps.errors.password1)
+                                }
+                                errorMessage={formProps.errors.password1}
+                            />
+                            <Button
+                                className='w-full'
+                                type='submit'
+                                variant='primary'
+                                isPending={registerState.isLoading}
+                            >
+                                {t('Register')}
+                            </Button>
                         </form>
                     )}
                 </Formik>
-            </Panel>
-        </div>
+            </Frame>
+        </Page>
     );
 };
 

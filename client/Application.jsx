@@ -173,7 +173,7 @@ const Application = () => {
             return;
         }
 
-        bgRef.current.style.backgroundImage = 'none';
+        bgRef.current.style.backgroundImage = '';
     }, [backgrounds, gameBoardVisible, user]);
 
     let component = <AppRoutes user={user} currentGame={currentGame} />;
@@ -195,10 +195,13 @@ const Application = () => {
     }
 
     return (
-        <div className='bg' ref={bgRef}>
-            <Navigation appName='The Crucible Online' user={user} />
-            <div className='wrapper'>
-                <div className='mx-auto w-full pt-14 px-3 sm:px-4 lg:max-w-[92vw] lg:px-6 2xl:max-w-screen-2xl'>
+        <>
+            <Navigation user={user} />
+            <main
+                ref={bgRef}
+                className='site-bg absolute inset-x-0 bottom-0 top-12 overflow-y-auto bg-cover bg-center bg-no-repeat'
+            >
+                <div className='mx-auto h-full w-full px-1 sm:px-2 lg:max-w-[92vw] 2xl:max-w-screen-2xl'>
                     <ErrorBoundary
                         navigate={navigate}
                         errorPath={path}
@@ -207,11 +210,8 @@ const Application = () => {
                         {component}
                     </ErrorBoundary>
                 </div>
-            </div>
-            <div className='font-sans' style={{ zIndex: -999 }}>
-                &nbsp;
-            </div>
-        </div>
+            </main>
+        </>
     );
 };
 

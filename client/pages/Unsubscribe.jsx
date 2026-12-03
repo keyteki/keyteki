@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@heroui/react';
 
 import AlertPanel from '../Components/Site/AlertPanel';
-import Panel from '../Components/Site/Panel';
+import Frame from '../Components/Site/Frame';
+import Page from '../Components/Site/Page';
 import { useUnsubscribeMutation } from '../redux/api';
 
 /**
@@ -34,7 +35,7 @@ const Unsubscribe = ({ id, token }) => {
         );
     } else {
         content = (
-            <div className='flex flex-col items-center gap-3 py-2 text-center'>
+            <div className='flex flex-col gap-4'>
                 {error && (
                     <AlertPanel
                         type='danger'
@@ -43,7 +44,7 @@ const Unsubscribe = ({ id, token }) => {
                         }
                     />
                 )}
-                <p className='m-0'>
+                <p className='text-sm text-ink-dim'>
                     {t(
                         "Stop occasional emails, such as your yearly Archon's Chronicle? Emails about your account, like password resets, will still be sent."
                     )}
@@ -60,11 +61,9 @@ const Unsubscribe = ({ id, token }) => {
     }
 
     return (
-        <div className='mx-auto w-full max-w-xl'>
-            <Panel title={t('Unsubscribe')} contentClassName='px-4 py-4'>
-                {content}
-            </Panel>
-        </div>
+        <Page size='narrow'>
+            <Frame title={t('Unsubscribe')}>{content}</Frame>
+        </Page>
     );
 };
 

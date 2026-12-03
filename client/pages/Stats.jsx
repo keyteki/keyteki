@@ -4,9 +4,12 @@ import { useSelector } from 'react-redux';
 import { Button } from '@heroui/react';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 
-import AlertPanel from '../Components/Site/AlertPanel';
 import Icon from '../Components/Icon';
-import Panel from '../Components/Site/Panel';
+import Page from '../Components/Site/Page';
+import Frame from '../Components/Site/Frame';
+import Notice from '../Components/Site/Notice';
+import SelectField from '../Components/Site/SelectField';
+import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import MonthlyStats from '../Components/Stats/MonthlyStats';
 import { useGetMonthlyStatsQuery } from '../redux/api';
 
@@ -19,7 +22,13 @@ const Stats = () => {
 
     if (!user) {
         return (
-            <AlertPanel type='danger' message={t('You need to be logged in to view your stats')} />
+            <Page size='narrow'>
+                <Frame title={t('Your Stats')}>
+                    <Notice kind='warning'>
+                        {t('You need to be logged in to view your stats')}
+                    </Notice>
+                </Frame>
+            </Page>
         );
     }
 
@@ -40,16 +49,15 @@ const Stats = () => {
     let content;
     if (error) {
         content = (
-            <AlertPanel
-                type='danger'
-                message={error.data?.message || t('Your stats could not be loaded.')}
-            />
+            <Notice kind='error'>
+                {error.data?.message || t('Your stats could not be loaded.')}
+            </Notice>
         );
     } else if (!data) {
-        content = <p className='py-6 text-center text-foreground/80'>{t('Loading...')}</p>;
+        content = <LoadingSpinner />;
     } else if (!shownMonth) {
         content = (
-            <p className='py-6 text-center text-foreground/80'>
+            <p className='py-10 text-center text-sm text-ink-dim'>
                 {t('Your stats will appear here once you have finished a game.')}
             </p>
         );
@@ -57,48 +65,46 @@ const Stats = () => {
         content = <MonthlyStats month={shownMonth} stats={data.stats} />;
     }
 
-    return (
-        <div className='w-full lg:mx-auto lg:w-10/12'>
-            <Panel title={t('Your Stats')} contentClassName='gap-4 px-4 py-4'>
-                {months.length > 0 && (
-                    <div className='flex flex-wrap items-center justify-center gap-2'>
-                        <Button
-                            aria-label={t('Older month')}
-                            isDisabled={!older || isFetching}
-                            isIconOnly
-                            size='sm'
-                            variant='ghost'
-                            onPress={() => setMonth(older)}
-                        >
-                            <Icon icon={faChevronLeft} />
-                        </Button>
-                        <select
-                            aria-label={t('Month')}
-                            className='rounded-md border border-border/75 bg-surface px-2 py-1 text-sm text-foreground'
-                            value={shownMonth}
-                            onChange={(event) => setMonth(event.target.value)}
-                        >
-                            {months.map((value) => (
-                                <option key={value} value={value}>
-                                    {monthName(value)}
-                                </option>
-                            ))}
-                        </select>
-                        <Button
-                            aria-label={t('Newer month')}
-                            isDisabled={!newer || isFetching}
-                            isIconOnly
-                            size='sm'
-                            variant='ghost'
-                            onPress={() => setMonth(newer)}
-                        >
-                            <Icon icon={faChevronRight} />
-                        </Button>
-                    </div>
-                )}
-                <div className={isFetching ? 'opacity-60 transition-opacity' : ''}>{content}</div>
-            </Panel>
+    const monthPicker = months.length > 0 && (
+        <div className='flex items-center gap-1'>
+            <Button
+                aria-label={t('Older month')}
+                isDisabled={!older || isFetching}
+                isIconOnly
+                size='sm'
+                variant='ghost'
+                onPress={() => setMonth(older)}
+            >
+                <Icon icon={faChevronLeft} />
+            </Button>
+            <SelectField
+                aria-label={t('Month')}
+                className='w-44'
+                value={shownMonth}
+                onChange={(value) => value && setMonth(value)}
+                items={months.map((value) => ({ id: value, label: monthName(value) }))}
+            />
+            <Button
+                aria-label={t('Newer month')}
+                isDisabled={!newer || isFetching}
+                isIconOnly
+                size='sm'
+                variant='ghost'
+                onPress={() => setMonth(newer)}
+            >
+                <Icon icon={faChevronRight} />
+            </Button>
         </div>
+    );
+
+    return (
+        <Page>
+            <Frame title={t('Your Stats')} actions={monthPicker}>
+                <div className={isFetching ? 'opacity-60 transition-opacity' : undefined}>
+                    {content}
+                </div>
+            </Frame>
+        </Page>
     );
 };
 

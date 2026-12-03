@@ -1,180 +1,168 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import moment from 'moment';
-import { Formik } from 'formik';
-import * as yup from 'yup';
-import { Button, Input, Label, toast } from '@heroui/react';
+import { Table, toast } from '@heroui/react';
 
-import Panel from '../Components/Site/Panel';
-import ApiStatus from '../Components/Site/ApiStatus';
-import ReactTable from '../Components/Table/ReactTable';
+import AdminPage from './AdminPage';
+import Field from '../Components/Site/Field';
+import Group from '../Components/Site/Group';
+import Notice from '../Components/Site/Notice';
+import ConfirmDialog from '../Components/Site/ConfirmDialog';
+import PendingButton from '../Components/Site/PendingButton';
+import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import { useAddBanlistMutation, useDeleteBanlistMutation, useGetBanlistQuery } from '../redux/api';
-import { adminActions } from '../redux/slices/adminSlice';
 
 const BanlistAdmin = () => {
-    const dispatch = useDispatch();
-    const [currentRequest, setCurrentRequest] = useState('REQUEST_BANLIST');
-    const { isLoading } = useGetBanlistQuery();
-    const [addBanlist, addState] = useAddBanlistMutation();
-    const [deleteBanlist, deleteState] = useDeleteBanlistMutation();
+    const { isLoading, isError } = useGetBanlistQuery();
     const banlist = useSelector((state) => state.admin.banlist);
+    const [addBanlist, { isLoading: isAdding }] = useAddBanlistMutation();
+    const [deleteBanlist, { isLoading: isDeleting, originalArgs: deletingId }] =
+        useDeleteBanlistMutation();
+    const [ip, setIp] = useState('');
+    const [search, setSearch] = useState('');
+    const [deleting, setDeleting] = useState();
 
-    useEffect(() => {
-        if (!addState.isSuccess) {
-            return;
+    const onAdd = async (event) => {
+        event.preventDefault();
+        try {
+            await addBanlist(ip.trim()).unwrap();
+            toast.success('Banlist item added successfully.');
+            setIp('');
+        } catch (err) {
+            toast.danger(err.data?.message || 'The address could not be banned. Try again later.');
         }
+    };
 
-        toast.success('Banlist item added successfully.');
-        addState.reset();
-        dispatch(adminActions.clearBanlistStatus());
-    }, [addState, dispatch]);
-
-    useEffect(() => {
-        if (!deleteState.isSuccess) {
-            return;
+    const onDelete = async (entry) => {
+        try {
+            await deleteBanlist(entry.id).unwrap();
+            toast.success('Banlist item deleted successfully.');
+        } catch (err) {
+            toast.danger(err.data?.message || 'The ban could not be removed. Try again later.');
         }
+    };
 
-        toast.success('Banlist item deleted successfully.');
-        deleteState.reset();
-        dispatch(adminActions.clearBanlistStatus());
-    }, [deleteState, dispatch]);
+    const entries = useMemo(() => {
+        const term = search.trim().toLowerCase();
 
-    const onAddBanlistClick = useCallback(
-        (state) => {
-            setCurrentRequest('ADD_BANLIST');
-            addBanlist(state.ip);
-        },
-        [addBanlist]
-    );
+        return (banlist || []).filter(
+            (entry) =>
+                !term || [entry.ip, entry.user].some((field) => field?.toLowerCase().includes(term))
+        );
+    }, [banlist, search]);
 
-    const onDeleteClick = useCallback(
-        (id) => {
-            setCurrentRequest('DELETE_BANLIST');
-            deleteBanlist(id);
-        },
-        [deleteBanlist]
-    );
-
-    const statusBar = useMemo(() => {
-        switch (currentRequest) {
-            case 'ADD_BANLIST':
-                return (
-                    <ApiStatus
-                        state={
-                            addState.isUninitialized
-                                ? null
-                                : {
-                                      loading: addState.isLoading,
-                                      success: false,
-                                      message: addState.error?.data?.message
-                                  }
-                        }
-                    />
-                );
-            case 'DELETE_BANLIST':
-                return (
-                    <ApiStatus
-                        state={
-                            deleteState.isUninitialized
-                                ? null
-                                : {
-                                      loading: deleteState.isLoading,
-                                      success: false,
-                                      message: deleteState.error?.data?.message
-                                  }
-                        }
-                    />
-                );
-            case 'REQUEST_BANLIST':
-            default:
-                return <ApiStatus state={isLoading ? { loading: true } : null} />;
-        }
-    }, [addState, currentRequest, deleteState, isLoading]);
-
+    let list;
     if (isLoading) {
-        return 'Loading banlist, please wait...';
+        list = <LoadingSpinner />;
+    } else if (isError) {
+        list = <Notice kind='error'>The ban list couldn&apos;t be loaded.</Notice>;
+    } else {
+        list = (
+            <Table variant='secondary'>
+                <Table.ScrollContainer>
+                    <Table.Content aria-label='Banned addresses'>
+                        <Table.Header>
+                            <Table.Column isRowHeader>IP address</Table.Column>
+                            <Table.Column>Added</Table.Column>
+                            <Table.Column>Added by</Table.Column>
+                            <Table.Column>
+                                <span className='sr-only'>Actions</span>
+                            </Table.Column>
+                        </Table.Header>
+                        <Table.Body
+                            renderEmptyState={() => (
+                                <p className='py-6 text-center text-sm text-ink-dim'>
+                                    {search ? 'No bans match.' : 'Nobody is banned.'}
+                                </p>
+                            )}
+                        >
+                            {entries.map((entry) => (
+                                <Table.Row key={entry.id} id={entry.id}>
+                                    <Table.Cell className='font-mono text-sm text-ink'>
+                                        {entry.ip}
+                                    </Table.Cell>
+                                    <Table.Cell className='whitespace-nowrap text-ink-dim'>
+                                        {moment(entry.added).format('D MMM YYYY')}
+                                    </Table.Cell>
+                                    <Table.Cell className='text-ink-dim'>{entry.user}</Table.Cell>
+                                    <Table.Cell>
+                                        <div className='flex justify-end'>
+                                            <PendingButton
+                                                size='sm'
+                                                variant='ghost'
+                                                className='text-danger'
+                                                isPending={isDeleting && deletingId === entry.id}
+                                                onPress={() => setDeleting(entry)}
+                                            >
+                                                Remove
+                                            </PendingButton>
+                                        </div>
+                                    </Table.Cell>
+                                </Table.Row>
+                            ))}
+                        </Table.Body>
+                    </Table.Content>
+                </Table.ScrollContainer>
+            </Table>
+        );
     }
 
-    const columns = [
-        { accessorKey: 'ip', header: 'Ip' },
-        {
-            accessorKey: 'added',
-            header: 'Added',
-            cell: ({ row }) => moment(row.original.added).format('YYYY-MM-DD')
-        },
-        { accessorKey: 'user', header: 'Added By' },
-        {
-            id: 'action',
-            header: 'Action',
-            cell: ({ row }) => (
-                <Button
-                    type='button'
-                    size='sm'
-                    variant='danger'
-                    onClick={() => onDeleteClick(row.original.id)}
-                >
-                    Delete
-                </Button>
-            )
-        }
-    ];
-    const schema = yup.object({
-        ip: yup.string().required('Please enter the Ip address')
-    });
-    const initialValues = { ip: '' };
-
     return (
-        <div>
-            {statusBar}
-            <Panel title='Banlist administration'>
-                <ReactTable columns={columns} data={banlist} disableSelection isStriped={false} />
-            </Panel>
-            <Panel title='Add new ip'>
-                <Formik
-                    validationSchema={schema}
-                    onSubmit={onAddBanlistClick}
-                    initialValues={initialValues}
-                >
-                    {(formProps) => (
-                        <form onSubmit={formProps.handleSubmit} className='space-y-3'>
-                            <div className='grid gap-1 md:grid-cols-12 md:items-start md:gap-2'>
-                                <Label
-                                    htmlFor='ip'
-                                    className='block text-sm text-zinc-100 md:col-span-2 md:pt-2 md:text-right'
-                                >
-                                    Add ip address
-                                </Label>
-                                <div className='md:col-span-4'>
-                                    <Input
-                                        id='ip'
-                                        name='ip'
-                                        value={formProps.values.ip}
-                                        onChange={formProps.handleChange}
-                                        onBlur={formProps.handleBlur}
-                                        placeholder='Enter Ip'
-                                        variant='tertiary'
-                                    />
-                                    {formProps.touched.ip && formProps.errors.ip ? (
-                                        <div className='mt-1 text-xs text-red-300'>
-                                            {formProps.errors.ip}
-                                        </div>
-                                    ) : null}
-                                </div>
-                            </div>
-                            <div className='md:ml-[16.666667%] md:w-1/3'>
-                                <Button
-                                    type='submit'
-                                    variant='primary'
-                                    isPending={addState.isLoading}
-                                >
-                                    Add
-                                </Button>
-                            </div>
-                        </form>
-                    )}
-                </Formik>
-            </Panel>
-        </div>
+        <AdminPage
+            section='banlist'
+            title='Ban list'
+            description={`Addresses that can't log in or register. ${banlist?.length ?? 0} banned.`}
+        >
+            <Group title='Ban an address'>
+                <form className='flex flex-wrap items-start gap-3' onSubmit={onAdd}>
+                    <Field
+                        className='min-w-0 flex-[1_1_16rem] sm:max-w-sm'
+                        label='IP address'
+                        value={ip}
+                        onValueChange={setIp}
+                        placeholder='203.0.113.7'
+                        inputClassName='font-mono'
+                    />
+                    <PendingButton
+                        type='submit'
+                        variant='primary'
+                        className='mt-6'
+                        isDisabled={!ip.trim() || isAdding}
+                        isPending={isAdding}
+                    >
+                        Ban
+                    </PendingButton>
+                </form>
+            </Group>
+            <Group
+                title='Banned'
+                badge={
+                    <Field
+                        aria-label='Search bans'
+                        placeholder='Search addresses and admins'
+                        value={search}
+                        onValueChange={setSearch}
+                        className='w-full max-w-64'
+                    />
+                }
+            >
+                {list}
+            </Group>
+            <ConfirmDialog
+                isOpen={!!deleting}
+                isDestructive
+                title={deleting && `Unban ${deleting.ip}?`}
+                message='They will be able to log in and register from this address again.'
+                okLabel='Unban'
+                cancelLabel='Keep the ban'
+                onOpenChange={(open) => !open && setDeleting(undefined)}
+                onCancel={() => setDeleting(undefined)}
+                onOk={() => {
+                    onDelete(deleting);
+                    setDeleting(undefined);
+                }}
+            />
+        </AdminPage>
     );
 };
 

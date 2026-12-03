@@ -8,6 +8,14 @@
  * @property {MenuItem[]} [childItems] Child menu items
  */
 
+export const AdminSections = [
+    { key: 'news', path: '/news', title: 'News', permission: 'canEditNews' },
+    { key: 'users', path: '/users', title: 'Users', permission: 'canManageUsers' },
+    { key: 'nodes', path: '/nodes', title: 'Nodes', permission: 'canManageNodes' },
+    { key: 'banlist', path: '/banlist', title: 'Ban List', permission: 'canManageBanlist' },
+    { key: 'motd', path: '/admin/motd', title: 'Motd', permission: 'canManageMotd' }
+];
+
 /**
  * @type {MenuItem[]} The list of menu items for the left side menu
  */
@@ -32,13 +40,7 @@ export const LeftMenu = [
     {
         title: 'Admin',
         showOnlyWhenLoggedIn: true,
-        childItems: [
-            { path: '/news', title: 'News', permission: 'canEditNews' },
-            { path: '/users', title: 'Users', permission: 'canManageUsers' },
-            { path: '/nodes', title: 'Nodes', permission: 'canManageNodes' },
-            { path: '/banlist', title: 'Ban List', permission: 'canManageBanlist' },
-            { path: '/admin/motd', title: 'Motd', permission: 'canManageMotd' }
-        ]
+        childItems: AdminSections
     }
 ];
 

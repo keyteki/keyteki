@@ -37,6 +37,7 @@
         --role-contributor: #60a5fa;
         --role-supporter: #22c55e;
         --role-winner: #fef08a;
+        --role-previous-winner: #e879f9;
 
         --first-player: #e0a526;
         --first-player-fg: #17130a;
@@ -128,6 +129,7 @@
         --role-contributor: #1d4ed8;
         --role-supporter: #15803d;
         --role-winner: #9a6a00;
+        --role-previous-winner: #a21caf;
 
         --first-player: #6b4806;
         --first-player-fg: #fbf7ee;

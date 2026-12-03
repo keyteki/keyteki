@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@heroui/react';
+import ConfirmDialog from '../Site/ConfirmDialog';
 import { gameCloseRequested, gameSendMessage } from '../../redux/socketActions';
 
 const GameContextMenu = ({ mobile = false }) => {
@@ -10,12 +10,12 @@ const GameContextMenu = ({ mobile = false }) => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
     const [showPopup, setShowPopup] = useState(false);
+    const [confirmLeave, setConfirmLeave] = useState(false);
 
     const isSpectating = !currentGame?.players[user?.username];
 
-    const itemClass = mobile
-        ? 'inline-flex h-9 w-full items-center rounded-md px-3 text-left text-sm font-medium text-foreground transition hover:bg-surface-secondary/55 hover:text-foreground'
-        : 'inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted transition hover:bg-surface-secondary/55 hover:text-foreground lg:h-12';
+    const itemClass =
+        'cursor-pointer whitespace-nowrap font-medium text-gold transition-colors hover:text-ink';
 
     const isGameActive = () => {
         if (!currentGame || !user) {
@@ -46,26 +46,18 @@ const GameContextMenu = ({ mobile = false }) => {
         return true;
     };
 
+    const leave = () => {
+        dispatch(gameSendMessage('leavegame'));
+        dispatch(gameCloseRequested());
+    };
+
     const onLeaveClick = () => {
         if (!isSpectating && isGameActive()) {
-            const confirmed = window.confirm(
-                t(
-                    'Your game is not finished. If you leave you will concede the game. Are you sure you want to leave?'
-                )
-            );
-
-            if (!confirmed) {
-                return;
-            }
-
-            dispatch(gameSendMessage('concede'));
-            dispatch(gameSendMessage('leavegame'));
-            dispatch(gameCloseRequested());
+            setConfirmLeave(true);
             return;
         }
 
-        dispatch(gameSendMessage('leavegame'));
-        dispatch(gameCloseRequested());
+        leave();
     };
 
     if (!currentGame || !currentGame.started) {
@@ -73,25 +65,25 @@ const GameContextMenu = ({ mobile = false }) => {
     }
 
     return (
-        <div className={mobile ? 'grid gap-1' : 'flex items-center gap-1'}>
+        <div className={mobile ? 'flex flex-col items-start gap-4' : 'flex items-center gap-4'}>
             <div
                 className='relative'
                 onMouseEnter={() => !mobile && setShowPopup(true)}
                 onMouseLeave={() => !mobile && setShowPopup(false)}
             >
-                <Button
-                    variant='light'
+                <button
+                    type='button'
                     className={itemClass}
-                    onPress={() => mobile && setShowPopup((open) => !open)}
+                    onClick={() => mobile && setShowPopup((open) => !open)}
                 >
                     {t('{{users}} spectators', { users: currentGame.spectators.length })}
-                </Button>
-                {showPopup && (
+                </button>
+                {showPopup && currentGame.spectators.length > 0 && (
                     <ul
                         className={
                             mobile
-                                ? 'mt-1 rounded-md border border-border/70 bg-overlay/95 px-3 py-2 text-xs text-foreground'
-                                : 'absolute left-0 top-full z-50 mt-1 min-w-30 rounded-md border border-border/70 bg-overlay/95 px-3 py-2 text-xs text-foreground'
+                                ? 'mt-2 text-sm text-ink-dim'
+                                : 'absolute left-0 top-full z-50 mt-2 min-w-30 border border-gold-line bg-panel px-3 py-2 text-sm text-ink'
                         }
                     >
                         {currentGame.spectators.map((spectator) => (
@@ -101,17 +93,29 @@ const GameContextMenu = ({ mobile = false }) => {
                 )}
             </div>
             {!isSpectating && (
-                <Button
-                    variant='light'
+                <button
+                    type='button'
                     className={itemClass}
-                    onPress={() => dispatch(gameSendMessage('concede'))}
+                    onClick={() => dispatch(gameSendMessage('concede'))}
                 >
                     {t('Concede')}
-                </Button>
+                </button>
             )}
-            <Button variant='light' className={itemClass} onPress={onLeaveClick}>
+            <button type='button' className={itemClass} onClick={onLeaveClick}>
                 {t('Leave Game')}
-            </Button>
+            </button>
+            <ConfirmDialog
+                isOpen={confirmLeave}
+                onOpenChange={setConfirmLeave}
+                isDestructive
+                message={t(
+                    'Your game is not finished. If you leave you will concede the game. Are you sure you want to leave?'
+                )}
+                onOk={() => {
+                    dispatch(gameSendMessage('concede'));
+                    leave();
+                }}
+            />
         </div>
     );
 };

@@ -3,8 +3,6 @@ import path from 'path';
 
 const siteDir = 'client/Components/Site';
 const notYetRedesigned = [
-    'AlertPanel.jsx',
-    'ApiStatus.jsx',
     'Avatar.jsx',
     'CardHoverPreview.jsx',
     'ErrorBoundary.jsx',

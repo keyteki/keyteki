@@ -5,7 +5,7 @@ import { sortBy } from 'underscore';
 
 import { Constants } from '../../constants';
 import { useUpdateAccoladeShownMutation } from '../../redux/api';
-import AlertPanel from '../Site/AlertPanel';
+import Notice from '../Site/Notice';
 import CardHoverPreview from '../Site/CardHoverPreview';
 import CardBack from './CardBack';
 import DeckRecord from './DeckRecord';
@@ -163,7 +163,7 @@ const DeckSummary = ({ deck }) => {
     );
 
     return (
-        <div className='deck-summary mx-auto mt-3 w-full max-w-5xl'>
+        <div className='deck-summary w-full'>
             <div className='flex flex-wrap items-start gap-4'>
                 <div className='w-full max-w-52 shrink-0 aspect-[5/7] sm:w-[32%]'>
                     <CardBack
@@ -173,21 +173,24 @@ const DeckSummary = ({ deck }) => {
                     />
                 </div>
                 <div className='min-w-56 flex-1'>
-                    <div className='grid max-w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-lg'>
-                        <span className='text-muted'>{t('Wins')}</span>
-                        <span className='font-bold text-foreground'>{deck.wins}</span>
-                        <span className='text-muted'>{t('Losses')}</span>
-                        <span className='font-bold text-foreground'>{deck.losses}</span>
-                        <span className='text-muted'>{t('Total')}</span>
-                        <span className='font-bold text-foreground'>{totalGames}</span>
-                        <span className='text-muted'>{t('Win Rate')}</span>
-                        <span className='font-bold text-foreground'>
-                            {deck.winRate?.toFixed(2)}%
-                        </span>
-                    </div>
+                    <dl className='grid max-w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1'>
+                        {[
+                            [t('Wins'), deck.wins],
+                            [t('Losses'), deck.losses],
+                            [t('Total'), totalGames],
+                            [t('Win Rate'), `${deck.winRate?.toFixed(2) ?? 0}%`]
+                        ].map(([term, value]) => (
+                            <React.Fragment key={term}>
+                                <dt className='text-sm text-ink-faint'>{term}</dt>
+                                <dd className='text-right font-display font-semibold tabular-nums text-ink'>
+                                    {value}
+                                </dd>
+                            </React.Fragment>
+                        ))}
+                    </dl>
                     {deck.record && (
                         <div className='mt-3 max-w-72'>
-                            <div className='mb-1 text-xs font-medium uppercase tracking-wide text-muted'>
+                            <div className='mb-1 text-xs text-ink-faint'>
                                 {t('All players · last 12 months')}
                             </div>
                             <DeckRecord record={deck.record} size='full' />
@@ -233,7 +236,7 @@ const DeckSummary = ({ deck }) => {
                             canSelect
                                 ? 'cursor-pointer hover:opacity-80'
                                 : 'cursor-not-allowed opacity-30',
-                            accolade.shown ? 'rounded ring-1 ring-[#0dcaf0]' : ''
+                            accolade.shown ? 'rounded-sm ring-2 ring-gold' : ''
                         ]
                             .filter(Boolean)
                             .join(' ');
@@ -251,40 +254,36 @@ const DeckSummary = ({ deck }) => {
                 </div>
             )}
             {hasMissingCards && (
-                <AlertPanel type='warning' className='mt-3'>
+                <Notice kind='warning' className='mt-3'>
                     <Trans i18nKey='decksummary.cardsMissing'>
                         Some cards in this deck could not be loaded. Please refresh the page. If the
                         issue persists, report it as a bug.
                     </Trans>
-                </AlertPanel>
+                </Notice>
             )}
-            <div className='relative mt-4 grid grid-cols-1 gap-2 sm:justify-center sm:gap-x-10 sm:[grid-template-columns:repeat(3,max-content)]'>
+            <div className='relative mt-5 grid grid-cols-1 gap-5 sm:justify-start sm:gap-x-8 sm:[grid-template-columns:repeat(3,max-content)]'>
                 <CardHoverPreview card={hoveredCard} position={hoverPosition} />
                 {orderedHouses.map((house) => {
                     return (
                         <div key={house} className='w-fit text-left'>
-                            <div className='deck-houses rounded-sm px-0 py-2'>
-                                <div className='inline-flex w-fit items-center gap-2 text-left'>
-                                    <img className='w-8' src={Constants.HouseIconPaths[house]} />
-                                    <span>{getHouseLabel(house)}</span>
-                                </div>
-                            </div>
-                            <div className='deck-cards pt-3'>{cardsByHouse[house]}</div>
+                            <h3 className='flex items-center gap-2 border-b border-gold-hair pb-1.5 font-display font-semibold text-gold'>
+                                <img className='w-7' alt='' src={Constants.HouseIconPaths[house]} />
+                                {getHouseLabel(house)}
+                            </h3>
+                            <div className='pt-2'>{cardsByHouse[house]}</div>
                         </div>
                     );
                 })}
             </div>
 
             {deck.cards.some((c) => c.isNonDeck && (!c.card || c.card.type !== 'archon power')) && (
-                <div className='deck-houses mt-5 inline-block rounded-sm px-0 py-2 text-left'>
-                    <div>
-                        <Trans>Non-Deck Cards</Trans>
-                    </div>
+                <div className='mt-6 w-fit'>
+                    <h3 className='border-b border-gold-hair pb-1.5 font-display font-semibold text-gold'>
+                        {t('Non-Deck Cards')}
+                    </h3>
+                    <div className='pt-2'>{nonDeckCards}</div>
                 </div>
             )}
-            <div className='deck-cards pt-3'>
-                <div className='w-fit text-left'>{nonDeckCards}</div>
-            </div>
         </div>
     );
 };

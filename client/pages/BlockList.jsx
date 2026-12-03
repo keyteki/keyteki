@@ -1,15 +1,14 @@
-import React, { useEffect, useMemo } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Formik } from 'formik';
-import Icon from '../Components/Icon';
-import { faCircleNotch, faTimes } from '@fortawesome/free-solid-svg-icons';
-import { Button, Input, Label, toast } from '@heroui/react';
-import * as yup from 'yup';
+import { Table, toast } from '@heroui/react';
 
-import ApiStatus from '../Components/Site/ApiStatus';
-import Panel from '../Components/Site/Panel';
-import ReactTable from '../Components/Table/ReactTable';
+import Page from '../Components/Site/Page';
+import Frame from '../Components/Site/Frame';
+import Field from '../Components/Site/Field';
+import Notice from '../Components/Site/Notice';
+import PendingButton from '../Components/Site/PendingButton';
+import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import {
     useAddBlockListEntryMutation,
     useGetBlockListQuery,
@@ -23,15 +22,17 @@ const BlockList = () => {
     const dispatch = useDispatch();
     const { t } = useTranslation();
     const blockList = useSelector((state) => state.user.blockList);
+    const [blockee, setBlockee] = useState('');
+    const [fieldError, setFieldError] = useState();
     const [addBlockListEntry, addState] = useAddBlockListEntryMutation();
     const [removeBlockListEntry, deleteState] = useRemoveBlockListEntryMutation();
-    const { isLoading: isBlockListLoading } = useGetBlockListQuery(user?.username, {
-        skip: !user
-    });
+    const { isLoading } = useGetBlockListQuery(user?.username, { skip: !user });
+    const removing = deleteState.isLoading ? deleteState.originalArgs?.blockee : undefined;
 
     useEffect(() => {
         if (addState.isSuccess) {
             toast.success(t('Blocklist entry added successfully'));
+            setBlockee('');
             addState.reset();
             dispatch(userActions.clearBlockListStatus());
         }
@@ -46,171 +47,98 @@ const BlockList = () => {
         }
     }, [deleteState, dispatch, t]);
 
-    const initialValues = {
-        blockee: ''
+    const onBlock = (event) => {
+        event.preventDefault();
+        const username = blockee.trim();
+        if (!username) {
+            setFieldError(t('You must specify a username to block'));
+            return;
+        }
+
+        setFieldError(undefined);
+        addBlockListEntry({ username: user.username, blockee: username });
     };
 
-    const columns = useMemo(
-        () => [
-            { accessorKey: 'username', header: t('Username') },
-            {
-                id: 'remove',
-                header: t('Remove'),
-                cell: ({ row }) => (
-                    <Button
-                        type='button'
-                        size='sm'
-                        variant='light'
-                        className='min-w-0 p-0 text-red-400 hover:text-red-300'
-                        onClick={() =>
-                            removeBlockListEntry({
-                                username: user.username,
-                                blockee: row.original.username
-                            })
-                        }
-                    >
-                        <Icon icon={faTimes} />
-                    </Button>
-                )
-            }
-        ],
-        [removeBlockListEntry, t, user?.username]
-    );
-
-    if (!blockList) {
-        return null;
-    }
-
-    const rows = blockList.map((username) => ({ username }));
-
-    const schema = yup.object({
-        blockee: yup.string().required(t('You must specify a username to block'))
-    });
+    const error = addState.error?.data?.message || deleteState.error?.data?.message;
 
     return (
-        <div className='blocklist mx-auto w-full max-w-5xl'>
-            <Panel title={t('Block list')}>
-                {isBlockListLoading ? (
-                    <div>
-                        Please wait while the blocklist is loaded...
-                        <Icon icon={faCircleNotch} spin />
-                    </div>
+        <Page>
+            <Frame title={t('Block list')} description={t('blocklist.explain')}>
+                {isLoading || !blockList ? (
+                    <LoadingSpinner />
                 ) : (
                     <>
-                        <ApiStatus
-                            state={
-                                addState.isUninitialized
-                                    ? null
-                                    : {
-                                          loading: addState.isLoading,
-                                          success: false,
-                                          message: addState.error?.data?.message
-                                      }
-                            }
-                            onClose={() => addState.reset()}
-                        />
-                        <ApiStatus
-                            state={
-                                deleteState.isUninitialized
-                                    ? null
-                                    : {
-                                          loading: deleteState.isLoading,
-                                          success: false,
-                                          message: deleteState.error?.data?.message
-                                      }
-                            }
-                            onClose={() => deleteState.reset()}
-                        />
-                        <div className='about-container'>
-                            <Formik
-                                validationSchema={schema}
-                                onSubmit={(values) => {
-                                    addBlockListEntry({
-                                        username: user.username,
-                                        blockee: values.blockee
-                                    });
-                                }}
-                                initialValues={initialValues}
+                        {error && <Notice kind='error'>{error}</Notice>}
+                        <form className='flex flex-wrap items-start gap-3.5' onSubmit={onBlock}>
+                            <Field
+                                className='min-w-0 flex-[1_1_14rem]'
+                                label={t('Username')}
+                                placeholder={t('Enter username to block')}
+                                value={blockee}
+                                onValueChange={setBlockee}
+                                isInvalid={!!fieldError}
+                                errorMessage={fieldError}
+                            />
+                            <PendingButton
+                                type='submit'
+                                variant='primary'
+                                className='mt-6'
+                                isPending={addState.isLoading}
                             >
-                                {(formProps) => (
-                                    <form
-                                        onSubmit={(event) => {
-                                            event.preventDefault();
-                                            formProps.handleSubmit(event);
-                                        }}
+                                {t('Block')}
+                            </PendingButton>
+                        </form>
+                        <Table variant='secondary'>
+                            <Table.ScrollContainer>
+                                <Table.Content aria-label={t('Users Blocked')}>
+                                    <Table.Header>
+                                        <Table.Column isRowHeader>
+                                            {t('Users Blocked')}
+                                        </Table.Column>
+                                        <Table.Column>
+                                            <span className='sr-only'>{t('Remove')}</span>
+                                        </Table.Column>
+                                    </Table.Header>
+                                    <Table.Body
+                                        renderEmptyState={() => (
+                                            <p className='py-6 text-center text-sm text-ink-dim'>
+                                                {t('No users currently blocked')}
+                                            </p>
+                                        )}
                                     >
-                                        <p>
-                                            <Trans i18nKey='blocklist.explain'>
-                                                It can sometimes become necessary to prevent someone
-                                                joining your games, or stop seeing their messages,
-                                                or both. Users on this list will not be able to join
-                                                your games, and you will not see their chat messages
-                                                or their games.
-                                            </Trans>
-                                        </p>
-                                        <div className='max-w-lg'>
-                                            <Label
-                                                className='mb-1 block text-sm text-zinc-200'
-                                                htmlFor='blockee'
-                                            >
-                                                {t('Username')}
-                                            </Label>
-                                            <Input
-                                                id='blockee'
-                                                name='blockee'
-                                                type='text'
-                                                placeholder={t('Enter username to block')}
-                                                value={formProps.values.blockee}
-                                                onChange={formProps.handleChange}
-                                                onBlur={formProps.handleBlur}
-                                                variant='tertiary'
-                                            />
-                                            {formProps.touched.blockee &&
-                                            formProps.errors.blockee ? (
-                                                <div className='mt-1 text-xs text-red-300'>
-                                                    {formProps.errors.blockee}
-                                                </div>
-                                            ) : null}
-                                        </div>
-
-                                        <Button
-                                            type='submit'
-                                            className='mt-2'
-                                            variant='primary'
-                                            isPending={addState.isLoading}
-                                        >
-                                            <Trans>Add</Trans>
-                                            &nbsp;
-                                            {addState.isLoading ? (
-                                                <Icon icon={faCircleNotch} spin />
-                                            ) : null}
-                                        </Button>
-
-                                        <div className='mt-3'>
-                                            <h3 className='font-bold'>
-                                                <Trans>Users Blocked</Trans>
-                                            </h3>
-                                            {rows.length === 0 ? (
-                                                <div>
-                                                    <Trans>No users currently blocked</Trans>
-                                                </div>
-                                            ) : (
-                                                <ReactTable
-                                                    columns={columns}
-                                                    data={rows}
-                                                    disableSelection
-                                                    isStriped={false}
-                                                />
-                                            )}
-                                        </div>
-                                    </form>
-                                )}
-                            </Formik>
-                        </div>
+                                        {blockList.map((blocked) => (
+                                            <Table.Row key={blocked} id={blocked}>
+                                                <Table.Cell>{blocked}</Table.Cell>
+                                                <Table.Cell className='text-right'>
+                                                    <PendingButton
+                                                        size='sm'
+                                                        variant='ghost'
+                                                        className='text-danger'
+                                                        isPending={removing === blocked}
+                                                        isDisabled={
+                                                            deleteState.isLoading &&
+                                                            removing !== blocked
+                                                        }
+                                                        onPress={() =>
+                                                            removeBlockListEntry({
+                                                                username: user.username,
+                                                                blockee: blocked
+                                                            })
+                                                        }
+                                                    >
+                                                        {t('Unblock')}
+                                                    </PendingButton>
+                                                </Table.Cell>
+                                            </Table.Row>
+                                        ))}
+                                    </Table.Body>
+                                </Table.Content>
+                            </Table.ScrollContainer>
+                        </Table>
                     </>
                 )}
-            </Panel>
-        </div>
+            </Frame>
+        </Page>
     );
 };
 

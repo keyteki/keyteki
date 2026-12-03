@@ -2,12 +2,14 @@ import React from 'react';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import { Formik } from 'formik';
 import * as yup from 'yup';
-import { Button, Input, Label, toast } from '@heroui/react';
+import { Button, toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 
-import AlertPanel from '../Components/Site/AlertPanel';
+import Notice from '../Components/Site/Notice';
 import ApiStatus from '../Components/Site/ApiStatus';
-import Panel from '../Components/Site/Panel';
+import Page from '../Components/Site/Page';
+import Field from '../Components/Site/Field';
+import Frame from '../Components/Site/Frame';
 import { useForgotPasswordMutation } from '../redux/api';
 
 const ForgotPassword = () => {
@@ -46,15 +48,14 @@ const ForgotPassword = () => {
     });
 
     return (
-        <div className='mx-auto w-full max-w-2xl'>
-            <Panel title={t('Forgot password')}>
+        <Page size='narrow'>
+            <Frame title={t('Forgot password')}>
                 {!apiState ? (
-                    <AlertPanel
-                        type='info'
-                        message={t(
+                    <Notice>
+                        {t(
                             'To start the password recovery process, please enter your username or email address and click the submit button.'
                         )}
-                    />
+                    </Notice>
                 ) : null}
                 <ApiStatus state={apiState} onClose={() => forgotState.reset()} />
                 <Formik
@@ -75,34 +76,26 @@ const ForgotPassword = () => {
                                 event.preventDefault();
                                 formProps.handleSubmit(event);
                             }}
-                            className='space-y-3'
+                            className='flex flex-col gap-4'
                         >
-                            <div>
-                                <Label className='sr-only' htmlFor='username'>
-                                    {t('Username')}
-                                </Label>
-                                <Input
-                                    id='username'
-                                    name='username'
-                                    type='text'
-                                    placeholder={t('Username')}
-                                    value={formProps.values.username}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    variant='tertiary'
-                                    className='w-full'
-                                />
-                                {formProps.touched.username && formProps.errors.username ? (
-                                    <div className='mt-1 text-sm text-red-300'>
-                                        {formProps.errors.username}
-                                    </div>
-                                ) : null}
-                            </div>
+                            <Field
+                                label={t('Username')}
+                                type='text'
+                                {...formProps.getFieldProps('username')}
+                                isInvalid={
+                                    !!(formProps.touched.username && formProps.errors.username)
+                                }
+                                errorMessage={formProps.errors.username}
+                            />
 
                             <div>
                                 <HCaptcha
                                     sitekey={hcaptchaSiteKey}
-                                    theme='dark'
+                                    theme={
+                                        document.documentElement.dataset.theme === 'light'
+                                            ? 'light'
+                                            : 'dark'
+                                    }
                                     onVerify={(value) =>
                                         formProps.setFieldValue('captchaValue', value, true)
                                     }
@@ -111,22 +104,25 @@ const ForgotPassword = () => {
                                     }
                                 />
                                 {formProps.errors.captchaValue ? (
-                                    <div className='mt-1 text-sm text-red-300'>
+                                    <div className='mt-1 text-sm text-danger'>
                                         {formProps.errors.captchaValue}
                                     </div>
                                 ) : null}
                             </div>
 
-                            <div className='pt-1'>
-                                <Button type='submit' variant='primary'>
-                                    {t('Submit')}
-                                </Button>
-                            </div>
+                            <Button
+                                className='w-full'
+                                type='submit'
+                                variant='primary'
+                                isPending={forgotState.isLoading}
+                            >
+                                {t('Submit')}
+                            </Button>
                         </form>
                     )}
                 </Formik>
-            </Panel>
-        </div>
+            </Frame>
+        </Page>
     );
 };
 

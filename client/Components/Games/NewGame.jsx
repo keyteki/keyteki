@@ -1,14 +1,17 @@
-import { Button, Input } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Formik } from 'formik';
 import React from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import * as yup from 'yup';
 
 import { Constants } from '../../constants';
 import { lobbyActions } from '../../redux/slices/lobbySlice';
 import { lobbySendMessage } from '../../redux/socketActions';
-import Panel from '../Site/Panel';
+import Field from '../Site/Field';
+import Frame from '../Site/Frame';
+import Group from '../Site/Group';
+import Notice from '../Site/Notice';
 import GameFormats from './GameFormats';
 import GameOptions from './GameOptions';
 import GameTypes from './GameTypes';
@@ -78,21 +81,21 @@ const NewGame = ({
 
     if (!lobbySocket) {
         return (
-            <div>
-                <Trans>
-                    The connection to the lobby has been lost, waiting for it to be restored. If
-                    this message persists, please refresh the page.
-                </Trans>
-            </div>
+            <Notice kind='warning' isBoxed>
+                {t(
+                    'The connection to the lobby has been lost, waiting for it to be restored. If this message persists, please refresh the page.'
+                )}
+            </Notice>
         );
     }
 
+    const cancel = () => {
+        dispatch(lobbyActions.cancelNewGame());
+        onClosed?.(false);
+    };
+
     return (
-        <Panel
-            className='border-border/70 !bg-surface'
-            title={t(quickJoin ? 'Quick Join' : 'New game')}
-            titleClass='text-base font-semibold tracking-wide'
-        >
+        <Frame title={quickJoin ? t('Quick Join') : t('New game')}>
             <Formik
                 validationSchema={schema}
                 onSubmit={(values) => {
@@ -137,15 +140,9 @@ const NewGame = ({
             >
                 {(formProps) => (
                     <form
-                        className='[--accent:color-mix(in_oklab,var(--brand)_90%,white)]'
+                        className='flex flex-col gap-7'
                         onSubmit={(event) => {
                             event.preventDefault();
-                            const wrapper = document.querySelector('.wrapper');
-                            if (wrapper && typeof wrapper.scrollTo === 'function') {
-                                wrapper.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else {
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }
 
                             if (
                                 formProps.values.gameFormat === 'sealed' &&
@@ -165,96 +162,53 @@ const NewGame = ({
                         }}
                     >
                         {quickJoin && (
-                            <div className='rounded-md border border-border/45 bg-surface-secondary/32 px-3 py-1.5 text-xs text-muted'>
-                                <Trans>
-                                    Choose a game mode and type. We&apos;ll match you to an open
-                                    game or create one with default options.
-                                </Trans>
-                            </div>
-                        )}
-
-                        {!quickJoin && (
-                            <>
-                                {!tournament && (
-                                    <div className='max-w-xl'>
-                                        <div className='mb-1 flex items-center justify-between'>
-                                            <label
-                                                htmlFor='name'
-                                                className='block text-sm text-foreground/90'
-                                            >
-                                                {t('Name')}
-                                            </label>
-                                            <span className='text-xs text-muted'>
-                                                {GameNameMaxLength - formProps.values.name.length}
-                                            </span>
-                                        </div>
-                                        <Input
-                                            className='w-full [&_[data-slot="input"]]:!text-foreground [&_[data-slot="input"]]:placeholder:!text-foreground/52 [&_[data-slot="input-wrapper"]]:!border [&_[data-slot="input-wrapper"]]:!border-black/20 [&_[data-slot="input-wrapper"]]:!bg-white [&_[data-slot="input-wrapper"]]:!shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]'
-                                            id='name'
-                                            name='name'
-                                            type='text'
-                                            placeholder={t('Game Name')}
-                                            maxLength={GameNameMaxLength}
-                                            value={formProps.values.name}
-                                            onBlur={formProps.handleBlur}
-                                            onChange={formProps.handleChange}
-                                        />
-                                        {formProps.touched.name && formProps.errors.name ? (
-                                            <div className='mt-1 text-xs text-red-300'>
-                                                {formProps.errors.name}
-                                            </div>
-                                        ) : null}
-                                    </div>
+                            <p className='text-sm text-ink-dim'>
+                                {t(
+                                    "Choose a game mode and type. We'll match you to an open game or create one with default options."
                                 )}
-
-                                <div className='mt-3'>
-                                    <GameOptions
-                                        formProps={formProps}
-                                        gameLink={
-                                            currentGameId
-                                                ? `${window.location.protocol}//${window.location.host}/play?gameId=${currentGameId}`
-                                                : undefined
-                                        }
-                                    />
-                                </div>
-                            </>
+                            </p>
                         )}
-
-                        <div
-                            className={
-                                quickJoin
-                                    ? 'mt-7 border-t-2 border-border/75 pt-5'
-                                    : 'mt-6 border-t-2 border-border/75 pt-5'
-                            }
-                        >
-                            <GameFormats formProps={formProps} />
-                        </div>
-                        {!tournament && (
-                            <div className={quickJoin ? 'mt-4' : ''}>
-                                <GameTypes formProps={formProps} />
-                            </div>
+                        {!quickJoin && !tournament && (
+                            <Field
+                                label={t('Name')}
+                                className='max-w-xl'
+                                maxLength={GameNameMaxLength}
+                                endContent={
+                                    <span className='text-xs tabular-nums text-ink-faint'>
+                                        {GameNameMaxLength - formProps.values.name.length}
+                                    </span>
+                                }
+                                {...formProps.getFieldProps('name')}
+                                isInvalid={!!(formProps.touched.name && formProps.errors.name)}
+                                errorMessage={formProps.errors.name}
+                            />
                         )}
-
-                        <div className='mt-6 flex justify-center gap-2 border-t border-border/55 pt-4'>
-                            <Button variant='primary' type='submit'>
-                                {quickJoin ? <Trans>Find game</Trans> : <Trans>Start</Trans>}
-                            </Button>
-                            <Button
-                                variant='tertiary'
-                                onPress={() => {
-                                    dispatch(lobbyActions.cancelNewGame());
-                                    if (onClosed) {
-                                        onClosed(false);
+                        <GameFormats formProps={formProps} />
+                        {!tournament && <GameTypes formProps={formProps} />}
+                        {!quickJoin && (
+                            <Group title={t('Options')}>
+                                <GameOptions
+                                    formProps={formProps}
+                                    gameLink={
+                                        currentGameId
+                                            ? `${window.location.protocol}//${window.location.host}/play?gameId=${currentGameId}`
+                                            : undefined
                                     }
-                                }}
-                            >
-                                <Trans>Cancel</Trans>
+                                />
+                            </Group>
+                        )}
+                        <div className='flex justify-end gap-2'>
+                            <Button variant='tertiary' onPress={cancel}>
+                                {t('Cancel')}
+                            </Button>
+                            <Button variant='primary' type='submit'>
+                                {quickJoin ? t('Find game') : t('Start')}
                             </Button>
                         </div>
                     </form>
                 )}
             </Formik>
-        </Panel>
+        </Frame>
     );
 };
 

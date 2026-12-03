@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Button, Switch, toast } from '@heroui/react';
-import { Trans, useTranslation } from 'react-i18next';
+import { Button, toast } from '@heroui/react';
+import { useTranslation } from 'react-i18next';
 
 import NewGame from './NewGame';
 import GameList from './GameList';
 import PendingGame from './PendingGame';
 import PasswordGame from './PasswordGame';
-import AlertPanel from '../Site/AlertPanel';
-import Panel from '../Site/Panel';
+import GameFilter from './GameFilter';
+import Frame from '../Site/Frame';
+import Notice from '../Site/Notice';
+import Page from '../Site/Page';
 import { lobbyActions } from '../../redux/slices/lobbySlice';
 import { lobbySendMessage } from '../../redux/socketActions';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -179,7 +181,7 @@ const GameLobby = ({ gameId }) => {
     const topRef = useRef(null);
     const useMockGames = useMemo(() => {
         const search = new URLSearchParams(location.search);
-        return search.get('mockGames') === '1';
+        return search.get('mock') === '1';
     }, [location.search]);
     const mockGames = useMemo(() => createMockLobbyGames(), []);
     const visibleGames = useMemo(
@@ -197,16 +199,6 @@ const GameLobby = ({ gameId }) => {
             setCurrentFilter({ ...filterDefaults, ...JSON.parse(filter) });
         }
     }, [filterDefaults]);
-
-    const onFilterChecked = (name, checked) => {
-        const nextFilter = {
-            ...currentFilter,
-            [name]: checked
-        };
-
-        setCurrentFilter(nextFilter);
-        localStorage.setItem('gameFilter', JSON.stringify(nextFilter));
-    };
 
     const openNewGame = (isQuickJoin) => {
         setQuickJoin(isQuickJoin);
@@ -253,97 +245,79 @@ const GameLobby = ({ gameId }) => {
         dispatch(lobbyActions.clearGameError());
     }, [currentGame, dispatch, gameError, t]);
 
+    const typeFilters = filters.slice(0, 3);
+    const formatFilters = filters.slice(3);
+    const pendingGameId = currentGame?.started === false ? currentGame.id : undefined;
+
+    useEffect(() => {
+        if (pendingGameId) {
+            topRef.current?.scrollIntoView({ block: 'start' });
+        }
+    }, [pendingGameId]);
+
+    const isBusy = !!currentGame || newGame;
+
     return (
-        <div className='mx-auto w-full max-w-6xl' ref={topRef}>
+        <Page size='wide' ref={topRef}>
             {newGame && <NewGame key={`new-game-${newGameInstance}`} quickJoin={quickJoin} />}
             {currentGame?.started === false && <PendingGame />}
             {passwordGame && <PasswordGame />}
 
-            <Panel title={t('Current Games')} titleClass='text-base font-semibold tracking-wide'>
-                {!user && (
-                    <AlertPanel type='warning'>
-                        {t('Please log in to be able to start a new game')}
-                    </AlertPanel>
-                )}
-
-                <div className='grid items-start gap-3 lg:grid-cols-[220px_minmax(0,1fr)]'>
-                    <div className='grid gap-2'>
+            <Frame
+                title={t('Play')}
+                actions={
+                    <>
                         <Button
-                            className='w-full'
-                            variant='primary'
-                            isDisabled={!user}
-                            onPress={() => openNewGame(false)}
-                        >
-                            <Trans>New Game</Trans>
-                        </Button>
-                        <Button
-                            className='w-full'
                             variant='tertiary'
-                            isDisabled={!user}
+                            isDisabled={!user || isBusy}
                             onPress={() => openNewGame(true)}
                         >
-                            <Trans>Quick Join</Trans>
+                            {t('Quick Join')}
                         </Button>
-                    </div>
-
-                    <Panel
-                        type='primary'
-                        className='border-border/55 !bg-surface/97 [--accent:color-mix(in_oklab,var(--brand)_88%,white)]'
-                        headerVariant='context'
-                        title={t('Filters')}
-                        titleClass='text-xs font-medium uppercase tracking-wide text-muted'
-                    >
-                        <div className='grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-3'>
-                            {filters.map((filter) => (
-                                <Switch
-                                    key={filter.name}
-                                    id={filter.name}
-                                    isSelected={!!currentFilter[filter.name]}
-                                    onChange={(isSelected) =>
-                                        onFilterChecked(filter.name, isSelected)
-                                    }
-                                    className='flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-border/45 bg-surface-secondary/45 px-2 py-1.5'
-                                >
-                                    <span className='text-sm text-foreground'>{filter.label}</span>
-                                    <Switch.Control>
-                                        <Switch.Thumb />
-                                    </Switch.Control>
-                                </Switch>
-                            ))}
-                        </div>
-                        <Switch
-                            id='onlyShowNew'
-                            isSelected={!!currentFilter.onlyShowNew}
-                            onChange={(isSelected) => onFilterChecked('onlyShowNew', isSelected)}
-                            className='mt-2 flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-border/45 bg-surface-secondary/45 px-2 py-1.5'
+                        <Button
+                            variant='primary'
+                            isDisabled={!user || isBusy}
+                            onPress={() => openNewGame(false)}
                         >
-                            <span className='text-sm text-foreground'>
-                                {t('Only show new games')}
-                            </span>
-                            <Switch.Control>
-                                <Switch.Thumb />
-                            </Switch.Control>
-                        </Switch>
-                    </Panel>
-                </div>
-
-                <div className='mt-3'>
-                    {visibleGames.length === 0 ? (
-                        <AlertPanel type='info'>
-                            {t(
-                                'No games are currently in progress. Click the buttons above to start one.'
-                            )}
-                        </AlertPanel>
-                    ) : (
-                        <GameList
-                            games={visibleGames}
-                            gameFilter={currentFilter}
-                            onJoinOrWatchClick={() => topRef.current?.scrollIntoView(false)}
-                        />
-                    )}
-                </div>
-            </Panel>
-        </div>
+                            {t('New Game')}
+                        </Button>
+                    </>
+                }
+                bodyClassName='gap-5'
+            >
+                {gameError && !currentGame && <Notice kind='error'>{t(gameError)}</Notice>}
+                {!user && (
+                    <Notice kind='warning'>
+                        {t('Please log in to be able to start a new game')}
+                    </Notice>
+                )}
+                <GameFilter
+                    groups={[
+                        typeFilters,
+                        formatFilters,
+                        [{ name: 'onlyShowNew', label: t('Only show new games'), isOptIn: true }]
+                    ]}
+                    filter={currentFilter}
+                    onFilterChanged={(filter) => {
+                        setCurrentFilter(filter);
+                        localStorage.setItem('gameFilter', JSON.stringify(filter));
+                    }}
+                />
+                {visibleGames.length === 0 ? (
+                    <p className='py-6 text-center text-sm text-ink-dim'>
+                        {t(
+                            'No games are currently in progress. Click the buttons above to start one.'
+                        )}
+                    </p>
+                ) : (
+                    <GameList
+                        games={visibleGames}
+                        gameFilter={currentFilter}
+                        onJoinOrWatchClick={() => topRef.current?.scrollIntoView(false)}
+                    />
+                )}
+            </Frame>
+        </Page>
     );
 };
 

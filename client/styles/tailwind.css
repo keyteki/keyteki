@@ -56,8 +56,6 @@
         --table-selected-bg: color-mix(in oklab, var(--brand) 14%, var(--table-row-alt));
         --table-selected-bg-hover: color-mix(in oklab, var(--brand) 20%, var(--table-row-alt));
         --table-selected-ring: color-mix(in oklab, var(--brand) 34%, transparent);
-        --deck-link: oklch(0.4 0.09 165);
-        --deck-link-hover: oklch(0.43 0.1 170);
         --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 22px rgba(10, 16, 24, 0.12);
         --overlay-shadow: 0 6px 18px rgba(10, 16, 24, 0.14);
     }
@@ -93,8 +91,6 @@
         --table-selected-bg: color-mix(in oklab, var(--table-row-alt) 84%, var(--brand));
         --table-selected-bg-hover: color-mix(in oklab, var(--table-row-hover) 80%, var(--brand));
         --table-selected-ring: color-mix(in oklab, var(--brand) 48%, transparent);
-        --deck-link: oklch(0.74 0.14 165);
-        --deck-link-hover: oklch(0.79 0.14 170);
         --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 24px rgba(0, 0, 0, 0.2);
         --overlay-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
     }
@@ -282,32 +278,29 @@ pre {
 }
 
 .deck-status {
-    text-align: center;
-    padding: 6px 12px;
-    border: 1px solid black;
-    border-radius: 4px;
-    color: black;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    padding: 0 0.375rem;
+    font-size: var(--text-xs);
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
 }
 .deck-status.valid {
-    background: #198754;
+    color: var(--success);
 }
-.deck-status.casual-play {
-    background: #ffc107;
-}
-.deck-status.used {
-    background: #ffc107;
-}
+.deck-status.casual-play,
+.deck-status.used,
 .deck-status.popular {
-    background: #ffc107;
+    color: var(--warning);
 }
-.deck-status.notorious {
-    background: #dc3545;
-}
+.deck-status.notorious,
 .deck-status.invalid {
-    background: #dc3545;
+    color: var(--danger);
 }
 .deck-status.not-verified {
-    background: #0dcaf0;
+    color: var(--key-blue);
 }
 
 .popover-body {
@@ -336,22 +329,18 @@ pre {
     font-size: 12px;
 }
 .deck-status-summary .valid {
-    color: #198754;
+    color: var(--success);
 }
-.deck-status-summary .popular {
-    color: #ffc107;
-}
+.deck-status-summary .popular,
 .deck-status-summary .used {
-    color: #ffc107;
+    color: var(--warning);
 }
-.deck-status-summary .notorious {
-    color: #dc3545;
-}
+.deck-status-summary .notorious,
 .deck-status-summary .invalid {
-    color: #dc3545;
+    color: var(--danger);
 }
 .deck-status-summary .not-verified {
-    color: #0dcaf0;
+    color: var(--key-blue);
 }
 
 .deck-img-enhancement {
@@ -360,12 +349,17 @@ pre {
 }
 
 .deck-card-link {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     cursor: pointer;
-    color: var(--deck-link);
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+    line-height: 1.6;
 }
 
 .deck-card-link:hover {
-    color: var(--deck-link-hover);
+    color: var(--ink);
 }
 
 .decklist-card-zoom {
@@ -381,7 +375,7 @@ pre {
 }
 
 .enhanced-card {
-    color: #4f779b;
+    color: var(--gold);
 }
 
 .card-wrapper {
@@ -1167,7 +1161,7 @@ pre {
     bottom: 0;
     left: 0;
     right: 0;
-    top: 48px;
+    top: 0;
     display: flex;
     justify-content: space-between;
     flex-direction: column;
@@ -2148,19 +2142,19 @@ span.stat-digit {
     }
 
     .role-admin {
-        @apply font-semibold text-red-500 dark:text-red-400;
+        @apply font-medium text-role-admin;
     }
     .role-contributor {
-        @apply font-semibold text-cyan-600 dark:text-cyan-400;
+        @apply font-medium text-role-contributor;
     }
     .role-supporter {
-        @apply font-semibold text-emerald-600 dark:text-emerald-400;
+        @apply font-medium text-role-supporter;
     }
     .role-winner {
-        @apply font-semibold text-amber-600 dark:text-amber-400;
+        @apply font-medium text-role-winner;
     }
     .role-previouswinner {
-        @apply font-semibold text-fuchsia-600 dark:text-fuchsia-400;
+        @apply font-medium text-role-previous-winner;
     }
     .ability-targeting {
         @apply mb-2 flex w-full flex-row items-center justify-center gap-2;

@@ -4,40 +4,30 @@ import {
     faFilter,
     faRefresh
 } from '@fortawesome/free-solid-svg-icons';
-import {
-    Button,
-    Checkbox,
-    Input,
-    ListBox,
-    Pagination,
-    Popover,
-    Select,
-    Spinner,
-    Table
-} from '@heroui/react';
+import { Button, Checkbox, Popover, Table } from '@heroui/react';
+import classNamesFn from 'classnames';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../Icon';
-import AlertPanel from '../Site/AlertPanel';
+import Field from '../Site/Field';
+import LoadingSpinner from '../Site/LoadingSpinner';
+import Notice from '../Site/Notice';
+import Pager from '../Site/Pager';
+import SelectField from '../Site/SelectField';
 
-function getButtonVariant(color) {
-    switch (color) {
-        case 'danger':
-        case 'red':
-            return 'danger';
-        case 'secondary':
-            return 'secondary';
-        case 'ghost':
-        case 'light':
-            return 'ghost';
-        case 'outline':
-            return 'outline';
-        case 'tertiary':
-            return 'tertiary';
-        default:
-            return 'primary';
+const buttonProps = (button) => {
+    const kind = button.variant || button.color;
+
+    if (kind === 'danger' || kind === 'red') {
+        return { variant: 'ghost', className: classNamesFn('text-danger', button.className) };
     }
-}
+
+    return {
+        variant: kind === 'primary' || !kind ? 'primary' : 'tertiary',
+        className: button.className
+    };
+};
 
 const normalizeSort = (sort) => {
     const firstSort = Array.isArray(sort) ? sort[0] : sort;
@@ -187,6 +177,7 @@ function ReactTable({
     onPageChanged,
     onPageSizeChanged,
     onRefresh,
+    renderCard,
     onRowClick,
     onRowSelectionChange,
     pageSizeOptions = [10, 25, 50],
@@ -199,6 +190,7 @@ function ReactTable({
     tableClassName = '',
     fillHeight = false
 }) {
+    const { t } = useTranslation();
     const [pageSize, setPageSize] = useState(startPageSize);
     const [page, setPage] = useState(startPageNumber);
     const [columnFilters, setColumnFilters] = useState(defaultColumnFilters || {});
@@ -333,7 +325,6 @@ function ReactTable({
         () => new Map(normalizedRows.map((row) => [String(row.__reactTableId), row])),
         [normalizedRows]
     );
-    const tableItems = pageRows;
 
     useEffect(() => {
         const maxPage = Math.max(0, pageCount - 1);
@@ -344,41 +335,6 @@ function ReactTable({
         setPage(maxPage);
     }, [page, pageCount]);
 
-    const paginationItems = useMemo(() => {
-        const current = page + 1;
-        const siblingsPerSide = 1;
-        const startWindow = Math.max(2, current - siblingsPerSide);
-        const endWindow = Math.min(pageCount - 1, current + siblingsPerSide);
-        const items = [];
-
-        const addPage = (pageNumber) => {
-            items.push({ type: 'page', value: pageNumber });
-        };
-
-        const addEllipsis = (key) => {
-            items.push({ type: 'ellipsis', key });
-        };
-
-        addPage(1);
-
-        if (startWindow > 2) {
-            addEllipsis('start');
-        }
-
-        for (let value = startWindow; value <= endWindow; value += 1) {
-            addPage(value);
-        }
-
-        if (endWindow < pageCount - 1) {
-            addEllipsis('end');
-        }
-
-        if (pageCount > 1) {
-            addPage(pageCount);
-        }
-
-        return items;
-    }, [page, pageCount]);
     const pageSizeKey = String(pageSize);
     const headerCollectionKey = `${sortDescriptor?.column || 'none'}:${
         sortDescriptor?.direction || 'none'
@@ -420,74 +376,262 @@ function ReactTable({
         onPageSizeChanged?.(nextPageSize);
     };
 
-    const topContent = useMemo(
-        () => (
-            <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
-                <div className='flex flex-wrap gap-2'>
-                    {buttons.map((button) => (
-                        <Button
-                            key={button.label}
-                            className={button.className}
-                            isDisabled={button.disabled}
-                            isPending={button.isLoading}
-                            onPress={button.onPress}
-                            size={button.size || 'md'}
-                            variant={button.variant || getButtonVariant(button.color)}
-                        >
-                            <span className='inline-flex items-center gap-2'>
-                                {button.icon ? (
-                                    <span className='inline-flex'>{button.icon}</span>
-                                ) : null}
-                                <span>{button.label}</span>
-                            </span>
-                        </Button>
-                    ))}
-                    {refetch && !refetchRef ? (
-                        <Button isIconOnly size='md' variant='tertiary' onPress={() => refetch()}>
-                            <Icon icon={faRefresh} />
-                        </Button>
-                    ) : null}
-                </div>
-            </div>
-        ),
-        [buttons, refetch, refetchRef]
+    const toggleFilter = (columnId) =>
+        setFilterOpen((previous) => ({ ...previous, [columnId]: !previous[columnId] }));
+
+    const columnInfo = (column) => {
+        const isDataColumn = Boolean(column.accessorKey || column.accessorFn);
+        const isGroupingFilter = Boolean(column.meta?.groupingFilter);
+
+        return {
+            isGroupingFilter,
+            canFilter:
+                column.enableColumnFilter !== false &&
+                (isDataColumn || isGroupingFilter) &&
+                column.meta?.hideFilter !== true,
+            canSort: column.meta?.sortable !== false && isDataColumn
+        };
+    };
+
+    const filterContent = (column) =>
+        columnInfo(column).isGroupingFilter ? (
+            column.meta.groupingFilter(() => toggleFilter(column.id), column, allRows)
+        ) : (
+            <Field
+                autoFocus
+                className='min-w-52 select-text'
+                aria-label={t('Filter')}
+                placeholder={t('Filter')}
+                value={columnFilters[column.id] || ''}
+                onPointerDown={(event) => event.stopPropagation()}
+                onChange={(event) => setFilter(column.id, event.target.value)}
+            />
+        );
+
+    const filterPopover = (column, trigger) => (
+        <Popover
+            isOpen={!!filterOpen[column.id]}
+            onOpenChange={(open) =>
+                setFilterOpen((previous) => ({ ...previous, [column.id]: open }))
+            }
+        >
+            <Popover.Trigger>{trigger}</Popover.Trigger>
+            <Popover.Content offset={12}>
+                <Popover.Dialog>{filterContent(column)}</Popover.Dialog>
+            </Popover.Content>
+        </Popover>
+    );
+
+    const refreshButton =
+        refetch && !refetchRef ? (
+            <Button
+                aria-label={t('Refresh')}
+                className='ms-auto shrink-0 text-ink-dim'
+                isIconOnly
+                variant='ghost'
+                onPress={() => refetch()}
+            >
+                <Icon icon={faRefresh} />
+            </Button>
+        ) : null;
+
+    const hasButtons = buttons.length > 0;
+    const topContent = (hasButtons || refreshButton) && (
+        <div className='flex flex-wrap items-center gap-2'>
+            {buttons.map((button) => (
+                <Button
+                    key={button.label}
+                    {...buttonProps(button)}
+                    isDisabled={button.disabled}
+                    isPending={button.isLoading}
+                    onPress={button.onPress}
+                    size={button.size || 'md'}
+                >
+                    {button.icon}
+                    <span
+                        className={classNamesFn({
+                            'max-sm:sr-only':
+                                renderCard &&
+                                buttonProps(button).variant !== 'primary' &&
+                                button.icon
+                        })}
+                    >
+                        {button.label}
+                    </span>
+                </Button>
+            ))}
+            {refreshButton}
+        </div>
     );
 
     if (isLoading) {
-        return (
-            <div className='flex items-center justify-center py-6'>
-                <Spinner size='sm' />
-            </div>
-        );
+        return <LoadingSpinner />;
     }
 
     if (isError) {
-        return <AlertPanel type='danger'>{'An error occurred loading data.'}</AlertPanel>;
+        return (
+            <Notice kind='error'>
+                {t('Something went wrong loading this list. Please try again.')}
+            </Notice>
+        );
     }
 
     const current = page + 1;
+    const emptyMessage = emptyContent || (
+        <p className='py-8 text-center text-sm text-ink-dim'>
+            {t('There is nothing to show here yet.')}
+        </p>
+    );
+
+    const updateSelection = (next) => {
+        const selectionChanged = !areSetEqual(selectedKeys, next);
+
+        if (!isControlledSelection) {
+            setInternalSelectedKeys((currentKeys) =>
+                areSetEqual(currentKeys, next) ? currentKeys : next
+            );
+        }
+
+        if (!selectionChanged || !onRowSelectionChange) {
+            return;
+        }
+
+        onRowSelectionChange(
+            Array.from(next)
+                .map((key) => allRows.get(String(key)))
+                .filter(Boolean)
+                .map(toLegacyRow)
+        );
+    };
+
+    const toggleRowSelected = (id) => {
+        const next = new Set(selectedKeys);
+        if (next.has(id)) {
+            next.delete(id);
+        } else {
+            next.add(id);
+        }
+        updateSelection(next);
+    };
+
+    const sortOptions = normalizedColumns
+        .filter((column) => columnInfo(column).canSort)
+        .flatMap((column) => {
+            const name = toHeaderNode(column.header, { column });
+            const labels = column.meta?.sortLabels || {
+                ascending: t('{{name}}, ascending', { name }),
+                descending: t('{{name}}, descending', { name })
+            };
+
+            return Object.entries(labels).map(([direction, label]) => ({
+                id: `${column.id}:${direction}`,
+                label
+            }));
+        });
+
+    const cardList = renderCard && (
+        <div className='flex min-h-0 flex-1 flex-col gap-3 sm:hidden'>
+            {(sortOptions.length > 0 || normalizedColumns.some((c) => columnInfo(c).canFilter)) && (
+                <div className='flex flex-wrap gap-2'>
+                    {sortOptions.length > 0 && (
+                        <SelectField
+                            className='min-w-0 flex-1'
+                            aria-label={t('Sort by')}
+                            items={sortOptions}
+                            value={
+                                sortDescriptor?.column
+                                    ? `${sortDescriptor.column}:${sortDescriptor.direction}`
+                                    : null
+                            }
+                            placeholder={t('Sort by')}
+                            renderValue={(key) =>
+                                t('Sort: {{label}}', {
+                                    label: sortOptions.find((option) => option.id === key)?.label
+                                })
+                            }
+                            onChange={(key) => {
+                                const [column, direction] = String(key).split(':');
+                                setSortDescriptor({ column, direction });
+                                setPage(0);
+                            }}
+                        />
+                    )}
+                    {normalizedColumns
+                        .filter((column) => columnInfo(column).canFilter)
+                        .map((column) => (
+                            <React.Fragment key={column.id}>
+                                {filterPopover(
+                                    column,
+                                    <Button
+                                        variant='tertiary'
+                                        className={classNamesFn({
+                                            'text-gold': columnFilters[column.id]
+                                        })}
+                                    >
+                                        <Icon icon={faFilter} />
+                                        {toHeaderNode(column.header, { column })}
+                                    </Button>
+                                )}
+                            </React.Fragment>
+                        ))}
+                </div>
+            )}
+            {pageRows.length === 0 ? (
+                emptyMessage
+            ) : (
+                <ul className='min-h-0 overflow-y-auto border-t border-gold-hair'>
+                    {pageRows.map((item) => (
+                        <li key={item.__reactTableId} className='border-b border-gold-hair'>
+                            {renderCard(toLegacyRow(item), {
+                                isSelected: selectedKeys.has(item.__reactTableId),
+                                toggleSelected: () => toggleRowSelected(item.__reactTableId),
+                                onPress: () => onRowClick?.(toLegacyRow(item))
+                            })}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+
+    const smallestPageSize = Math.min(...pageSizeOptions);
 
     return (
         <div
-            className={`${fillHeight ? 'flex h-full min-h-0 flex-col' : ''} ${
-                classNames?.base || ''
-            }`}
+            className={classNamesFn(
+                'flex flex-col gap-3',
+                { 'h-full min-h-0': fillHeight },
+                classNames?.base
+            )}
         >
             {topContent}
-
+            {cardList}
             <Table
-                aria-label='Data table'
-                className={`${
-                    fillHeight ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : ''
-                } rounded-lg border border-[color:var(--table-border)] bg-[var(--surface)] dark:border-zinc-700/60 dark:bg-black/35 ${tableClassName}`}
+                aria-label={t('Data table')}
+                variant='secondary'
+                className={classNamesFn(
+                    { 'flex min-h-0 flex-1 flex-col overflow-hidden': fillHeight },
+                    { 'max-sm:hidden': renderCard },
+                    tableClassName
+                )}
             >
                 <Table.ScrollContainer className={fillHeight ? 'min-h-0 flex-1 overflow-auto' : ''}>
                     <Table.Content
-                        aria-label='Data table'
+                        aria-label={t('Data table')}
                         selectedKeys={showSelection ? selectedKeys : undefined}
                         selectionMode={showSelection ? 'multiple' : 'none'}
                         selectionStyle={showSelection ? 'checkbox' : undefined}
                         sortDescriptor={sortDescriptor}
+                        onRowAction={
+                            onRowClick
+                                ? (key) => {
+                                      const row = allRows.get(String(key));
+                                      if (row) {
+                                          onRowClick(toLegacyRow(row));
+                                      }
+                                  }
+                                : undefined
+                        }
                         onSortChange={(nextSort) => {
                             const nextDescriptor = normalizeSort(nextSort);
                             if (areSortDescriptorsEqual(sortDescriptor, nextDescriptor)) {
@@ -502,38 +646,21 @@ function ReactTable({
                                 return;
                             }
 
-                            const next =
+                            updateSelection(
                                 nextKeys === 'all'
                                     ? new Set(pageRows.map((row) => row.__reactTableId))
-                                    : new Set(nextKeys || []);
-                            const selectionChanged = !areSetEqual(selectedKeys, next);
-
-                            if (!isControlledSelection) {
-                                setInternalSelectedKeys((current) =>
-                                    areSetEqual(current, next) ? current : next
-                                );
-                            }
-
-                            if (!selectionChanged || !onRowSelectionChange) {
-                                return;
-                            }
-
-                            const nextRows = Array.from(next)
-                                .map((key) => allRows.get(String(key)))
-                                .filter(Boolean)
-                                .map(toLegacyRow);
-
-                            onRowSelectionChange(nextRows);
+                                    : new Set(nextKeys || [])
+                            );
                         }}
                     >
                         <Table.Header>
                             {showSelection ? (
                                 <Table.Column
                                     key='selection'
-                                    className='w-12 text-center'
+                                    className='w-10 pe-0'
                                     isRowHeader={false}
                                 >
-                                    <Checkbox aria-label='Select all rows' slot='selection'>
+                                    <Checkbox aria-label={t('Select all rows')} slot='selection'>
                                         <Checkbox.Control>
                                             <Checkbox.Indicator />
                                         </Checkbox.Control>
@@ -543,260 +670,141 @@ function ReactTable({
                             <Table.Collection key={headerCollectionKey} items={normalizedColumns}>
                                 {(column) => {
                                     const headerClassName = column.meta?.className || '';
-                                    const isCenterAligned = headerClassName.includes('text-center');
-                                    const isRightAligned = headerClassName.includes('text-right');
-                                    const columnId = column.id;
-                                    const isDataColumn = Boolean(
-                                        column.accessorKey || column.accessorFn
-                                    );
-                                    const isGroupingFilter = Boolean(column.meta?.groupingFilter);
-                                    const canFilter =
-                                        Boolean(column.enableColumnFilter) !== false &&
-                                        (isDataColumn || isGroupingFilter) &&
-                                        column.meta?.hideFilter !== true;
-                                    const canSort = column.meta?.sortable !== false && isDataColumn;
-                                    const isSortedColumn = sortDescriptor?.column === columnId;
-                                    const sortIcon = !isSortedColumn
-                                        ? null
-                                        : sortDescriptor.direction === 'descending'
-                                        ? faArrowDownWideShort
-                                        : faArrowUpShortWide;
+                                    const { canFilter, canSort } = columnInfo(column);
+                                    const isSortedColumn = sortDescriptor?.column === column.id;
 
                                     return (
                                         <Table.Column
-                                            key={columnId}
+                                            key={column.id}
                                             allowsSorting={canSort}
                                             className={headerClassName}
                                             isRowHeader={column.isRowHeader}
                                             style={{
                                                 width: column.meta?.colWidth,
-                                                textAlign: isRightAligned
+                                                textAlign: headerClassName.includes('text-right')
                                                     ? 'right'
-                                                    : isCenterAligned
+                                                    : headerClassName.includes('text-center')
                                                     ? 'center'
                                                     : 'left'
                                             }}
                                         >
-                                            <div className='flex items-center gap-1'>
+                                            <div
+                                                className={classNamesFn('flex items-center gap-1', {
+                                                    'justify-center':
+                                                        headerClassName.includes('text-center')
+                                                })}
+                                            >
                                                 <span className='truncate'>
                                                     {toHeaderNode(column.header, { column })}
                                                 </span>
-                                                {canSort ? (
-                                                    <span
-                                                        aria-hidden='true'
-                                                        className={`inline-flex text-xs ${
-                                                            isSortedColumn
-                                                                ? 'text-[color:var(--brand)]'
-                                                                : 'text-foreground/40'
-                                                        }`}
-                                                    >
-                                                        {sortIcon ? <Icon icon={sortIcon} /> : ' '}
-                                                    </span>
-                                                ) : null}
-                                                {canFilter ? (
-                                                    <Popover
-                                                        isOpen={filterOpen[columnId]}
-                                                        onOpenChange={(open) => {
-                                                            setFilterOpen((previous) => ({
-                                                                ...previous,
-                                                                [columnId]: open
-                                                            }));
-                                                        }}
-                                                    >
-                                                        <Popover.Trigger>
-                                                            <button
-                                                                type='button'
-                                                                className={`rounded px-1 py-0.5 text-xs ${
-                                                                    columnFilters[columnId]
-                                                                        ? 'text-[color:var(--brand)]'
-                                                                        : 'text-foreground/70 dark:text-zinc-300'
-                                                                }`}
-                                                            >
-                                                                <Icon icon={faFilter} />
-                                                            </button>
-                                                        </Popover.Trigger>
-                                                        <Popover.Content offset={12}>
-                                                            <Popover.Dialog>
-                                                                {isGroupingFilter ? (
-                                                                    column.meta.groupingFilter(
-                                                                        () => {
-                                                                            setFilterOpen(
-                                                                                (previous) => ({
-                                                                                    ...previous,
-                                                                                    [columnId]:
-                                                                                        !previous[
-                                                                                            columnId
-                                                                                        ]
-                                                                                })
-                                                                            );
-                                                                        },
-                                                                        column,
-                                                                        allRows
-                                                                    )
-                                                                ) : (
-                                                                    <Input
-                                                                        autoFocus
-                                                                        className='select-text min-w-[13rem]'
-                                                                        placeholder='Filter'
-                                                                        size='sm'
-                                                                        variant='tertiary'
-                                                                        value={
-                                                                            columnFilters[
-                                                                                columnId
-                                                                            ] || ''
-                                                                        }
-                                                                        onPointerDown={(event) => {
-                                                                            event.stopPropagation();
-                                                                        }}
-                                                                        onChange={(event) => {
-                                                                            setFilter(
-                                                                                columnId,
-                                                                                event.target.value
-                                                                            );
-                                                                        }}
-                                                                    />
-                                                                )}
-                                                            </Popover.Dialog>
-                                                        </Popover.Content>
-                                                    </Popover>
-                                                ) : null}
+                                                {isSortedColumn && (
+                                                    <Icon
+                                                        aria-hidden
+                                                        className='text-xs text-gold'
+                                                        icon={
+                                                            sortDescriptor.direction ===
+                                                            'descending'
+                                                                ? faArrowDownWideShort
+                                                                : faArrowUpShortWide
+                                                        }
+                                                    />
+                                                )}
+                                                {canFilter &&
+                                                    filterPopover(
+                                                        column,
+                                                        <button
+                                                            type='button'
+                                                            aria-label={t('Filter')}
+                                                            className={classNamesFn(
+                                                                'px-1 py-0.5 text-xs',
+                                                                columnFilters[column.id]
+                                                                    ? 'text-gold'
+                                                                    : 'text-ink-faint hover:text-ink-dim'
+                                                            )}
+                                                        >
+                                                            <Icon icon={faFilter} />
+                                                        </button>
+                                                    )}
                                             </div>
                                         </Table.Column>
                                     );
                                 }}
                             </Table.Collection>
                         </Table.Header>
-                        <Table.Body
-                            items={tableItems}
-                            renderEmptyState={() =>
-                                emptyContent || (
-                                    <AlertPanel type='info'>
-                                        {'There is no data to display'}
-                                    </AlertPanel>
-                                )
-                            }
-                        >
-                            {(item) => {
-                                const rowData = item;
-                                return (
-                                    <Table.Row
-                                        id={item.__reactTableId}
-                                        key={item.__reactTableId}
-                                        className={`${
-                                            getRowClassName
-                                                ? getRowClassName(toLegacyRow(rowData))
-                                                : ''
-                                        }`}
-                                    >
-                                        {showSelection ? (
-                                            <Table.Cell className='w-12 text-center'>
-                                                <Checkbox
-                                                    aria-label={`Select row ${item.__reactTableId}`}
-                                                    slot='selection'
-                                                >
-                                                    <Checkbox.Control>
-                                                        <Checkbox.Indicator />
-                                                    </Checkbox.Control>
-                                                </Checkbox>
+                        <Table.Body items={pageRows} renderEmptyState={() => emptyMessage}>
+                            {(item) => (
+                                <Table.Row
+                                    id={item.__reactTableId}
+                                    key={item.__reactTableId}
+                                    className={
+                                        getRowClassName ? getRowClassName(toLegacyRow(item)) : ''
+                                    }
+                                >
+                                    {showSelection ? (
+                                        <Table.Cell className='w-10 pe-0'>
+                                            <Checkbox aria-label={t('Select row')} slot='selection'>
+                                                <Checkbox.Control>
+                                                    <Checkbox.Indicator />
+                                                </Checkbox.Control>
+                                            </Checkbox>
+                                        </Table.Cell>
+                                    ) : null}
+                                    <Table.Collection items={normalizedColumns}>
+                                        {(column) => (
+                                            <Table.Cell
+                                                className={column.meta?.className || ''}
+                                                key={column.id}
+                                            >
+                                                {toCellNode(column, item)}
                                             </Table.Cell>
-                                        ) : null}
-                                        <Table.Collection items={normalizedColumns}>
-                                            {(column) => (
-                                                <Table.Cell
-                                                    className={column.meta?.className || ''}
-                                                    key={column.id}
-                                                    onClick={() =>
-                                                        onRowClick?.(toLegacyRow(rowData))
-                                                    }
-                                                >
-                                                    {toCellNode(column, rowData)}
-                                                </Table.Cell>
-                                            )}
-                                        </Table.Collection>
-                                    </Table.Row>
-                                );
-                            }}
+                                        )}
+                                    </Table.Collection>
+                                </Table.Row>
+                            )}
                         </Table.Body>
                     </Table.Content>
                 </Table.ScrollContainer>
             </Table>
-
-            <div className='mt-2 flex shrink-0 items-center gap-2'>
-                <div className='min-w-0 flex-1 overflow-x-auto'>
-                    <Pagination size='sm' className='inline-flex min-w-max flex-none text-sm'>
-                        <Pagination.Content className='gap-1'>
-                            <Pagination.Item>
-                                <Pagination.Previous
-                                    isDisabled={current <= 1}
-                                    onPress={() => updatePage(Math.max(0, current - 2))}
-                                >
-                                    <Pagination.PreviousIcon />
-                                </Pagination.Previous>
-                            </Pagination.Item>
-                            {paginationItems.map((item) =>
-                                item.type === 'ellipsis' ? (
-                                    <Pagination.Ellipsis key={item.key} />
-                                ) : (
-                                    <Pagination.Item key={`page-${item.value}`}>
-                                        <Pagination.Link
-                                            isActive={item.value === current}
-                                            onPress={() => updatePage(item.value - 1, false)}
-                                        >
-                                            {item.value}
-                                        </Pagination.Link>
-                                    </Pagination.Item>
-                                )
-                            )}
-                            <Pagination.Item>
-                                <Pagination.Next
-                                    isDisabled={current >= pageCount}
-                                    onPress={() => updatePage(Math.min(pageCount - 1, current))}
-                                >
-                                    <Pagination.NextIcon />
-                                </Pagination.Next>
-                            </Pagination.Item>
-                        </Pagination.Content>
-                    </Pagination>
-                </div>
-                <div className='flex flex-none items-center gap-2 whitespace-nowrap'>
-                    <Select
-                        aria-label='Page size'
-                        className='w-24'
-                        selectedKey={pageSizeKey}
-                        onSelectionChange={(key) => {
-                            const next = String(key || pageSizeKey);
-                            const nextPageSize = parseInt(next, 10);
-                            if (Number.isNaN(nextPageSize) || nextPageSize === pageSize) {
-                                return;
-                            }
-
-                            updatePageSize(nextPageSize);
-                        }}
+            {totalCount > smallestPageSize && (
+                <div className='flex shrink-0 flex-wrap items-center gap-3'>
+                    {pageCount > 1 && (
+                        <Pager
+                            className='w-auto'
+                            page={current}
+                            total={pageCount}
+                            onChange={(nextPage) => updatePage(nextPage - 1)}
+                        />
+                    )}
+                    <span
+                        className={classNamesFn('text-sm tabular-nums text-ink-dim', {
+                            'max-sm:hidden': pageCount > 1
+                        })}
                     >
-                        <Select.Trigger>
-                            <Select.Value>{pageSizeKey}</Select.Value>
-                            <Select.Indicator />
-                        </Select.Trigger>
-                        <Select.Popover>
-                            <ListBox>
-                                {pageSizeOptions.map((pageOption) => (
-                                    <ListBox.Item
-                                        key={pageOption.toString()}
-                                        id={pageOption.toString()}
-                                        textValue={pageOption.toString()}
-                                    >
-                                        {pageOption.toString()}
-                                        <ListBox.ItemIndicator />
-                                    </ListBox.Item>
-                                ))}
-                            </ListBox>
-                        </Select.Popover>
-                    </Select>
-                    <span className='text-sm text-muted'>
-                        Page {current} of {pageCount} ({totalCount} items)
+                        {pageCount > 1
+                            ? t('Page {{page}} of {{pages}}, {{count}} in all', {
+                                  page: current,
+                                  pages: pageCount,
+                                  count: totalCount
+                              })
+                            : t('{{count}} in all', { count: totalCount })}
                     </span>
+                    <SelectField
+                        aria-label={t('Rows per page')}
+                        className='ms-auto w-20 max-sm:hidden'
+                        value={pageSizeKey}
+                        onChange={(key) => {
+                            const nextPageSize = parseInt(String(key), 10);
+                            if (!Number.isNaN(nextPageSize) && nextPageSize !== pageSize) {
+                                updatePageSize(nextPageSize);
+                            }
+                        }}
+                        items={pageSizeOptions.map((option) => ({
+                            id: option.toString(),
+                            label: option.toString()
+                        }))}
+                    />
                 </div>
-            </div>
+            )}
         </div>
     );
 }
