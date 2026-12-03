@@ -1135,5 +1135,7 @@
     "That file could not be read. Try a PNG, JPEG or WebP image.": "Die Datei konnte nicht gelesen werden. Versuche es mit einem PNG-, JPEG- oder WebP-Bild.",
     "That image is too large, even after resizing.": "Das Bild ist auch nach dem Verkleinern zu groß.",
     "Smaller, cropped card images on the board, to fit more cards in.": "Kleinere, zugeschnittene Kartenbilder auf dem Spielbrett, damit mehr Karten passen.",
-    "Changes straight away, on this device.": "Ändert sich sofort, auf diesem Gerät."
+    "Changes straight away, on this device.": "Ändert sich sofort, auf diesem Gerät.",
+    "Interface size": "Größe der Oberfläche",
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "Die Aufforderung, die Spielerleisten und der Chat auf dem Spielbrett. Ändert sich sofort, auf diesem Gerät."
 }

@@ -1,5 +1,6 @@
+import { DndContext, MouseSensor, pointerWithin, rectIntersection, useSensor } from '@dnd-kit/core';
 import classNames from 'classnames';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -8,12 +9,20 @@ import { gameSendMessage } from '../../redux/socketActions';
 import CardBack from '../Decks/CardBack';
 import ActivePlayerPrompt from './ActivePlayerPrompt';
 import CardZoom from './CardZoom';
+import CarriedCard from './CarriedCard';
+import DropZoneTracker from './DropZoneTracker';
+import { HoldTouchSensor, holdToDrag } from './HoldTouchSensor';
+import { cardHoverStore } from './cardHoverStore';
+import { dragStore } from './dragStore';
+import { boardZoom } from './boardZoom';
+import { canDrop } from './dropTargets';
 import { canShowDeckName, getMatchRecord, isSpectating, normalizePlayer } from './gameboardUtils';
 import GameChat from './GameChat';
 import GameConfigurationModal from './GameConfigurationModal';
 import PlayerBoard from './PlayerBoard';
 import PlayerStats from './PlayerStats';
 import ReferenceCardPane from './ReferenceCardPane';
+import { interfaceScaleOf, useInterfaceSize } from '../../hud';
 import TimeLimitClock from './TimeLimitClock';
 
 const hasDenseRow = (player) => {
@@ -27,18 +36,77 @@ const hasDenseRow = (player) => {
     return Object.values(grouped).some((count) => count >= 6);
 };
 
+const areaOf = (collision) => {
+    const rect = collision.data?.droppableContainer?.rect.current;
+    return rect ? rect.width * rect.height : Infinity;
+};
+
+// The innermost drop zone under the pointer wins, so a pile's popup beats the board behind it
+const detectCollisions = (args) => {
+    const underPointer = pointerWithin(args);
+    return underPointer.length > 0
+        ? underPointer.sort((a, b) => areaOf(a) - areaOf(b))
+        : rectIntersection(args);
+};
+
+const autoScrollOptions = { layoutShiftCompensation: false };
+const measuringOptions = { droppable: { frequency: 150 } };
+
+const pointerOf = (event) => event.touches?.[0] ?? event;
+
 export const GameBoard = () => {
-    const dispatch = useDispatch();
     const navigate = useNavigate();
-    const { t, i18n } = useTranslation();
     const cards = useSelector((state) => state.cards.cards);
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
-    const [cardToZoom, setCardToZoom] = useState(null);
+
+    useEffect(() => {
+        if (!user) {
+            navigate('/');
+        }
+    }, [navigate, user]);
+
+    if (Object.values(cards).length === 0 || !currentGame?.started) {
+        return (
+            <div>
+                <Trans>Waiting for server...</Trans>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div>
+                <Trans>You are not logged in, redirecting...</Trans>
+            </div>
+        );
+    }
+
+    const thisPlayer = currentGame.players[user.username] || Object.values(currentGame.players)[0];
+    if (!thisPlayer) {
+        return (
+            <div>
+                <Trans>Waiting for game to have players or close...</Trans>
+            </div>
+        );
+    }
+
+    return <Board cards={cards} currentGame={currentGame} user={user} />;
+};
+
+const Board = ({ cards, currentGame, user }) => {
+    const dispatch = useDispatch();
+    const { t, i18n } = useTranslation();
     const [showMessages, setShowMessages] = useState(true);
     const [lastMessageCount, setLastMessageCount] = useState(0);
     const [newMessages, setNewMessages] = useState(0);
     const [showModal, setShowModal] = useState(false);
+    const [carried, setCarried] = useState(null);
+    const interfaceSize = useInterfaceSize();
+    const boardStyle = useMemo(
+        () => ({ '--ui-scale': interfaceScaleOf(interfaceSize) }),
+        [interfaceSize]
+    );
 
     const currentMessageCount = currentGame ? currentGame.messages.length : 0;
     const sendGameMessage = useMemo(
@@ -59,12 +127,6 @@ export const GameBoard = () => {
             setNewMessages(currentMessageCount - lastMessageCount);
         }
     }, [currentGame, currentMessageCount, lastMessageCount, showMessages]);
-
-    useEffect(() => {
-        if (!user) {
-            navigate('/');
-        }
-    }, [navigate, user]);
 
     // Track the chat panel's left edge so the from-chat zoomed card can be
     // positioned just to the left of the chat instead of covering it. We use
@@ -93,64 +155,12 @@ export const GameBoard = () => {
         };
     }, [chatScrollEl]);
 
-    // Track the cursor so we can debounce chat-card mouseouts: when new chat
-    // messages arrive, the chat scroll element can shift under the cursor and
-    // fire a synthetic mouseout while the user hasn't actually moved. Defer
-    // the clear until the cursor moves a few pixels. Any subsequent
-    // onMouseOver (from chat OR board/prompt cards) cancels the pending clear,
-    // so quickly moving from a chat card to an adjacent board/prompt card no
-    // longer dismisses the new zoom.
-    const lastMousePos = useRef({ x: 0, y: 0 });
-    const pendingClear = useRef(null);
-    useEffect(() => {
-        const onMove = (e) => {
-            lastMousePos.current = { x: e.clientX, y: e.clientY };
-        };
-        document.addEventListener('mousemove', onMove);
-        return () => {
-            document.removeEventListener('mousemove', onMove);
-            if (pendingClear.current) {
-                clearTimeout(pendingClear.current);
-                pendingClear.current = null;
-            }
-        };
-    }, []);
-
-    if (Object.values(cards).length === 0 || !currentGame?.started) {
-        return (
-            <div>
-                <Trans>Waiting for server...</Trans>
-            </div>
-        );
-    }
-
-    if (!user) {
-        return (
-            <div>
-                <Trans>You are not logged in, redirecting...</Trans>
-            </div>
-        );
-    }
-
-    let thisPlayer = currentGame.players[user.username];
-    if (!thisPlayer) {
-        thisPlayer = Object.values(currentGame.players)[0];
-    }
-
-    if (!thisPlayer) {
-        return (
-            <div>
-                <Trans>Waiting for game to have players or close...</Trans>
-            </div>
-        );
-    }
-
-    let otherPlayer = Object.values(currentGame.players).find((player) => {
-        return player.name !== thisPlayer.name;
-    });
-
-    thisPlayer = normalizePlayer(thisPlayer);
-    otherPlayer = normalizePlayer(otherPlayer);
+    const thisPlayer = normalizePlayer(
+        currentGame.players[user.username] || Object.values(currentGame.players)[0]
+    );
+    const otherPlayer = normalizePlayer(
+        Object.values(currentGame.players).find((player) => player.name !== thisPlayer.name)
+    );
     const highDensity = hasDenseRow(thisPlayer) || hasDenseRow(otherPlayer);
 
     const boardClass = classNames('game-board', {
@@ -160,67 +170,96 @@ export const GameBoard = () => {
     const manualMode = currentGame.manualMode;
     const spectating = isSpectating(currentGame, user);
     const showDeckName = (isMe) => canShowDeckName(currentGame, isMe);
+    const cardSize = user.settings.cardSize;
+    const theirDeck = otherPlayer.deckData;
+    const ourDeck = thisPlayer.deckData;
+    const showTheirDeckName = showDeckName(false);
+    const showOurDeckName = showDeckName(!spectating);
+    const theirCardBack = useMemo(
+        () => <CardBack size={cardSize} deck={theirDeck} showDeckName={showTheirDeckName} />,
+        [cardSize, theirDeck, showTheirDeckName]
+    );
+    const ourCardBack = useMemo(
+        () => <CardBack size={cardSize} deck={ourDeck} showDeckName={showOurDeckName} />,
+        [cardSize, ourDeck, showOurDeckName]
+    );
 
-    const JITTER_PX = 6;
-    const CLEAR_POLL_MS = 50;
-    const CLEAR_MAX_MS = 10000;
+    // Cards are memoised, so what they are given must keep its identity between states
+    const selectCardRef = useRef(thisPlayer.selectCard);
+    selectCardRef.current = thisPlayer.selectCard;
 
-    const cancelPendingClear = () => {
-        if (pendingClear.current) {
-            clearTimeout(pendingClear.current);
-            pendingClear.current = null;
-        }
-    };
+    const onCardClick = useCallback(
+        (card) => {
+            const cannotPlayCard =
+                typeof card?.canPlay === 'boolean' &&
+                !card.canPlay &&
+                !card.selected &&
+                !card.selectable;
 
-    const onMouseOver = (card) => {
-        if (card.image) {
-            cancelPendingClear();
-            setCardToZoom(card);
-        }
-    };
-
-    const onMouseOut = () => {
-        cancelPendingClear();
-        setCardToZoom(null);
-    };
-
-    // Chat-card mouseouts are deferred to absorb jitter from chat scroll
-    // reflows. The poll bails out as soon as the cursor moves > JITTER_PX,
-    // or after CLEAR_MAX_MS as a safety deadline.
-    const onChatCardMouseOut = () => {
-        const start = { ...lastMousePos.current };
-        const deadline = Date.now() + CLEAR_MAX_MS;
-        cancelPendingClear();
-        const check = () => {
-            const { x, y } = lastMousePos.current;
-            const moved = Math.hypot(x - start.x, y - start.y) > JITTER_PX;
-            if (moved || Date.now() >= deadline) {
-                pendingClear.current = null;
-                setCardToZoom(null);
-            } else {
-                pendingClear.current = setTimeout(check, CLEAR_POLL_MS);
+            if (!card || card.unselectable || cannotPlayCard) {
+                return;
             }
-        };
-        pendingClear.current = setTimeout(check, CLEAR_POLL_MS);
-    };
 
-    const onCardClick = (card) => {
-        const cannotPlayCard =
-            typeof card?.canPlay === 'boolean' &&
-            !card.canPlay &&
-            !card.selected &&
-            !card.selectable;
+            if (selectCardRef.current && !card.selectable) {
+                return;
+            }
 
-        if (!card || card.unselectable || cannotPlayCard) {
+            sendGameMessage('cardClicked', card.uuid);
+        },
+        [sendGameMessage]
+    );
+
+    const onMenuItemClick = useCallback(
+        (card, menuItem) => sendGameMessage('menuItemClick', card.uuid, menuItem),
+        [sendGameMessage]
+    );
+
+    const mouseSensor = useSensor(MouseSensor, { activationConstraint: { distance: 10 } });
+    const touchSensor = useSensor(HoldTouchSensor, { activationConstraint: holdToDrag });
+    const sensors = useMemo(() => [mouseSensor, touchSensor], [mouseSensor, touchSensor]);
+
+    const onDragStart = useCallback((event) => {
+        const data = event.active.data.current;
+        const surface = event.activatorEvent.target
+            ?.closest?.('.card-frame')
+            ?.querySelector('.game-card');
+        if (!data?.card || !surface) {
             return;
         }
 
-        if (thisPlayer?.selectCard && !card.selectable) {
-            return;
-        }
+        const pointer = pointerOf(event.activatorEvent);
+        const rect = surface.getBoundingClientRect();
+        const start = { x: pointer.clientX, y: pointer.clientY };
+        setCarried({
+            uuid: data.card.uuid,
+            surface,
+            start,
+            grab: {
+                x: start.x - rect.left,
+                y: start.y - rect.top,
+                width: rect.width,
+                height: rect.height
+            }
+        });
+        dragStore.start(data.card.uuid);
+    }, []);
 
-        sendGameMessage('cardClicked', card.uuid);
-    };
+    const finishCarrying = useCallback(() => {
+        setCarried(null);
+        dragStore.finish();
+    }, []);
+
+    const onDragEnd = useCallback(
+        (event) => {
+            finishCarrying();
+            const data = event.active.data.current;
+            const target = event.over?.data.current?.source;
+            if (data && canDrop({ ...data, target })) {
+                sendGameMessage('drop', data.card.uuid, data.source, target);
+            }
+        },
+        [finishCarrying, sendGameMessage]
+    );
 
     const handleDrawPopupChange = (event) => {
         sendGameMessage('showDrawDeck', event.visible);
@@ -234,10 +273,6 @@ export const GameBoard = () => {
         sendGameMessage('shuffleDeck');
     };
 
-    const onDragDrop = (card, source, target) => {
-        sendGameMessage('drop', card.uuid, source, target);
-    };
-
     const onClickTide = () => {
         sendGameMessage('clickTide');
     };
@@ -248,10 +283,6 @@ export const GameBoard = () => {
 
     const onCommand = (command, arg, uuid, method) => {
         sendGameMessage(command, arg, uuid, method);
-    };
-
-    const onMenuItemClick = (card, menuItem) => {
-        sendGameMessage('menuItemClick', card.uuid, menuItem);
     };
 
     const onOptionSettingToggle = (option, value) => {
@@ -299,32 +330,20 @@ export const GameBoard = () => {
                         })}
                     />
                     <PlayerBoard
-                        cardBack={
-                            <CardBack
-                                size={user.settings.cardSize}
-                                deck={otherPlayer.deckData}
-                                showDeckName={showDeckName(false)}
-                            />
-                        }
+                        cardBack={theirCardBack}
                         cardsInPlay={otherPlayer.cardPiles.cardsInPlay}
                         hasActiveHouse={Boolean(thisPlayer.activeHouse)}
                         isSpectating={spectating}
                         onCardClick={onCardClick}
                         onMenuItemClick={onMenuItemClick}
-                        onMouseOut={onMouseOut}
-                        onMouseOver={onMouseOver}
+                        onMouseOut={cardHoverStore.clear}
+                        onMouseOver={cardHoverStore.show}
                         rowDirection='reverse'
                         tide={otherPlayer?.stats?.tide}
                         user={user}
                     />
                     <PlayerBoard
-                        cardBack={
-                            <CardBack
-                                size={user.settings.cardSize}
-                                deck={thisPlayer.deckData}
-                                showDeckName={showDeckName(!spectating)}
-                            />
-                        }
+                        cardBack={ourCardBack}
                         cardsInPlay={thisPlayer.cardPiles.cardsInPlay}
                         cardSize={user.settings.cardSize}
                         hand={thisPlayer.cardPiles.hand}
@@ -333,10 +352,9 @@ export const GameBoard = () => {
                         isSpectating={spectating}
                         manualMode={currentGame.manualMode}
                         onCardClick={onCardClick}
-                        onDragDrop={onDragDrop}
                         onMenuItemClick={onMenuItemClick}
-                        onMouseOut={onMouseOut}
-                        onMouseOver={onMouseOver}
+                        onMouseOut={cardHoverStore.clear}
+                        onMouseOver={cardHoverStore.show}
                         rowDirection='default'
                         activePlayer={thisPlayer.activePlayer}
                         tide={thisPlayer.stats.tide}
@@ -348,153 +366,156 @@ export const GameBoard = () => {
     ];
 
     return (
-        <div className={boardClass}>
-            {showModal && (
-                <GameConfigurationModal
-                    optionSettings={thisPlayer.optionSettings}
-                    onOptionSettingToggle={onOptionSettingToggle}
-                    onClose={() => setShowModal(false)}
-                />
-            )}
-            <div className='stats-top'>
+        <DndContext
+            sensors={sensors}
+            collisionDetection={detectCollisions}
+            autoScroll={autoScrollOptions}
+            measuring={measuringOptions}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragCancel={finishCarrying}
+        >
+            <DropZoneTracker />
+            <div className={boardClass} style={boardStyle}>
+                {showModal && (
+                    <GameConfigurationModal
+                        optionSettings={thisPlayer.optionSettings}
+                        onOptionSettingToggle={onOptionSettingToggle}
+                        onClose={() => setShowModal(false)}
+                    />
+                )}
+                <div className='stats-top'>
+                    <PlayerStats
+                        activeHouse={otherPlayer.activeHouse}
+                        activePlayer={otherPlayer.activePlayer}
+                        cardBack={theirCardBack}
+                        cardPiles={otherPlayer.cardPiles}
+                        deck={otherPlayer.deckData}
+                        houses={otherPlayer.houses}
+                        isMe={false}
+                        numDeckCards={otherPlayer.numDeckCards}
+                        onCardClick={onCardClick}
+                        onDrawPopupChange={handleDrawPopupChange}
+                        onMenuItemClick={onMenuItemClick}
+                        onMouseOut={cardHoverStore.clear}
+                        onMouseOver={cardHoverStore.show}
+                        onShuffleClick={onShuffleClick}
+                        showDeckName={showDeckName(false)}
+                        side='top'
+                        size={user.settings.cardSize}
+                        spectating={spectating}
+                        stats={otherPlayer.stats}
+                        tideRequired={
+                            thisPlayer.stats.tideRequired || otherPlayer?.stats?.tideRequired
+                        }
+                        user={otherPlayer.user}
+                        promptedPiles={thisPlayer.promptedPiles}
+                    />
+                </div>
+                <div className='main-window'>
+                    {renderBoard()}
+                    <CardZoom />
+                    <div className='right-side'>
+                        <div
+                            className={`${boardZoom} prompt-area relative box-border flex w-64 shrink-0 flex-col items-center justify-end overflow-visible bg-[color:color-mix(in_oklab,var(--surface)_94%,transparent)] px-0.5`}
+                        >
+                            <ReferenceCardPane
+                                thisPlayer={thisPlayer}
+                                otherPlayer={otherPlayer}
+                                currentGame={currentGame}
+                                user={user}
+                                i18n={i18n}
+                                t={t}
+                                onMouseOver={cardHoverStore.show}
+                                onMouseOut={cardHoverStore.clear}
+                                onCardClick={onCardClick}
+                                onClickTide={onClickTide}
+                                onClickProphecy={onClickProphecy}
+                                onMenuItemClick={onMenuItemClick}
+                                cardSize={user.settings.cardSize}
+                                showDeckName={showDeckName}
+                                spectating={spectating}
+                            />
+                            <div className='inset-pane'>
+                                {spectating ? (
+                                    <div />
+                                ) : (
+                                    <ActivePlayerPrompt
+                                        cards={cards}
+                                        buttons={thisPlayer.buttons}
+                                        controls={thisPlayer.controls}
+                                        promptText={thisPlayer.menuTitle}
+                                        promptTitle={thisPlayer.promptTitle}
+                                        onButtonClick={onCommand}
+                                        onClickTide={onClickTide}
+                                        onMouseOver={cardHoverStore.show}
+                                        onMouseOut={cardHoverStore.clear}
+                                        user={user}
+                                        phase={thisPlayer.phase}
+                                        forcePassAvailable={
+                                            currentGame.forcePassAvailable &&
+                                            !thisPlayer.activePlayer
+                                        }
+                                        onForcePass={() => sendGameMessage('forcePass')}
+                                    />
+                                )}
+                                {timeLimitClock}
+                            </div>
+                        </div>
+                        <div ref={setChatScrollEl} className={`${boardZoom} chat-scroll`}>
+                            {showMessages && (
+                                <div className='relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden box-border'>
+                                    <GameChat
+                                        key='gamechat'
+                                        messages={currentGame.messages}
+                                        onCardMouseOut={cardHoverStore.clearOnceMoved}
+                                        onCardMouseOver={cardHoverStore.show}
+                                        onSendChat={sendChatMessage}
+                                        muted={spectating && currentGame.muteSpectators}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
                 <PlayerStats
-                    activeHouse={otherPlayer.activeHouse}
-                    activePlayer={otherPlayer.activePlayer}
-                    cardBack={
-                        <CardBack
-                            size={user.settings.cardSize}
-                            deck={otherPlayer.deckData}
-                            showDeckName={showDeckName(false)}
-                        />
-                    }
-                    cardPiles={otherPlayer.cardPiles}
-                    deck={otherPlayer.deckData}
-                    houses={otherPlayer.houses}
-                    isMe={false}
-                    numDeckCards={otherPlayer.numDeckCards}
+                    activeHouse={thisPlayer.activeHouse}
+                    activePlayer={thisPlayer.activePlayer}
+                    cardBack={ourCardBack}
+                    cardPiles={thisPlayer.cardPiles}
+                    deck={thisPlayer.deckData}
+                    houses={thisPlayer.houses}
+                    isMe={!spectating}
+                    manualMode={manualMode}
+                    matchRecord={getMatchRecord(thisPlayer, otherPlayer)}
+                    muteSpectators={currentGame.muteSpectators}
+                    numDeckCards={thisPlayer.numDeckCards}
+                    numMessages={newMessages}
+                    onManualModeClick={onManualModeClick}
+                    onMessagesClick={onMessagesClick}
                     onCardClick={onCardClick}
-                    onDragDrop={onDragDrop}
                     onDrawPopupChange={handleDrawPopupChange}
                     onMenuItemClick={onMenuItemClick}
-                    onMouseOut={onMouseOut}
-                    onMouseOver={onMouseOver}
                     onShuffleClick={onShuffleClick}
-                    showDeckName={showDeckName(false)}
-                    side='top'
+                    onMouseOut={cardHoverStore.clear}
+                    onMouseOver={cardHoverStore.show}
+                    onMuteClick={onMuteClick}
+                    onSettingsClick={onSettingsClick}
+                    showControls={!spectating && manualMode}
+                    showDeckName={showDeckName(!spectating)}
+                    showManualMode={!spectating}
+                    showMessages
+                    side='bottom'
                     size={user.settings.cardSize}
                     spectating={spectating}
-                    stats={otherPlayer.stats}
+                    stats={thisPlayer.stats}
                     tideRequired={thisPlayer.stats.tideRequired || otherPlayer?.stats?.tideRequired}
-                    user={otherPlayer.user}
+                    user={thisPlayer.user}
                     promptedPiles={thisPlayer.promptedPiles}
                 />
             </div>
-            <div className='main-window'>
-                {renderBoard()}
-                {cardToZoom && <CardZoom card={cardToZoom} />}
-                <div className='right-side'>
-                    <div className='prompt-area relative box-border flex w-64 shrink-0 flex-col items-center justify-end overflow-visible bg-[color:color-mix(in_oklab,var(--surface)_94%,transparent)] px-0.5'>
-                        <ReferenceCardPane
-                            thisPlayer={thisPlayer}
-                            otherPlayer={otherPlayer}
-                            currentGame={currentGame}
-                            user={user}
-                            i18n={i18n}
-                            t={t}
-                            onMouseOver={onMouseOver}
-                            onMouseOut={onMouseOut}
-                            onCardClick={onCardClick}
-                            onClickTide={onClickTide}
-                            onClickProphecy={onClickProphecy}
-                            onMenuItemClick={onMenuItemClick}
-                            cardSize={user.settings.cardSize}
-                            showDeckName={showDeckName}
-                            spectating={spectating}
-                        />
-                        <div className='inset-pane'>
-                            {spectating ? (
-                                <div />
-                            ) : (
-                                <ActivePlayerPrompt
-                                    cards={cards}
-                                    buttons={thisPlayer.buttons}
-                                    controls={thisPlayer.controls}
-                                    promptText={thisPlayer.menuTitle}
-                                    promptTitle={thisPlayer.promptTitle}
-                                    onButtonClick={onCommand}
-                                    onClickTide={onClickTide}
-                                    onMouseOver={onMouseOver}
-                                    onMouseOut={onMouseOut}
-                                    user={user}
-                                    phase={thisPlayer.phase}
-                                    forcePassAvailable={
-                                        currentGame.forcePassAvailable && !thisPlayer.activePlayer
-                                    }
-                                    onForcePass={() => sendGameMessage('forcePass')}
-                                />
-                            )}
-                            {timeLimitClock}
-                        </div>
-                    </div>
-                    <div ref={setChatScrollEl} className='chat-scroll'>
-                        {showMessages && (
-                            <div className='relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden box-border'>
-                                <GameChat
-                                    key='gamechat'
-                                    messages={currentGame.messages}
-                                    onCardMouseOut={onChatCardMouseOut}
-                                    onCardMouseOver={onMouseOver}
-                                    onSendChat={sendChatMessage}
-                                    muted={spectating && currentGame.muteSpectators}
-                                />
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-            <PlayerStats
-                activeHouse={thisPlayer.activeHouse}
-                activePlayer={thisPlayer.activePlayer}
-                cardBack={
-                    <CardBack
-                        size={user.settings.cardSize}
-                        deck={thisPlayer.deckData}
-                        showDeckName={showDeckName(!spectating)}
-                    />
-                }
-                cardPiles={thisPlayer.cardPiles}
-                deck={thisPlayer.deckData}
-                houses={thisPlayer.houses}
-                isMe={!spectating}
-                manualMode={manualMode}
-                matchRecord={getMatchRecord(thisPlayer, otherPlayer)}
-                muteSpectators={currentGame.muteSpectators}
-                numDeckCards={thisPlayer.numDeckCards}
-                numMessages={newMessages}
-                onManualModeClick={onManualModeClick}
-                onMessagesClick={onMessagesClick}
-                onCardClick={onCardClick}
-                onDragDrop={onDragDrop}
-                onDrawPopupChange={handleDrawPopupChange}
-                onMenuItemClick={onMenuItemClick}
-                onShuffleClick={onShuffleClick}
-                onMouseOut={onMouseOut}
-                onMouseOver={onMouseOver}
-                onMuteClick={onMuteClick}
-                onSettingsClick={onSettingsClick}
-                showControls={!spectating && manualMode}
-                showDeckName={showDeckName(!spectating)}
-                showManualMode={!spectating}
-                showMessages
-                side='bottom'
-                size={user.settings.cardSize}
-                spectating={spectating}
-                stats={thisPlayer.stats}
-                tideRequired={thisPlayer.stats.tideRequired || otherPlayer?.stats?.tideRequired}
-                user={thisPlayer.user}
-                promptedPiles={thisPlayer.promptedPiles}
-            />
-        </div>
+            {carried && <CarriedCard key={carried.uuid} {...carried} />}
+        </DndContext>
     );
 };
 

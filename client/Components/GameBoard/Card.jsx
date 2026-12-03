@@ -1,13 +1,14 @@
+import { useDraggable } from '@dnd-kit/core';
+import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
-import React, { useEffect, useRef, useState } from 'react';
-import { useDrag } from 'react-dnd';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ItemTypes } from '../../constants';
 import CardImage from './CardImage';
 import CardMenu from './CardMenu';
 import SquishableCardPanel from './SquishableCardPanel';
-
-import { useTranslation } from 'react-i18next';
+import { canDrag as canDragCard } from './dropTargets';
+import { useIsCarried } from './dragStore';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -35,7 +36,7 @@ const cardMenuCoordinator = (() => {
     };
 })();
 
-const Card = ({
+const CardView = ({
     canDrag,
     card,
     cardBack,
@@ -89,15 +90,23 @@ const Card = ({
         };
     }, [showMenu]);
 
-    const [{ dragOffset, isDragging }, drag, preview] = useDrag({
-        type: ItemTypes.CARD,
-        item: { card: card, source: source },
-        canDrag: () => canDrag || (!card.unselectable && card.canPlay),
-        collect: (monitor) => ({
-            isDragging: monitor.isDragging(),
-            dragOffset: monitor.getSourceClientOffset()
-        })
+    const isCarried = useIsCarried(card?.uuid);
+    const {
+        attributes,
+        listeners,
+        setNodeRef: setDragNode
+    } = useDraggable({
+        id: useUniqueId(`card-${card?.uuid}-${source}`),
+        disabled: isSpectating || !canDragCard(card, source, !!canDrag),
+        data: { card, source, manualMode: !!canDrag }
     });
+    const frameRef = useCallback(
+        (node) => {
+            setDragNode(node);
+            cardFrameRef.current = node;
+        },
+        [setDragNode]
+    );
 
     const isAllowedMenuSource = () => {
         return source === 'play area' && !isSpectating;
@@ -223,28 +232,6 @@ const Card = ({
         return true;
     };
 
-    const getDragFrame = (image) => {
-        if (!isDragging) {
-            return null;
-        }
-
-        let style = {};
-        if (dragOffset && isDragging) {
-            let x = dragOffset.x;
-            let y = dragOffset.y;
-            style = {
-                left: x,
-                top: y
-            };
-        }
-
-        return (
-            <div className='drag-preview' style={style} ref={preview}>
-                {image}
-            </div>
-        );
-    };
-
     const getCardName = (card) => {
         if (i18n.language === 'en') {
             return card.name;
@@ -282,7 +269,7 @@ const Card = ({
                     !card.selected &&
                     !card.selectable,
                 unselectable: card.unselectable,
-                dragging: isDragging,
+                dragging: isCarried,
                 controlled: card.controlled,
                 copying: card.copying,
                 taunt: card.taunt && source === 'play area'
@@ -299,12 +286,11 @@ const Card = ({
         return (
             <div
                 className='card-frame'
-                ref={(node) => {
-                    drag(node);
-                    cardFrameRef.current = node;
-                }}
+                ref={frameRef}
+                style={isCarried ? { visibility: 'hidden' } : undefined}
+                {...attributes}
+                {...listeners}
             >
-                {getDragFrame(image)}
                 {getCardOrdering()}
                 <div
                     className={cardClass}
@@ -381,6 +367,31 @@ const Card = ({
 
     return getCard();
 };
+
+const shallowEqualStyle = (a, b) => {
+    if (a === b) {
+        return true;
+    }
+    if (!a || !b) {
+        return false;
+    }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+};
+
+const propsEqual = (previous, next) => {
+    const keys = Object.keys(previous);
+    return (
+        keys.length === Object.keys(next).length &&
+        keys.every((key) =>
+            key === 'style'
+                ? shallowEqualStyle(previous.style, next.style)
+                : Object.is(previous[key], next[key])
+        )
+    );
+};
+
+const Card = memo(CardView, propsEqual);
 
 Card.displayName = 'Card';
 

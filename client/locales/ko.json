@@ -1135,5 +1135,7 @@
     "That file could not be read. Try a PNG, JPEG or WebP image.": "파일을 읽을 수 없습니다. PNG, JPEG 또는 WebP 이미지를 사용해 보세요.",
     "That image is too large, even after resizing.": "크기를 줄여도 이미지가 너무 큽니다.",
     "Smaller, cropped card images on the board, to fit more cards in.": "보드에 더 많은 카드가 들어가도록 작게 자른 카드 이미지.",
-    "Changes straight away, on this device.": "이 기기에서 바로 바뀝니다."
+    "Changes straight away, on this device.": "이 기기에서 바로 바뀝니다.",
+    "Interface size": "인터페이스 크기",
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "게임판의 안내, 플레이어 막대, 채팅입니다. 이 기기에서 바로 바뀝니다."
 }

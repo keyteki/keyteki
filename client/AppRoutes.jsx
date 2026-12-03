@@ -32,6 +32,7 @@ import GameLobby from './Components/Games/GameLobby';
 import GameBoard from './Components/GameBoard/GameBoard.jsx';
 
 const SiteSamples = import.meta.env.DEV ? React.lazy(() => import('./dev/SiteSamples')) : null;
+const DevBoard = import.meta.env.DEV ? React.lazy(() => import('./dev/DevBoard')) : null;
 
 const AppRoutes = ({ currentGame, user }) => {
     const [searchParams] = useSearchParams();
@@ -110,6 +111,16 @@ const AppRoutes = ({ currentGame, user }) => {
                     element={
                         <React.Suspense fallback={null}>
                             <SiteSamples />
+                        </React.Suspense>
+                    }
+                />
+            )}
+            {DevBoard && (
+                <Route
+                    path='/dev/board'
+                    element={
+                        <React.Suspense fallback={null}>
+                            <DevBoard />
                         </React.Suspense>
                     }
                 />

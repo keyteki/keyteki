@@ -1135,5 +1135,7 @@
     "That file could not be read. Try a PNG, JPEG or WebP image.": "That file could not be read. Try a PNG, JPEG or WebP image.",
     "That image is too large, even after resizing.": "That image is too large, even after resizing.",
     "Smaller, cropped card images on the board, to fit more cards in.": "Smaller, cropped card images on the board, to fit more cards in.",
-    "Changes straight away, on this device.": "Changes straight away, on this device."
+    "Changes straight away, on this device.": "Changes straight away, on this device.",
+    "Interface size": "Interface size",
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "The prompt, player bars and chat on the game board. Changes straight away, on this device."
 }

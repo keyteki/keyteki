@@ -12,6 +12,11 @@ const jsondiffpatch = require('jsondiffpatch').create({
 });
 
 const { detectBinary } = require('../util');
+
+const appendDelta = (start, items) => ({
+    _t: 'a',
+    ...Object.fromEntries(items.map((item, index) => [start + index, [item]]))
+});
 const logger = require('../log');
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
@@ -301,22 +306,36 @@ class GameServer {
      * @param {import("../game/game")} game
      */
     sendGameState(game) {
+        const messages = game.gameChat.messages;
+
         for (const player of Object.values(game.getPlayersAndSpectators())) {
             if (player.left || player.disconnectedAt || !player.socket) {
                 continue;
             }
 
-            let state = game.getState(player.name);
+            const state = jsondiffpatch.clone({
+                ...game.getState(player.name),
+                messages: undefined
+            });
+            const sent = game.jsonForUsers[player.name];
 
-            let stateToSend = state;
+            if (sent && sent.messages === messages && messages.length >= sent.messageCount) {
+                const delta = jsondiffpatch.diff(sent.state, state) || {};
+                if (messages.length > sent.messageCount) {
+                    delta.messages = appendDelta(
+                        sent.messageCount,
+                        jsondiffpatch.clone(messages.slice(sent.messageCount))
+                    );
+                }
 
-            if (game.jsonForUsers[player.name]) {
-                stateToSend = jsondiffpatch.diff(game.jsonForUsers[player.name], state);
+                if (Object.keys(delta).length > 0) {
+                    player.socket.send('gamestatediff', delta);
+                }
+            } else {
+                player.socket.send('gamestate', { ...state, messages });
             }
 
-            player.socket.send('gamestate', stateToSend);
-
-            game.jsonForUsers[player.name] = jsondiffpatch.clone(state);
+            game.jsonForUsers[player.name] = { state, messages, messageCount: messages.length };
         }
     }
 
@@ -541,6 +560,7 @@ class GameServer {
         this.sendGameState(game);
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
+        socket.registerEvent('resync', this.onResync.bind(this));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
 
@@ -576,6 +596,16 @@ class GameServer {
             }
         }
 
+        this.sendGameState(game);
+    }
+
+    onResync(socket) {
+        const game = this.findGameForUser(socket.user.username);
+        if (!game) {
+            return;
+        }
+
+        game.jsonForUsers[socket.user.username] = undefined;
         this.sendGameState(game);
     }
 

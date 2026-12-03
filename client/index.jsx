@@ -9,8 +9,6 @@ import { BrowserRouter } from 'react-router-dom';
 import { Toast } from '@heroui/react';
 import configureStore from './configureStore.rtk';
 import * as Sentry from '@sentry/react';
-import { DndProvider } from 'react-dnd';
-import { TouchBackend } from 'react-dnd-touch-backend';
 
 import Application from './Application';
 import ErrorBoundary from './Components/Site/ErrorBoundary';
@@ -89,12 +87,10 @@ const render = async () => {
     root.render(
         <Provider store={store}>
             <BrowserRouter>
-                <DndProvider backend={TouchBackend} options={{ enableMouseEvents: true }}>
-                    <div className='body'>
-                        <Toast.Provider placement='top end' />
-                        {content}
-                    </div>
-                </DndProvider>
+                <div className='body'>
+                    <Toast.Provider placement='top end' />
+                    {content}
+                </div>
             </BrowserRouter>
         </Provider>
     );

@@ -1135,5 +1135,7 @@
     "That file could not be read. Try a PNG, JPEG or WebP image.": "無法讀取該檔案。請嘗試 PNG、JPEG 或 WebP 圖片。",
     "That image is too large, even after resizing.": "即使縮小後圖片仍然太大。",
     "Smaller, cropped card images on the board, to fit more cards in.": "桌面上使用更小的裁切卡圖，以容納更多卡牌。",
-    "Changes straight away, on this device.": "立即在此裝置上生效。"
+    "Changes straight away, on this device.": "立即在此裝置上生效。",
+    "Interface size": "介面大小",
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "遊戲桌面上的提示、玩家欄和聊天。立即生效，僅限此裝置。"
 }

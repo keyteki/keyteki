@@ -1,4 +1,3 @@
-import * as jsondiffpatch from 'jsondiffpatch';
 import { createSlice } from '@reduxjs/toolkit';
 
 const defaultState = {
@@ -10,7 +9,7 @@ const defaultState = {
 };
 
 const handleGameState = (state, game, username) => {
-    state.currentGame = jsondiffpatch.clone(game);
+    state.currentGame = game;
 
     const currentState = state.currentGame;
     if (!currentState) {
@@ -186,10 +185,6 @@ const lobbySlice = createSlice({
         gameSocketClosed: (state) => {
             state.currentGame = undefined;
             state.newGame = false;
-            state.rootState = undefined;
-        },
-        gameSocketDisconnected: (state) => {
-            state.rootState = undefined;
         },
         gameStarting: (state) => {
             state.gameError = undefined;
@@ -221,9 +216,6 @@ const lobbySlice = createSlice({
         },
         responseTimeReceived: (state, action) => {
             state.responseTime = action.payload;
-        },
-        setRootState: (state, action) => {
-            state.rootState = action.payload;
         }
     }
 });

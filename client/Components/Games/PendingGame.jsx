@@ -132,8 +132,9 @@ const PendingGame = () => {
 
     const players = Object.values(currentGame.players || {});
     const isOwner = currentGame.owner === user?.username;
-    const isReady = players.length === 2 && players.every((player) => !!player.deck?.selected);
-    const canStart = !!user && isOwner && !connecting && isReady && !waiting;
+    const decksChosen = players.every((player) => !!player.deck?.selected);
+    const isReady = players.length === 2 && decksChosen;
+    const canStart = !!user && isOwner && !connecting && decksChosen && !waiting;
     const gameLink = `${window.location.protocol}//${window.location.host}/play?gameId=${currentGame.id}`;
 
     const getGameStatus = () => {

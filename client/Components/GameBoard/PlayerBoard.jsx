@@ -49,11 +49,7 @@ const PlayerBoard = (props) => {
 
     return (
         <div className={className}>
-            <Droppable
-                onDragDrop={props.onDragDrop}
-                source='play area'
-                manualMode={props.manualMode}
-            >
+            <Droppable source='play area'>
                 {rows.map((row, index) => (
                     <div className={`card-row ${row.name}`} key={`card-row-${index}`}>
                         {row.cards.map((card) => (
@@ -87,7 +83,6 @@ const PlayerBoard = (props) => {
                     isSpectating={props.isSpectating}
                     manualMode={props.manualMode}
                     onCardClick={props.onCardClick}
-                    onDragDrop={props.onDragDrop}
                     onMouseOut={props.onMouseOut}
                     onMouseOver={props.onMouseOver}
                     isActivePlayer={props.isMe && props.activePlayer}

@@ -17,6 +17,7 @@ import { BuiltInBackgrounds, DefaultBackground } from '../../backgrounds';
 import { Constants } from '../../constants';
 import { useRemoveBackgroundMutation, useUploadBackgroundMutation } from '../../redux/api';
 import { getThemePreference, setThemePreference, subscribeToTheme } from '../../theme';
+import { InterfaceSizes, setInterfaceSize, useInterfaceSize } from '../../hud';
 
 const CardSizes = [
     { name: 'small', label: 'small', width: 'w-6' },
@@ -33,6 +34,7 @@ const AppearanceSettings = ({ user, formProps }) => {
     const { t } = useTranslation();
     const { values, setFieldValue } = formProps;
     const theme = useSyncExternalStore(subscribeToTheme, getThemePreference);
+    const interfaceSize = useInterfaceSize();
     const fileInput = useRef();
     const [isPreparing, setIsPreparing] = useState(false);
     const [uploadBackground, { isLoading: isUploading }] = useUploadBackgroundMutation();
@@ -133,6 +135,23 @@ const AppearanceSettings = ({ user, formProps }) => {
                         { value: 'light', label: t('Light') },
                         { value: 'system', label: t('Match my device') }
                     ]}
+                />
+            </Group>
+            <Group
+                title={t('Interface size')}
+                description={t(
+                    'The prompt, player bars and chat on the game board. Changes straight away, on this device.'
+                )}
+            >
+                <RadioField
+                    aria-label={t('Interface size')}
+                    orientation='horizontal'
+                    value={interfaceSize}
+                    onChange={setInterfaceSize}
+                    options={Object.keys(InterfaceSizes).map((size) => ({
+                        value: size,
+                        label: capitalise(t(size))
+                    }))}
                 />
             </Group>
             <Group title={t('Cards')} className='flex flex-col gap-3'>

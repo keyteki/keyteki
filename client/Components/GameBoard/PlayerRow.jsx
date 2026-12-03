@@ -13,7 +13,6 @@ const PlayerRow = ({
     isActivePlayer,
     manualMode,
     onCardClick,
-    onDragDrop,
     onMouseOut,
     onMouseOver
 }) => {
@@ -51,9 +50,7 @@ const PlayerRow = ({
 
     return isMe ? (
         <div className={`player-home-row-container pt-1${isActivePlayer ? '' : ' inactive-turn'}`}>
-            <Droppable onDragDrop={onDragDrop} source='hand' manualMode={manualMode}>
-                {handToRender}
-            </Droppable>
+            <Droppable source='hand'>{handToRender}</Droppable>
         </div>
     ) : null;
 };

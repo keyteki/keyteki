@@ -33,10 +33,10 @@ was made.
     game middleware hook into `socket-middleware.js`.
 -   **i18n:** throneteki has none. Every ported string goes through `t()`.
 -   **HeroUI:** keyteki is on `3.0.0-beta.8`, throneteki on `3.2.7`.
--   **State sync:** keyteki already sends jsondiffpatch deltas. Only applying them inside immer,
-    appending the chat log and resyncing on a failed patch are missing.
--   **Turn phases:** the client doesn't get the current phase. `Game.getState` needs `currentPhase`
-    for the turn track.
+-   **State sync:** keyteki sends one `gamestate` event for both whole states and deltas; phase 3
+    splits them as throneteki does (`gamestate`, `gamestatediff`, `resync`).
+-   **Turn phases:** keyteki's phases are `setup`, `key`, `house`, `main`, `ready` and `draw`, sent
+    as `currentPhase` since phase 3.
 
 ## Board mapping
 
@@ -107,13 +107,26 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 3: board groundwork
 
--   [ ] Replace react-dnd with `@dnd-kit/core`: `Droppable`, `Card`, `MovablePanel`, the drag
-        sensors, `HoldTouchSensor`, `DropZoneTracker`, `dragStore`.
--   [ ] `/dev/board` with canned keyteki game states (dev builds only) and `npm run board:shots`.
--   [ ] Hover store, memoised cards, pointer-driven panel dragging.
--   [ ] Apply state deltas inside immer, append the chat log, and resync when a patch fails.
--   [ ] Send `currentPhase` in the game state.
--   [ ] Image preloading, the scalable card hitbox and counters, HUD size settings, interface scaling.
+-   [x] Replace react-dnd with `@dnd-kit/core`: `Droppable`, `Card`, `MovablePanel`, the drag
+        sensors, `HoldTouchSensor`, `DropZoneTracker`, `dragStore`. The carried card is a copy of
+        the one picked up, at its size. The drop rules are in `dropTargets.js`, and the board sends
+        the drop.
+-   [x] `/dev/board?fixture=<name>` (dev builds only) renders the real `GameBoard` against a store of
+        its own. `npm run board:fixtures` plays `test/tools/board-scenarios.js` with the scenario
+        runner and saves what test0 is sent to `client/dev/boardFixtures.json`. The
+        `npm run board:shots` script shoots every fixture at phone, phone landscape, tablet and
+        desktop sizes, dark and light, into `testoutput/board-shots/`, and reports scrolling and page
+        errors.
+-   [x] Hover store, memoised cards, pointer-driven panel dragging. Panels open next to their pile.
+-   [x] The game node sends `gamestate` once and `gamestatediff` after, with new chat appended. The
+        client patches inside immer, so unchanged cards keep their identity, and asks for a
+        `resync` when a patch fails.
+-   [x] Send `currentPhase` in the game state.
+-   [x] Interface size (small, normal, large) in Appearance, kept on the device like the theme. It
+        scales the board's prompt, player bars and chat.
+-   Not done here: throneteki dropped image preloading (its R268: the image host serves them).
+    Keyteki draws counters into the card image, so they already scale with the card. Fitting the
+    card and interface sizes to the screen needs `useBoardLayout`, so it comes with phase 5.
 
 ### Phase 4: board motion
 

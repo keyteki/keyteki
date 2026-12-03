@@ -17,7 +17,6 @@ const CardPilePopup = ({
     manualMode,
     onCardClick,
     onCloseClick,
-    onDragDrop,
     onMouseOut,
     onMouseOver,
     onTouchMove,
@@ -143,7 +142,7 @@ const CardPilePopup = ({
             onCloseClick={onCloseClick}
             side={popupLocation}
         >
-            <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
+            <Droppable source={source}>
                 <div className={popupClass} onClick={(event) => event.stopPropagation()}>
                     {popupMenuToRender}
                     <div className={innerClass}>{cardList}</div>

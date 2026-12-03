@@ -1135,5 +1135,7 @@
     "That file could not be read. Try a PNG, JPEG or WebP image.": "Không thể đọc tệp. Hãy thử ảnh PNG, JPEG hoặc WebP.",
     "That image is too large, even after resizing.": "Ảnh vẫn quá lớn, kể cả sau khi thu nhỏ.",
     "Smaller, cropped card images on the board, to fit more cards in.": "Ảnh lá bài nhỏ hơn và được cắt trên bàn chơi, để chứa được nhiều lá hơn.",
-    "Changes straight away, on this device.": "Thay đổi ngay, trên thiết bị này."
+    "Changes straight away, on this device.": "Thay đổi ngay, trên thiết bị này.",
+    "Interface size": "Cỡ giao diện",
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "Lời nhắc, thanh người chơi và trò chuyện trên bàn chơi. Thay đổi ngay, trên thiết bị này."
 }

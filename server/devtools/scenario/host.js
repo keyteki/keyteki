@@ -76,14 +76,6 @@ function reset(server, oldGame) {
     // server.games[reuseId] on success anyway.
     const newGame = bootstrap(server, oldGame.scenarioPath, oldGame.id);
 
-    // Carry over the per-user diff baseline so the next sendGameState is a
-    // diff from the client's current rootState (not a raw full state, which
-    // the client would incorrectly try to apply as a diff and corrupt the
-    // board).
-    for (const [name, baseline] of Object.entries(oldGame.jsonForUsers || {})) {
-        newGame.jsonForUsers[name] = baseline;
-    }
-
     // Re-attach captured sockets to the freshly-built player records.
     for (const [name, socket] of Object.entries(sockets)) {
         const player = newGame.playersAndSpectators[name];

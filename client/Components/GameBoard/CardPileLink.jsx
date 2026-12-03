@@ -19,7 +19,6 @@ const CardPileLink = ({
     manualMode,
     numDeckCards,
     onCardClick,
-    onDragDrop,
     onMouseOut,
     onMouseOver,
     onPopupChange,
@@ -129,7 +128,6 @@ const CardPileLink = ({
                         updatePopupVisibility(!showPopup);
                         setManualPopup(!showPopup);
                     }}
-                    onDragDrop={onDragDrop}
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
                     onTouchMove={onTouchMove}

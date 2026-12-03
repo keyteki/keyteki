@@ -22,6 +22,7 @@ import Avatar from '../Site/Avatar';
 import CardPileLink from './CardPileLink';
 import DrawDeck from './DrawDeck';
 import Droppable from './Droppable';
+import { boardZoom } from './boardZoom';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
 
@@ -38,7 +39,6 @@ const PlayerStats = ({
     numDeckCards,
     numMessages,
     onCardClick,
-    onDragDrop,
     onDrawPopupChange,
     onMenuItemClick,
     onPopupChange,
@@ -199,7 +199,7 @@ const PlayerStats = ({
         </div>
     );
 
-    let statsClass = classNames('panel player-stats');
+    let statsClass = classNames('panel player-stats', boardZoom);
 
     const isPilePromptTarget = (location) =>
         promptedPiles?.some(
@@ -218,7 +218,6 @@ const PlayerStats = ({
         cardBack,
         manualMode,
         onCardClick,
-        onDragDrop,
         onMouseOut,
         onMouseOver,
         popupLocation: side,
@@ -228,13 +227,7 @@ const PlayerStats = ({
     };
 
     const renderDroppableList = (source, child) => {
-        return isMe ? (
-            <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
-                {child}
-            </Droppable>
-        ) : (
-            child
-        );
+        return isMe ? <Droppable source={source}>{child}</Droppable> : child;
     };
 
     let draw = (

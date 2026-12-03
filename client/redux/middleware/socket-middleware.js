@@ -1,3 +1,4 @@
+import { createNextState } from '@reduxjs/toolkit';
 import { io } from 'socket.io-client';
 import * as jsondiffpatch from 'jsondiffpatch';
 
@@ -20,6 +21,8 @@ import { setAuthTokens } from '../slices/authSlice';
 
 let lobbySocket;
 let gameSocket;
+let gameState;
+let resyncing = false;
 const patcher = jsondiffpatch.create({
     objectHash: (obj, index) => {
         return obj.uuid || obj.name || obj.id || obj._id || '$$index:' + index;
@@ -197,6 +200,8 @@ export const socketMiddleware = (store) => (next) => (action) => {
     if (gameConnectRequested.match(action)) {
         const { url, name } = action.payload;
         const currentState = store.getState();
+        gameState = undefined;
+        resyncing = false;
         gameSocket = io(url, {
             path: `/${name}/socket.io`,
             reconnection: true,
@@ -231,8 +236,9 @@ export const socketMiddleware = (store) => (next) => (action) => {
         });
 
         gameSocket.on('disconnect', () => {
+            gameState = undefined;
+            resyncing = false;
             store.dispatch(gamesActions.socketDisconnected());
-            store.dispatch(lobbyActions.gameSocketDisconnected());
         });
 
         gameSocket.io.on('reconnect_attempt', () => {
@@ -247,27 +253,46 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(gamesActions.socketConnectFailed());
         });
 
-        gameSocket.on('gamestate', (game) => {
-            const latestState = store.getState();
-            let gameState;
-
-            if (latestState.lobby.rootState) {
-                gameState = patcher.patch(jsondiffpatch.clone(latestState.lobby.rootState), game);
-                store.dispatch(lobbyActions.setRootState(gameState));
-            } else {
-                gameState = game;
-                store.dispatch(lobbyActions.setRootState(game));
-            }
-
+        const receiveGameState = (board) => {
+            gameState = board;
             store.dispatch(
                 lobbyActions.messageReceived({
                     message: 'gamestate',
-                    args: [
-                        gameState,
-                        latestState.account.user ? latestState.account.user.username : undefined
-                    ]
+                    args: [board, store.getState().account.user?.username]
                 })
             );
+        };
+
+        const requestResync = () => {
+            gameState = undefined;
+            if (!resyncing) {
+                resyncing = true;
+                gameSocket.emit('resync');
+            }
+        };
+
+        gameSocket.on('gamestate', (board) => {
+            resyncing = false;
+            receiveGameState(board);
+        });
+
+        gameSocket.on('gamestatediff', (delta) => {
+            if (!gameState) {
+                requestResync();
+                return;
+            }
+
+            let patched;
+            try {
+                patched = createNextState(gameState, (draft) => {
+                    patcher.patch(draft, delta);
+                });
+            } catch {
+                requestResync();
+                return;
+            }
+
+            receiveGameState(patched);
         });
 
         gameSocket.on('cleargamestate', () => {
@@ -287,9 +312,6 @@ export const socketMiddleware = (store) => (next) => (action) => {
             //   - currentGame.started       -> still the finished game, clear it.
             //   - currentGame && !started   -> a rematch raced ahead of us; leave it.
             //
-            // `clearGameState` only resets `currentGame`/`newGame`; `rootState`
-            // (the live board) is cleared separately by `gameSocketClosed` /
-            // the next gamestate patch, so skipping here doesn't leak board data.
             if (!currentState.lobby.currentGame || currentState.lobby.currentGame.started) {
                 store.dispatch(lobbyActions.clearGameState());
             }
