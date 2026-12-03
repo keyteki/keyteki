@@ -8,7 +8,7 @@ on:
         branches: ['master', 'pack/**']
         types: [completed]
 
-concurrency: deploy-development
+concurrency: deploy-development-${{ github.event.workflow_run.head_branch }}
 
 jobs:
     deploy-lobby:

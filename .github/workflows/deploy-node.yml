@@ -42,6 +42,11 @@ jobs:
               env:
                   IMAGE_TAG: ${{ inputs.image_tag }}
               run: |
+                  if ! grep -q 'type: OnDelete' ./infrastructure/node/templates/statefulset.yaml; then
+                    echo "::error::This commit's node chart doesn't use the OnDelete update strategy, so helm would restart nodes with games on them. Merge master into the branch first."
+                    exit 1
+                  fi
+
                   ENV=$(echo "${{ inputs.environment }}" | tr '[:upper:]' '[:lower:]')
 
                   if [ "${{ inputs.environment }}" = "Production" ]; then
