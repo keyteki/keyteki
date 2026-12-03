@@ -41,4 +41,88 @@ describe('UserService', function () {
 
         expect(count).toBeGreaterThan(0);
     });
+
+    describe('custom backgrounds', function () {
+        const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+        it('should store a background and give the user its url', async function () {
+            const token = await userService.setCustomBackground(added, {
+                contentType: 'image/png',
+                image
+            });
+
+            const user = /** @type {any} */ (await userService.getUserByUsername('Player'));
+            expect(token).toMatch(/^[a-f0-9]{32}$/);
+            expect(user.settings.customBackgroundUrl).toBe(`/api/backgrounds/${token}`);
+            expect(await userService.getCustomBackground(token)).toEqual({
+                contentType: 'image/png',
+                image
+            });
+        });
+
+        it('should replace the background under a new token', async function () {
+            const first = await userService.setCustomBackground(added, {
+                contentType: 'image/png',
+                image
+            });
+            const second = await userService.setCustomBackground(added, {
+                contentType: 'image/webp',
+                image: Buffer.from('RIFF')
+            });
+
+            expect(second).not.toBe(first);
+            expect(await userService.getCustomBackground(first)).toBeUndefined();
+            expect((await userService.getCustomBackground(second)).contentType).toBe('image/webp');
+        });
+
+        it('should replace a background from before UserBackgrounds', async function () {
+            await db.query('UPDATE "Users" SET "Settings_CustomBackground" = $1 WHERE "Id" = $2', [
+                'player-old',
+                added.id
+            ]);
+            expect(
+                /** @type {any} */ (await userService.getUserByUsername('Player')).settings
+                    .customBackgroundUrl
+            ).toBe('/img/bgs/player-old.png');
+
+            const token = await userService.setCustomBackground(added, {
+                contentType: 'image/png',
+                image
+            });
+
+            const user = /** @type {any} */ (await userService.getUserByUsername('Player'));
+            expect(user.settings.customBackground).toBeNull();
+            expect(user.settings.customBackgroundUrl).toBe(`/api/backgrounds/${token}`);
+        });
+
+        it('should remove the background and move a saved custom choice back to the default', async function () {
+            const token = await userService.setCustomBackground(added, {
+                contentType: 'image/png',
+                image
+            });
+            await db.query(
+                `UPDATE "Users" SET "Settings_Background" = 'custom', "Settings_CardSize" = 'large' WHERE "Id" = $1`,
+                [added.id]
+            );
+
+            await userService.removeCustomBackground(added);
+
+            const user = /** @type {any} */ (await userService.getUserByUsername('Player'));
+            expect(user.settings.customBackgroundUrl).toBeNull();
+            expect(user.settings.background).toBe('Brobnar');
+            expect(user.settings.cardSize).toBe('large');
+            expect(await userService.getCustomBackground(token)).toBeUndefined();
+        });
+
+        it('should delete the background when the account is deleted', async function () {
+            const token = await userService.setCustomBackground(added, {
+                contentType: 'image/png',
+                image
+            });
+
+            await userService.anonymizeUser(added);
+
+            expect(await userService.getCustomBackground(token)).toBeUndefined();
+        });
+    });
 });

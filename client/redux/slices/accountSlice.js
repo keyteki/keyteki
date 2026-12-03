@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, isAnyOf } from '@reduxjs/toolkit';
 
 import { api } from '../api';
 
@@ -47,10 +47,17 @@ const accountSlice = createSlice({
                 state.loggedIn = true;
                 state.user = action.payload.user;
             })
-            .addMatcher(api.endpoints.saveProfile.matchFulfilled, (state, action) => {
-                // The saved user doesn't include the patreon status, that only comes from checkauth
-                state.user = { ...action.payload.user, patreon: state.user?.patreon };
-            })
+            .addMatcher(
+                isAnyOf(
+                    api.endpoints.saveProfile.matchFulfilled,
+                    api.endpoints.uploadBackground.matchFulfilled,
+                    api.endpoints.removeBackground.matchFulfilled
+                ),
+                (state, action) => {
+                    // The saved user doesn't include the patreon status, that only comes from checkauth
+                    state.user = { ...action.payload.user, patreon: state.user?.patreon };
+                }
+            )
             .addMatcher(api.endpoints.deleteAccount.matchFulfilled, (state) => {
                 state.loggedIn = false;
                 state.loggedOut = true;

@@ -76,9 +76,9 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
         shared components.
 -   [ ] `ChatArea` moves to phase 1 with the lobby chat, and `FullscreenButton` to phase 7 with
         the game menu.
--   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them. After phase 1 only
-        the profile, the board and Wrapped use them; `AlertPanel` and `ApiStatus` are thin wrappers
-        over `Notice` for now and need doing properly.
+-   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them. After phase 2 only
+        the board and the abandoned Matches page use `Panel`, and nothing uses `Modal`; `AlertPanel`
+        and `ApiStatus` are thin wrappers over `Notice` for now and need doing properly.
 
 ### Phase 1: site pages
 
@@ -95,12 +95,15 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 2: profile
 
--   [ ] Sections at `/profile/<section>` (Account, Integrations, Gameplay, Appearance), one form with
-        a save bar and Discard.
--   [ ] Ask for the current password only when the email or password changes.
--   [ ] Card size and background as choice tiles with previews.
--   [ ] Custom board backgrounds: a `user_backgrounds` migration (node-pg-migrate) and regenerated
+-   [x] Sections at `/profile/<section>` (Account, Integrations, Gameplay, Appearance), one form with
+        a save bar and Discard. The section rail marks sections with unsaved changes or errors.
+-   [x] Ask for the current password only when the email or password changes.
+-   [x] Card size and background as choice tiles with previews. The theme gets a "Match my device"
+        option.
+-   [x] Custom board backgrounds: a `UserBackgrounds` migration (node-pg-migrate) and regenerated
         `schema.sql`, `/api/backgrounds/<token>`, resized and re-encoded in the browser, rate limited.
+        Backgrounds uploaded before this stay as PNG files under `public/img/bgs` until replaced or
+        removed.
 
 ### Phase 3: board groundwork
 

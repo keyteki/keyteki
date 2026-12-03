@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const siteDir = 'client/Components/Site';
+const checkedDirs = ['client/Components/Site', 'client/Components/Profile'];
 const notYetRedesigned = [
     'Avatar.jsx',
     'CardHoverPreview.jsx',
@@ -32,7 +32,7 @@ const sourceFiles = (dir) =>
 describe('the site palette', () => {
     it('uses the site tokens rather than raw colours or off-palette classes', () => {
         const found = [];
-        for (const file of sourceFiles(siteDir)) {
+        for (const file of checkedDirs.flatMap(sourceFiles)) {
             const lines = fs.readFileSync(file, 'utf8').split('\n');
             lines.forEach((line, index) => {
                 for (const pattern of offPalette) {

@@ -71,7 +71,7 @@ const AppRoutes = ({ currentGame, user }) => {
                     currentGame?.started ? <GameBoard /> : <GameLobby gameId={getParam('gameId')} />
                 }
             />
-            <Route path='/profile' element={<Profile />} />
+            <Route path='/profile/:section?' element={<Profile />} />
             <Route path='/register' element={<Register />} />
             <Route
                 path='/reset-password'

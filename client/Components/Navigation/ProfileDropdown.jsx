@@ -1,40 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NavDropdown from './NavDropdown';
 import UserAvatar from '../Site/UserAvatar';
-
-const themeOf = () =>
-    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-
-const setTheme = (theme) => {
-    if (typeof window.setAppTheme === 'function') {
-        window.setAppTheme(theme);
-        return;
-    }
-
-    const html = document.documentElement;
-    html.classList.remove('light', 'dark');
-    html.classList.add(theme);
-    html.setAttribute('data-theme', theme);
-    window.localStorage.setItem('keyteki-theme', theme);
-};
+import { getTheme, setThemePreference, subscribeToTheme } from '../../theme';
 
 const ProfileDropdown = ({ menu, user }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
-    const [theme, setThemeState] = useState(themeOf);
-
-    useEffect(() => {
-        const observer = new MutationObserver(() => setThemeState(themeOf()));
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['class', 'data-theme']
-        });
-
-        return () => observer.disconnect();
-    }, []);
+    const theme = useSyncExternalStore(subscribeToTheme, getTheme);
 
     if (!user) {
         return null;
@@ -58,11 +33,15 @@ const ProfileDropdown = ({ menu, user }) => {
                 ...menu.map((item) => ({
                     key: item.path,
                     label: t(item.title),
-                    isCurrent: location.pathname === item.path
+                    isCurrent:
+                        location.pathname === item.path ||
+                        location.pathname.startsWith(`${item.path}/`)
                 }))
             ]}
             onAction={(key) =>
-                key === '__theme' ? setTheme(theme === 'light' ? 'dark' : 'light') : navigate(key)
+                key === '__theme'
+                    ? setThemePreference(theme === 'light' ? 'dark' : 'light')
+                    : navigate(key)
             }
         />
     );

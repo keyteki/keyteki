@@ -16,6 +16,7 @@ import Application from './Application';
 import ErrorBoundary from './Components/Site/ErrorBoundary';
 
 import './i18n';
+import { initializeTheme } from './theme';
 
 const isProd = import.meta.env.PROD;
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
@@ -62,42 +63,8 @@ let ApplicationComponent = Application;
 let root;
 let store;
 
-const THEME_STORAGE_KEY = 'keyteki-theme';
-
-const applyTheme = (theme) => {
-    const resolvedTheme = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.classList.remove('light');
-    document.documentElement.classList.remove('dark');
-    document.documentElement.classList.add(resolvedTheme);
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, resolvedTheme);
-};
-
-const initializeTheme = () => {
-    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-
-    if (storedTheme === 'light' || storedTheme === 'dark') {
-        applyTheme(storedTheme);
-        return;
-    }
-
-    const prefersDark =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(prefersDark ? 'dark' : 'light');
-};
-
-const registerThemeHelpers = () => {
-    window.setAppTheme = (theme) => applyTheme(theme);
-    window.toggleAppTheme = () => {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-        applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-    };
-};
-
 const render = async () => {
     initializeTheme();
-    registerThemeHelpers();
     if (!store) {
         store = configureStore();
     }

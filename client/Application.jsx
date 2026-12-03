@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { Constants } from './constants';
 import ErrorBoundary from './Components/Site/ErrorBoundary';
 import Navigation from './Components/Navigation/Navigation';
 import AppRoutes from './AppRoutes';
@@ -18,9 +17,7 @@ import {
 import { lobbyAuthenticateRequested, lobbyConnectRequested } from './redux/socketActions';
 import { lobbyActions } from './redux/slices/lobbySlice';
 
-import Background from './assets/img/bgs/keyforge.png';
-import BlankBg from './assets/img/bgs/blank.png';
-import MassMutationBg from './assets/img/bgs/massmutation.png';
+import { boardBackgroundUrl } from './backgrounds';
 
 const Application = () => {
     const dispatch = useDispatch();
@@ -34,19 +31,6 @@ const Application = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
     const windowBlurred = useSelector((state) => state.lobby.windowBlurred);
-
-    const backgrounds = useMemo(() => {
-        const values = { blank: BlankBg };
-
-        for (let i = 0; i < Constants.Houses.length; ++i) {
-            values[Constants.Houses[i]] = Constants.HouseBgPaths[Constants.Houses[i]];
-        }
-
-        values.massmutation = MassMutationBg;
-        values.keyforge = Background;
-
-        return values;
-    }, []);
 
     const [verifyAuthentication] = useVerifyAuthenticationMutation();
     useGetCardsQuery();
@@ -156,25 +140,13 @@ const Application = () => {
             return;
         }
 
-        if (gameBoardVisible && user && user.settings) {
-            let background = 'keyforge';
-            let houseIndex = Constants.HousesNames.indexOf(user.settings.background);
-            if (houseIndex === -1) {
-                background = `${user?.settings?.background}`;
-            } else {
-                background = `${Constants.Houses[houseIndex]}`;
-            }
-
-            if (background === 'custom' && user.settings.customBackground) {
-                bgRef.current.style.backgroundImage = `url('/img/bgs/${user.settings.customBackground}.png')`;
-            } else {
-                bgRef.current.style.backgroundImage = `url('${backgrounds[background]}')`;
-            }
+        if (gameBoardVisible && user?.settings) {
+            bgRef.current.style.backgroundImage = `url('${boardBackgroundUrl(user.settings)}')`;
             return;
         }
 
         bgRef.current.style.backgroundImage = '';
-    }, [backgrounds, gameBoardVisible, user]);
+    }, [gameBoardVisible, user]);
 
     let component = <AppRoutes user={user} currentGame={currentGame} />;
 

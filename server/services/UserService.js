@@ -6,6 +6,22 @@ const logger = require('../log');
 const User = require('../models/User');
 const db = require('../db');
 const { expand } = require('../Array');
+const { DefaultSettings } = require('../settings');
+
+const UserSelect =
+    'SELECT u.*, (SELECT b."Token" FROM "UserBackgrounds" b WHERE b."UserId" = u."Id") AS "BackgroundToken" ' +
+    'FROM "Users" u';
+
+// Backgrounds uploaded before UserBackgrounds were PNG files named in Settings_CustomBackground
+function customBackgroundUrl(dbUser) {
+    if (dbUser.BackgroundToken) {
+        return `/api/backgrounds/${dbUser.BackgroundToken}`;
+    }
+
+    return dbUser.Settings_CustomBackground
+        ? `/img/bgs/${dbUser.Settings_CustomBackground}.png`
+        : null;
+}
 
 class UserService extends EventEmitter {
     constructor(configService) {
@@ -48,7 +64,7 @@ class UserService extends EventEmitter {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE Lower("Username") = Lower($1)', [
+            rows = await db.query(`${UserSelect} WHERE Lower(u."Username") = Lower($1)`, [
                 username
             ]);
         } catch (err) {
@@ -79,9 +95,7 @@ class UserService extends EventEmitter {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE Lower("Email") = Lower($1)', [
-                email
-            ]);
+            rows = await db.query(`${UserSelect} WHERE Lower(u."Email") = Lower($1)`, [email]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
             return null;
@@ -98,7 +112,7 @@ class UserService extends EventEmitter {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE "Id" = $1', [id]);
+            rows = await db.query(`${UserSelect} WHERE u."Id" = $1`, [id]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
             return null;
@@ -217,6 +231,52 @@ class UserService extends EventEmitter {
 
             throw new Error('Failed to update user');
         }
+    }
+
+    // Replaces any background from before UserBackgrounds, whose file the caller removes
+    async setCustomBackground(user, { contentType, image }) {
+        const token = crypto.randomBytes(16).toString('hex');
+
+        await db.transaction(async (client) => {
+            await db.queryTran(
+                client,
+                'INSERT INTO "UserBackgrounds" ("UserId", "Token", "ContentType", "Image") VALUES ($1, $2, $3, $4) ' +
+                    'ON CONFLICT ("UserId") DO UPDATE SET "Token" = EXCLUDED."Token", ' +
+                    '"ContentType" = EXCLUDED."ContentType", "Image" = EXCLUDED."Image", "UpdatedAt" = now()',
+                [user.id, token, contentType, image]
+            );
+            await db.queryTran(
+                client,
+                'UPDATE "Users" SET "Settings_CustomBackground" = NULL WHERE "Id" = $1',
+                [user.id]
+            );
+        });
+
+        return token;
+    }
+
+    async removeCustomBackground(user) {
+        await db.transaction(async (client) => {
+            await db.queryTran(client, 'DELETE FROM "UserBackgrounds" WHERE "UserId" = $1', [
+                user.id
+            ]);
+            await db.queryTran(
+                client,
+                'UPDATE "Users" SET "Settings_CustomBackground" = NULL, ' +
+                    `"Settings_Background" = CASE WHEN "Settings_Background" = 'custom' THEN $2 ELSE "Settings_Background" END ` +
+                    'WHERE "Id" = $1',
+                [user.id, DefaultSettings.background]
+            );
+        });
+    }
+
+    async getCustomBackground(token) {
+        const rows = await db.query(
+            'SELECT "ContentType", "Image" FROM "UserBackgrounds" WHERE "Token" = $1',
+            [token]
+        );
+
+        return rows[0] && { contentType: rows[0].ContentType, image: rows[0].Image };
     }
 
     async setPatreonToken(userId, patreon) {
@@ -507,6 +567,9 @@ class UserService extends EventEmitter {
             await db.queryTran(client, 'DELETE FROM "UserRoles" WHERE "UserId" = $1', [user.id]);
             await db.queryTran(client, 'DELETE FROM "RefreshToken" WHERE "UserId" = $1', [user.id]);
             await db.queryTran(client, 'DELETE FROM "BlockList" WHERE "UserId" = $1', [user.id]);
+            await db.queryTran(client, 'DELETE FROM "UserBackgrounds" WHERE "UserId" = $1', [
+                user.id
+            ]);
             await db.queryTran(client, 'DELETE FROM "ChallongeSettings" WHERE "UserId" = $1', [
                 user.id
             ]);
@@ -595,6 +658,7 @@ class UserService extends EventEmitter {
                 background: dbUser.Settings_Background,
                 cardSize: dbUser.Settings_CardSize,
                 customBackground: dbUser.Settings_CustomBackground,
+                customBackgroundUrl: customBackgroundUrl(dbUser),
                 optionSettings: {
                     orderForcedAbilities: dbUser.Settings_OrderAbilities,
                     confirmOneClick: dbUser.Settings_ConfirmOneClick,
