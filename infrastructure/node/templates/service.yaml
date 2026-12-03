@@ -23,6 +23,7 @@ spec:
     selector:
         app: game-node
         statefulset.kubernetes.io/pod-name: node-{{$i}}
+    publishNotReadyAddresses: true
     ports:
         - port: 80
           targetPort: 80
