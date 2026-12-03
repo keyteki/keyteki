@@ -312,6 +312,7 @@ const CardView = ({
                 <div
                     ref={surfaceRef}
                     data-card-surface=''
+                    data-pressed={card.pressed ? '' : undefined}
                     className={cardClass}
                     onMouseOver={
                         !disableMouseOver && onMouseOver

@@ -525,7 +525,7 @@ pre {
     box-shadow: 0 0 0 var(--ring-w) var(--c-ring), var(--extra-shadow), var(--base-shadow);
     overflow: hidden;
     z-index: 10;
-    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease, scale 150ms ease;
 }
 .game-card.small {
     --card-scale: var(--card-scale-small);
@@ -621,6 +621,13 @@ pre {
 [data-motion='off'] .game-card.selectable,
 [data-motion='off'] .game-card.new {
     animation: none;
+}
+.game-card[data-pressed] {
+    scale: 0.94;
+    filter: brightness(0.8);
+}
+[data-motion='off'] .game-card[data-pressed] {
+    scale: none;
 }
 .game-card.selectable:hover {
     transform: translateY(-1px) scale(1.01);

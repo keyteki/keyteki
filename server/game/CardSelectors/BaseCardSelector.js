@@ -146,6 +146,21 @@ class BaseCardSelector {
         return cards;
     }
 
+    // How a click toggles a card when the client may show it before the server answers: undefined when
+    // the cards already chosen change what else can be chosen
+    // eslint-disable-next-line no-unused-vars
+    selectionToggle(context) {
+        return undefined;
+    }
+
+    plainToggle(limit) {
+        if (this.uniqueCardNames || this.uniqueCardHouses) {
+            return undefined;
+        }
+
+        return limit === undefined ? {} : { limit };
+    }
+
     canAddCardToSelection(selectedCards, possibleCardToSelect) {
         if (this.uniqueCardNames) {
             if (selectedCards.some((card) => card.name === possibleCardToSelect.name)) {

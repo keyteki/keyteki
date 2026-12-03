@@ -16,7 +16,15 @@ describe('Board', function () {
                 amber: 4,
                 keys: { red: true },
                 inPlay: ['troll', 'bumpsy', 'krump', 'the-warchest'],
-                hand: ['anger', 'punch', 'blood-of-titans', 'smith', 'lava-ball'],
+                hand: [
+                    'anger',
+                    'punch',
+                    'blood-of-titans',
+                    'smith',
+                    'lava-ball',
+                    'ganger-chieftain',
+                    'gauntlet-of-command'
+                ],
                 discard: ['lomir-flamefist', 'tremor'],
                 archives: ['mighty-tiger']
             },

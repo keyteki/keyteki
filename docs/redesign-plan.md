@@ -75,7 +75,7 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [x] `test/client/sitePalette.spec.js` keeps raw colours and off-palette classes out of the
         shared components.
 -   [ ] `ChatArea` moves to phase 1 with the lobby chat, and `FullscreenButton` to phase 7 with
-        the game menu.
+        the board navbar.
 -   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them. After phase 2 only
         the board and the abandoned Matches page use `Panel`, and nothing uses `Modal`; `AlertPanel`
         and `ApiStatus` are thin wrappers over `Notice` for now and need doing properly.
@@ -145,6 +145,27 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   Not done here: pile depth needs the piles to be stacks of cards, so it comes with the pile
     cluster in phase 5, as does widening the slap to the piles.
 
+### Phase 4b: mock board, server waits and connection
+
+-   [x] `/dev/board` as throneteki's `MockBoard`: a movable controls panel, with its choices in the
+        address (`fixture`, `manual`, `spectate`, `long`, `lag`, and `panel=0` to hide it). A mock
+        server in `client/dev/mockActions.js` changes the state for either player, and every change
+        goes through the board's game channel, so it animates: draw, play a creature, artifact,
+        action or upgrade, discard, archive, purge, destroy, reap, fight, exhaust and ready, stun,
+        capture, Æmber, forge, chains, shuffle, choose a house, pass the turn, win and lose, chat.
+        Drops land where the server would put them, in manual mode or not. Lag delays every answer,
+        and "Lose connection" retries as the socket does.
+-   [x] Predictions (`predictions.js`, `serverWait.js`, `gameChannel.js`): a clicked card is pressed,
+        and a selection, chat line or option shows before the server answers; a prompt button spins
+        until handled; "Waiting for the server…" shows after 3 seconds. The game node answers each
+        message with the count handled from that socket, sends each prompt's `promptId`, and ignores
+        card clicks and drops from a prompt that has closed. Plain card choices send `selectToggle`,
+        so the client knows a click only toggles the card.
+-   [x] `ConnectionLost`: why the connection dropped, a countdown to the next try, Reconnect now and
+        Go to home page. The game socket now retries without a limit, up to 10 seconds apart.
+-   [x] `test/client/boardPalette.spec.js` keeps off-palette classes off the board. Card names in the
+        log are gold, as in throneteki, not green.
+
 ### Phase 5: adaptive layout
 
 -   [ ] `useBoardLayout` and `adaptiveScale` with the narrow, short and wide modes and hysteresis,
@@ -153,7 +174,9 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
         Pile depth, and cards slapping onto the piles (`slapsInto` in `tableFeel.js`).
 -   [ ] Creature line fitted without wrapping (shrink, overlap, scroll), the artifact row, both play
         areas at the same scale.
--   [ ] Our hand as a tray, the opponent's hand as a back with its count.
+-   [ ] Our hand as a tray that fans out (`HandFan`), the opponent's hand as a back with its count.
+-   [ ] Card images: an outline of the card while loading, and a face that says it loads slowly or
+        failed (`CardFace`, `CardSkeleton`, `CardFallback`).
 -   [ ] The navbar hidden on phones, safe-area padding, no overscroll. The page never scrolls.
 
 ### Phase 6: prompt and scoreboard
@@ -164,6 +187,12 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [ ] Each end of the midline: avatar, Æmber with the gem, keys, key cost, chains. A +/- stepper
         in manual mode.
 -   [ ] House choice as large house chips, card and trait lookups in a bottom panel.
+-   [ ] Start and end overlays (`BoardOverlays`): the players at the start, the winner and standings
+        at the end, with Continue and Rematch. The server sends the result, why it ended, and when
+        the game started and finished. An overlays setting turns them off.
+-   [ ] Clocks restyled (chess clock and time limit), kept in step with the server's time
+        (`clockSync.js`).
+-   [ ] An upgrade being attached is marked while its creature is chosen, face up to the opponent.
 
 ### Phase 7: sheets, menu and phone chat
 
@@ -172,13 +201,19 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [ ] Hold a card on touch to preview it with its live state.
 -   [ ] `GameMenu`: settings, shortcuts, mute, manual mode, concede, leave.
 -   [ ] Phone chat drops down from the top as far as the midline, and stays above the keyboard.
--   [ ] Spectators watch without acting.
+-   [ ] Spectators watch without acting. A spectator list, with a search from 10 watchers.
+-   [ ] New log lines shown briefly on the board while the chat is closed (`useLogFeed`).
+-   [ ] The navbar over the board, the full screen button and the in-game menu.
 
 ### Phase 8: polish
 
 -   [ ] Work through the fixes in throneteki's #3846, #3847 and #3848 for anything that applies.
 -   [ ] Darken cards that can't be used, opponents' too (needs a server change).
 -   [ ] Keyboard shortcuts (#3810), with a setting to turn them off.
+-   [ ] Hold a carried card over a card in play to put it underneath (`underHold.js`, a server
+        drop change).
+-   [ ] Board settings (animations, overlays) saved to the account, as throneteki's `hudSettings`.
+-   [ ] `?perf` render counts (`perf.js`).
 
 ## Checks each phase
 

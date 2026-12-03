@@ -210,6 +210,10 @@ class SelectCardPrompt extends UiPrompt {
             selectCard: this.properties.selectCard,
             selectRing: true,
             selectOrder: this.properties.ordered,
+            selectToggle:
+                this.selector.automaticFireOnSelect(this.context) || this.properties.onCardToggle
+                    ? undefined
+                    : this.selector.selectionToggle(this.context),
             menuTitle:
                 this.properties.activePromptTitle ||
                 this.selector.defaultActivePromptTitle(this.context),

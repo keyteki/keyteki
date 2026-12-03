@@ -749,6 +749,10 @@ class Player extends GameObject {
         this.promptState.setPrompt(prompt);
     }
 
+    isStalePrompt(promptId) {
+        return typeof promptId === 'string' && promptId !== this.promptState.promptId;
+    }
+
     cancelPrompt() {
         this.promptState.cancelPrompt();
     }

@@ -37,6 +37,7 @@ class GameServer {
         }
 
         this.games = {};
+        this.handledMessages = new WeakMap();
         this.protocol = 'https';
 
         try {
@@ -315,7 +316,8 @@ class GameServer {
 
             const state = jsondiffpatch.clone({
                 ...game.getState(player.name),
-                messages: undefined
+                messages: undefined,
+                handledMessages: this.handledMessages.get(player.socket) ?? 0
             });
             const sent = game.jsonForUsers[player.name];
 
@@ -649,6 +651,9 @@ class GameServer {
     }
 
     onGameMessage(socket, command, ...args) {
+        // Counted even when dropped, as the client counts every message it sends
+        this.handledMessages.set(socket, (this.handledMessages.get(socket) ?? 0) + 1);
+
         let game = this.findGameForUser(socket.user.username);
 
         if (!game) {
@@ -660,6 +665,7 @@ class GameServer {
         }
 
         if (!GameCommands.isCommand(command)) {
+            this.sendGameState(game);
             return;
         }
 

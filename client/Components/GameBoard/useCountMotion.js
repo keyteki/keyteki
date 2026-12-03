@@ -12,7 +12,7 @@ const pop = (el) =>
     });
 
 const changeClass =
-    'pointer-events-none fixed z-1000 -translate-x-1/2 whitespace-nowrap rounded-full border border-black/60 bg-black/80 px-[0.4em] py-[0.05em] text-sm font-extrabold leading-[1.2] shadow-[0_2px_6px_rgba(0,0,0,0.8)]';
+    'pointer-events-none fixed z-1000 -translate-x-1/2 whitespace-nowrap rounded-full border border-edge bg-panel/90 px-[0.4em] py-[0.05em] text-sm font-extrabold leading-[1.2] shadow-[0_2px_6px_rgba(0,0,0,0.8)]';
 
 // Shown on the page itself, as the player bars clip what goes outside them
 const floatChange = (el, change) => {

@@ -47,6 +47,10 @@ class MostHouseCardSelector extends ExactlyXCardSelector {
         let allowedCards = this.getCardsFromMostHouseInPlay(context);
         return allowedCards.length <= this.numCards;
     }
+
+    selectionToggle() {
+        return undefined;
+    }
 }
 
 module.exports = MostHouseCardSelector;

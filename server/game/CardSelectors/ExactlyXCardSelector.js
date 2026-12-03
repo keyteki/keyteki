@@ -40,6 +40,10 @@ class ExactlyXCardSelector extends BaseCardSelector {
         return selectedCards.length > this.getNumCards(context);
     }
 
+    selectionToggle(context) {
+        return this.plainToggle(this.getNumCards(context));
+    }
+
     automaticFireOnSelect(context) {
         return this.getNumCards(context) === 1;
     }

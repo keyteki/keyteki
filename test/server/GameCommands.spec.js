@@ -29,9 +29,9 @@ describe('GameCommands', function () {
         const game = { cardClicked: vi.fn() };
         const commands = new GameCommands(game);
 
-        commands.cardClicked('player1', 'uuid-1');
+        commands.cardClicked('player1', 'uuid-1', 'prompt-1');
 
-        expect(game.cardClicked).toHaveBeenCalledWith('player1', 'uuid-1');
+        expect(game.cardClicked).toHaveBeenCalledWith('player1', 'uuid-1', 'prompt-1');
     });
 
     describe('manual mode commands', function () {

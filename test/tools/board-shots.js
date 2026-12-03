@@ -92,7 +92,7 @@ const run = async () => {
 
                 for (const fixture of chosenFixtures) {
                     errors.length = 0;
-                    await page.goto(`${base}/dev/board?fixture=${fixture}`, {
+                    await page.goto(`${base}/dev/board?fixture=${fixture}&panel=0`, {
                         waitUntil: 'networkidle'
                     });
                     await page.waitForSelector('.game-board', { timeout: 15000 });

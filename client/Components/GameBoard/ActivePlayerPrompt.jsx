@@ -1,6 +1,7 @@
-import { Button, Tooltip } from '@heroui/react';
+import { Button, Spinner, Tooltip } from '@heroui/react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import classNames from 'classnames';
 import Panel from '../Site/Panel';
 import AbilityTargeting from './AbilityTargeting';
 import CardNameLookup from './CardNameLookup';
@@ -9,6 +10,7 @@ import OptionsSelect from './OptionsSelect';
 import TraitNameLookup from './TraitNameLookup';
 
 import CardImage from './CardImage';
+import WaitingChip from './WaitingChip';
 
 /**
  * @typedef ActivePlayerPromptProps
@@ -183,7 +185,7 @@ const ActivePlayerPrompt = (props) => {
                 <Button
                     variant={buttonVariant}
                     key={button.command + buttonIndex.toString()}
-                    className={buttonClass}
+                    className={classNames(buttonClass, 'relative')}
                     onPress={() =>
                         onButtonClick(button.command, button.arg, button.uuid, button.method)
                     }
@@ -210,6 +212,14 @@ const ActivePlayerPrompt = (props) => {
                         <span className='inline-flex w-full min-w-0 items-center justify-center'>
                             <span className='min-w-0 truncate text-center'>{buttonText}</span>
                         </span>
+                    )}
+                    {button.pending && (
+                        <Spinner
+                            size='sm'
+                            color='current'
+                            aria-label={t('Sent')}
+                            className='pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2'
+                        />
                     )}
                 </Button>
             );
@@ -364,7 +374,7 @@ const ActivePlayerPrompt = (props) => {
         <div className='mx-auto w-full max-w-full px-1'>
             <Panel
                 title={t(props.phase + ' phase')}
-                titleClass='text-sm font-medium uppercase tracking-wide'
+                titleClass='text-sm font-medium capitalize tracking-wide'
                 contentClassName='px-2 py-1.5'
                 className='!w-full !rounded-xl overflow-hidden'
             >
@@ -374,6 +384,7 @@ const ActivePlayerPrompt = (props) => {
                     <h4 className='mb-2 text-base font-medium leading-snug'>{promptTexts}</h4>
                     <div className='space-y-1.5'>{getControls()}</div>
                     <div className='mt-2 space-y-1.5'>{getButtons()}</div>
+                    <WaitingChip />
                     {props.forcePassAvailable && (
                         <div className='mt-3 border-t border-border/50 pt-3'>
                             <Button

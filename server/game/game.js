@@ -409,10 +409,10 @@ class Game extends EventEmitter {
      * @param {String} sourcePlayer - name of the clicking player
      * @param {String} cardId - uuid of the card clicked
      */
-    cardClicked(sourcePlayer, cardId) {
+    cardClicked(sourcePlayer, cardId, promptId) {
         let player = this.getPlayerByName(sourcePlayer);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
@@ -520,11 +520,12 @@ class Game extends EventEmitter {
      * @param {String} cardId - uuid of card
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
+     * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
-    drop(playerName, cardId, source, target) {
+    drop(playerName, cardId, source, target, promptId) {
         let player = this.getPlayerByName(playerName);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 

@@ -11,7 +11,8 @@ describe('sending game state', function () {
     let sent;
     let client;
 
-    const send = () => GameServer.prototype.sendGameState.call({}, game);
+    let server;
+    const send = () => server.sendGameState(game);
 
     const receive = (message, payload) => {
         if (message === 'gamestate') {
@@ -24,26 +25,34 @@ describe('sending game state', function () {
     };
 
     beforeEach(function () {
+        server = Object.assign(Object.create(GameServer.prototype), {
+            handledMessages: new WeakMap()
+        });
         board = {
             started: true,
             currentPhase: 'main',
             players: { player1: { cards: [{ uuid: 'a', exhausted: false }] } }
         };
         sent = [];
+        const player1 = {
+            name: 'player1',
+            socket: {
+                user: { username: 'player1' },
+                send: (message, payload) => {
+                    sent.push(message);
+                    receive(message, JSON.parse(JSON.stringify(payload)));
+                }
+            }
+        };
         game = {
+            id: 'game',
             jsonForUsers: {},
             gameChat: { messages: [] },
-            getPlayersAndSpectators: () => ({
-                player1: {
-                    name: 'player1',
-                    socket: {
-                        send: (message, payload) => {
-                            sent.push(message);
-                            receive(message, JSON.parse(JSON.stringify(payload)));
-                        }
-                    }
-                }
-            }),
+            playersAndSpectators: { player1 },
+            commands: { cardClicked: () => {} },
+            notePlayerEvent: () => {},
+            continue: () => {},
+            getPlayersAndSpectators: () => ({ player1 }),
             getState: () => ({
                 ...JSON.parse(JSON.stringify(board)),
                 messages: game.gameChat.messages
@@ -89,5 +98,48 @@ describe('sending game state', function () {
         send();
 
         expect(sent).toEqual(['gamestate', 'gamestate']);
+    });
+
+    describe('handled messages', function () {
+        const message = (...args) =>
+            server.onGameMessage(game.playersAndSpectators.player1.socket, ...args);
+
+        beforeEach(function () {
+            server.games = { game };
+        });
+
+        it('starts at none handled', function () {
+            send();
+
+            expect(client.handledMessages).toBe(0);
+        });
+
+        it('answers each message with the count handled from that socket', function () {
+            send();
+            message('cardClicked', 'a');
+            message('cardClicked', 'a');
+
+            expect(client.handledMessages).toBe(2);
+        });
+
+        it('answers a message that is not a game command', function () {
+            send();
+            message('notACommand');
+
+            expect(sent).toEqual(['gamestate', 'gamestatediff']);
+            expect(client.handledMessages).toBe(1);
+        });
+
+        it('starts again from none on a new socket', function () {
+            send();
+            message('cardClicked', 'a');
+            game.playersAndSpectators.player1.socket = {
+                ...game.playersAndSpectators.player1.socket
+            };
+            game.jsonForUsers.player1 = undefined;
+            send();
+
+            expect(client.handledMessages).toBe(0);
+        });
     });
 });

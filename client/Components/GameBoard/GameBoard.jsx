@@ -10,6 +10,7 @@ import CardBack from '../Decks/CardBack';
 import ActivePlayerPrompt from './ActivePlayerPrompt';
 import CardZoom from './CardZoom';
 import CarriedCard from './CarriedCard';
+import ConnectionLost from './ConnectionLost';
 import DropZoneTracker from './DropZoneTracker';
 import { HoldTouchSensor, holdToDrag } from './HoldTouchSensor';
 import { cardHoverStore } from './cardHoverStore';
@@ -597,6 +598,7 @@ const Board = ({ cards, currentGame, user }) => {
                 />
             </div>
             {carried && <CarriedCard key={carried.uuid} {...carried} />}
+            <ConnectionLost />
         </DndContext>
     );
 };

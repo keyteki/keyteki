@@ -18,11 +18,12 @@ import {
 } from '../socketActions';
 import { api } from '../api';
 import { setAuthTokens } from '../slices/authSlice';
-import { captureCards } from '../../flip';
+import { createGameChannel } from './gameChannel';
 
 let lobbySocket;
 let gameSocket;
 let gameState;
+let gameChannel;
 let resyncing = false;
 const patcher = jsondiffpatch.create({
     objectHash: (obj, index) => {
@@ -203,16 +204,30 @@ export const socketMiddleware = (store) => (next) => (action) => {
         const currentState = store.getState();
         gameState = undefined;
         resyncing = false;
+        gameChannel = createGameChannel({
+            store,
+            emit: (...args) => gameSocket.emit('game', ...args)
+        });
         gameSocket = io(url, {
             path: `/${name}/socket.io`,
             reconnection: true,
             reconnectionDelay: 1000,
-            reconnectionDelayMax: 5000,
-            reconnectionAttempts: 5,
+            reconnectionDelayMax: 10000,
             auth: {
                 token: currentState.auth.token || undefined
             }
         });
+
+        // socket.io picks each retry's delay from its backoff without saying what it is, so it is caught here
+        // to count down to the next try
+        const socket = gameSocket;
+        const backoff = socket.io.backoff;
+        const delayOf = backoff.duration.bind(backoff);
+        backoff.duration = () => {
+            const delay = delayOf();
+            store.dispatch(gamesActions.socketRetryScheduled(Date.now() + delay));
+            return delay;
+        };
 
         store.dispatch(
             gamesActions.socketConnecting({
@@ -226,20 +241,26 @@ export const socketMiddleware = (store) => (next) => (action) => {
         });
 
         gameSocket.on('connect', () => {
+            gameChannel.reset();
             store.dispatch(gamesActions.socketConnected({ socket: gameSocket }));
         });
 
-        gameSocket.on('connect_error', () => {
+        gameSocket.on('connect_error', (error) => {
             if (lobbySocket) {
                 lobbySocket.emit('connectfailed');
             }
-            store.dispatch(gamesActions.socketConnectError());
+            store.dispatch(gamesActions.socketConnectError(error?.message));
         });
 
-        gameSocket.on('disconnect', () => {
+        gameSocket.on('disconnect', (reason) => {
             gameState = undefined;
             resyncing = false;
-            store.dispatch(gamesActions.socketDisconnected());
+            gameChannel.reset();
+            const closed =
+                reason === 'io client disconnect' ||
+                socket.gameClosing ||
+                !store.getState().lobby.currentGame;
+            store.dispatch(gamesActions.socketDisconnected(closed ? undefined : reason));
         });
 
         gameSocket.io.on('reconnect_attempt', () => {
@@ -256,13 +277,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
         const receiveGameState = (board) => {
             gameState = board;
-            captureCards();
-            store.dispatch(
-                lobbyActions.messageReceived({
-                    message: 'gamestate',
-                    args: [board, store.getState().account.user?.username]
-                })
-            );
+            gameChannel.receive(board);
         };
 
         const requestResync = () => {
@@ -337,10 +352,18 @@ export const socketMiddleware = (store) => (next) => (action) => {
         store.dispatch(lobbyActions.gameSocketClosed());
     }
 
+    // Disconnecting first drops any retry the socket has waiting, so this one goes now and the backoff
+    // starts again from it if it fails
+    if (gamesActions.reconnectNow.match(action) && gameSocket && !gameSocket.connected) {
+        gameSocket.disconnect();
+        store.dispatch(gamesActions.socketReconnecting());
+        gameSocket.connect();
+    }
+
     if (gameSendMessage.match(action)) {
         const { message, args } = action.payload;
         if (gameSocket) {
-            gameSocket.emit('game', message, ...args);
+            gameChannel.send(message, args);
         }
     }
 

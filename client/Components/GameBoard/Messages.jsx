@@ -106,7 +106,8 @@ const Messages = ({ messages, onCardMouseOver, onCardMouseOut }) => {
                     (m) => m.name && m.argType === 'player'
                 ),
                 'startofturn-row': hasStartOfTurn,
-                'phasestart-row': hasPhaseStart
+                'phasestart-row': hasPhaseStart,
+                'opacity-60': message.pending
             });
 
             const isCurrentStartOfTurn =
@@ -232,7 +233,7 @@ const Messages = ({ messages, onCardMouseOver, onCardMouseOut }) => {
                 messages.push(
                     <span
                         key={index++}
-                        className='cursor-pointer text-emerald-500 hover:text-cyan-400'
+                        className='cursor-pointer text-gold hover:text-ink'
                         onMouseOver={onCardMouseOver.bind(this, {
                             image: <CardImage card={{ ...fragment, location: 'zoom' }} />,
                             size: 'normal',
