@@ -112,6 +112,7 @@ class HealthServer {
     }
 
     handleDrain(req, res) {
+        // The health port is open to the cluster; the deploy calls this through kubectl exec
         if (!LoopbackAddresses.includes(req.socket.remoteAddress)) {
             res.writeHead(403, { 'Content-Type': 'text/plain' });
             res.end('Forbidden');

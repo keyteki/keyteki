@@ -23,6 +23,7 @@ spec:
     selector:
         app: game-node
         statefulset.kubernetes.io/pod-name: node-{{$i}}
+    # A draining node reports not ready but must keep serving its games
     publishNotReadyAddresses: true
     ports:
         - port: 80

@@ -55,6 +55,11 @@ Ask the user before proceeding when:
 -   Multiple test failures suggest a broader architectural issue
 -   The card references mechanics or keywords not yet implemented
 
+## Code Style
+
+-   Don't add comments unless they explain something critical to understanding the code, such as a non-obvious constraint or a behaviour that would otherwise look like a bug. Don't add comments that restate what the code does, describe a change, or document the obvious. This goes for JSX, CSS, specs, workflows and Helm charts too. Don't describe what a component, hook, prop or constant is for, and don't head sections of a file with comments: use a clearer name instead. Comments worth keeping record a browser or library quirk, values that must stay in step, or the reason for code that would otherwise look wrong. Keep those to a line or two.
+-   The card text comment above `setupCardAbilities` is still required (see [server/AGENTS.md](server/AGENTS.md)).
+
 ## Version Control
 
 **IMPORTANT: Never run `git commit`, `git push`, or other version control commands without explicitly asking the user first.** The user manages all version control operations.

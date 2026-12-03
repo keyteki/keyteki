@@ -8,6 +8,7 @@ spec:
     serviceName: node
     # prettier-ignore
     replicas: {{ .Values.replicaCount }}
+    # Deploy Game Nodes replaces each pod once its games have finished
     updateStrategy:
         type: OnDelete
     podManagementPolicy: Parallel
