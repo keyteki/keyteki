@@ -694,5 +694,19 @@
     "howtoplay.cmd.shuffle": "洗牌你的牌组",
     "howtoplay.cmd.tokencreature": "用你牌组顶牌制作一个衍生物生物",
     "about.colors": "<0>用户名颜色的含义</0><p>一些用户名具有不同的颜色，目的是感谢平台的支持者：</p><2><0><0>admin</0> - 站点管理员</0><1><0>contributor</0> - 对平台做出重大开发贡献的人site</1><2><0>支持者</0> - 赞助人支持者</2><3><0>winner</0> - 当前锦标赛获胜者</3><4><0>上一获胜者</0> - 前锦标赛获胜者</4></2>",
-    "decksummary.cardsMissing": "此牌组中的部分卡牌无法加载。请刷新页面。如果问题仍然存在，请报告错误。"
+    "decksummary.cardsMissing": "此牌组中的部分卡牌无法加载。请刷新页面。如果问题仍然存在，请报告错误。",
+    "Are you sure?": "你确定吗？",
+    "Loading...": "加载中...",
+    "Something went wrong": "出错了",
+    "savebar.discard": "放弃更改",
+    "Save changes": "保存更改",
+    "You have unsaved changes": "你有未保存的更改",
+    "No unsaved changes": "没有未保存的更改",
+    "Previous page": "上一页",
+    "Next page": "下一页",
+    "turn.forge": "锻造",
+    "turn.choose": "选择势力",
+    "turn.main": "主要",
+    "turn.ready": "重置",
+    "turn.draw": "抽牌"
 }

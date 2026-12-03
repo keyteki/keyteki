@@ -1,12 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/oxanium';
 @import 'tailwindcss';
 @import '@heroui/styles';
+@import './theme.css';
+@import './tokens.css';
+@import './site.css';
+
+@plugin '../tailwind-plugin.js';
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
 
 @layer base {
     :root {
-        --font-sans: 'Noto Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-            'Helvetica Neue', Arial, sans-serif;
         --card-base-height: 91px;
         --card-base-width: 65px;
         --card-half-base-width: 75px;
@@ -22,23 +29,15 @@
     [data-theme='light'] {
         color-scheme: light;
         --bg: oklch(0.906 0.008 252);
-        --panel: oklch(0.972 0.008 92);
         --section: oklch(0.952 0.006 94);
         --control: oklch(0.984 0.004 96);
-        --background: var(--bg);
-        --foreground: oklch(0.2 0.008 255);
         --heading: oklch(0.19 0.008 255);
-        --muted: oklch(0.47 0.01 252);
-        --surface: var(--panel);
         --surface-foreground: var(--foreground);
-        --overlay: oklch(0.958 0.005 96);
         --overlay-foreground: var(--foreground);
         --brand: #efc54a;
         --brand-strong: #684500;
         --accent-strong: #5a3d00;
         --brand-soft: color-mix(in oklab, var(--brand) 34%, white);
-        --accent: var(--brand);
-        --accent-foreground: oklch(0.98 0 0);
         --mention-bg: color-mix(in oklab, var(--brand) 18%, white);
         --mention-accent: var(--brand);
         --chat-row-bg: oklch(0.978 0.004 98);
@@ -59,8 +58,6 @@
         --table-selected-ring: color-mix(in oklab, var(--brand) 34%, transparent);
         --deck-link: oklch(0.4 0.09 165);
         --deck-link-hover: oklch(0.43 0.1 170);
-        --border: oklch(0.71 0.006 252);
-        --link: oklch(0.44 0.16 155);
         --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 22px rgba(10, 16, 24, 0.12);
         --overlay-shadow: 0 6px 18px rgba(10, 16, 24, 0.14);
     }
@@ -69,24 +66,16 @@
     [data-theme='dark'] {
         color-scheme: dark;
         --bg: oklch(0.105 0.005 286);
-        --panel: oklch(0.235 0.007 286);
         --section: oklch(0.305 0.007 286);
         --control: oklch(0.37 0.007 286);
-        --background: var(--bg);
-        --foreground: oklch(0.9 0.004 286);
         --heading: oklch(0.92 0.004 286);
-        --surface: var(--panel);
         --surface-secondary: oklch(0.355 0.007 286);
         --surface-foreground: var(--foreground);
-        --overlay: var(--surface-secondary);
         --overlay-foreground: var(--foreground);
-        --muted: oklch(0.8 0.004 286);
         --brand: #f0c44d;
         --brand-strong: #ffd56f;
         --accent-strong: #ffd56f;
         --brand-soft: color-mix(in oklab, var(--brand) 30%, transparent);
-        --accent: var(--brand);
-        --accent-foreground: oklch(0.16 0.01 270);
         --mention-bg: color-mix(in oklab, var(--brand) 16%, transparent);
         --mention-accent: var(--brand);
         --chat-row-bg: oklch(0.275 0.007 286);
@@ -106,8 +95,6 @@
         --table-selected-ring: color-mix(in oklab, var(--brand) 48%, transparent);
         --deck-link: oklch(0.74 0.14 165);
         --deck-link-hover: oklch(0.79 0.14 170);
-        --border: oklch(0.5 0.006 286);
-        --link: oklch(0.74 0.16 155);
         --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 24px rgba(0, 0, 0, 0.2);
         --overlay-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
     }
@@ -202,7 +189,6 @@ body {
 }
 
 body {
-    font-size: 0.9rem;
     color: var(--foreground);
     background-color: var(--background);
     font-family: var(--font-sans);

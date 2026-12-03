@@ -31,6 +31,8 @@ import Wrapped from './pages/Wrapped';
 import GameLobby from './Components/Games/GameLobby';
 import GameBoard from './Components/GameBoard/GameBoard.jsx';
 
+const SiteSamples = import.meta.env.DEV ? React.lazy(() => import('./dev/SiteSamples')) : null;
+
 const AppRoutes = ({ currentGame, user }) => {
     const [searchParams] = useSearchParams();
     const getParam = (key) => searchParams.get(key) || undefined;
@@ -102,6 +104,16 @@ const AppRoutes = ({ currentGame, user }) => {
                 path='/patreon'
                 element={<Patreon code={getParam('code')} state={getParam('state')} />}
             />
+            {SiteSamples && (
+                <Route
+                    path='/dev/site'
+                    element={
+                        <React.Suspense fallback={null}>
+                            <SiteSamples />
+                        </React.Suspense>
+                    }
+                />
+            )}
             <Route path='*' element={<NotFound />} />
         </Routes>
     );

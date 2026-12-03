@@ -57,18 +57,26 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 0: foundations
 
--   [ ] Bump `@heroui/react` and `@heroui/styles` to 3.2.x and fix what breaks.
--   [ ] Bundle Marcellus SC and Inter (OFL) in `client/assets/fonts` with their licences.
--   [ ] `client/styles/`: `theme.css`, `tokens.css` (dark and light), `site.css`, `page.css`, the
-        `site-bg` utility, and the Tailwind plugin for the board's `hud-text` and `hud-zoom`.
--   [ ] Theme choice (dark, light, device) under Profile, Appearance, kept on the device.
--   [ ] `client/Components/Site/`: `Gem`, `Page`, `Frame`, `SectionRail`, `Group`, `SettingRow`,
+-   [x] Bump `@heroui/react` and `@heroui/styles` to 3.2.7 (with their peer dependencies). Every
+        component and subcomponent keyteki imports still exists.
+-   [x] Oxanium and Inter from `@fontsource-variable/oxanium` and `@fontsource-variable/inter`
+        (OFL), replacing the Noto Sans import from Google Fonts.
+-   [x] `client/styles/`: `theme.css`, `tokens.css` (dark and light), `site.css`, the `site-bg`
+        utility, and `client/tailwind-plugin.js` for the board's `hud-text` and `hud-zoom`. The
+        legacy theme blocks in `tailwind.css` no longer set the variables the tokens own.
+-   [x] Theme choice: dark and light already switch on `<html>` and are kept on the device. A
+        "device" option and the Appearance section come with phase 2.
+-   [x] `client/Components/Site/`: `Gem`, `Page`, `Frame`, `SectionRail`, `Group`, `SettingRow`,
         `SettingSwitch`, `Toggle`, `Field`, `TextAreaField`, `SelectField`, `ComboField`,
         `RadioField`, `Notice`, `Tag`, `SaveBar`, `Dialog`, `ConfirmDialog`, `Button`,
-        `GameActionButton`, `PendingButton`, `Pager`, `UserAvatar`, `ChatArea`, `LoadingSpinner`,
-        `FullscreenButton`.
--   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them.
--   [ ] A palette spec like throneteki's `boardPalette.spec.js`.
+        `GameActionButton`, `PendingButton`, `Pager`, `UserAvatar`, `LoadingSpinner`,
+        `ErrorMessage`, `TurnTrack`. Their strings are translated into every locale.
+-   [x] `/dev/site` (development builds only) shows every shared component, for screenshots.
+-   [x] `test/client/sitePalette.spec.js` keeps raw colours and off-palette classes out of the
+        shared components.
+-   [ ] `ChatArea` moves to phase 1 with the lobby chat, and `FullscreenButton` to phase 7 with
+        the game menu.
+-   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them (phase 1).
 
 ### Phase 1: site pages
 

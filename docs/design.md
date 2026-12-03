@@ -14,7 +14,7 @@ surface, lit from above. The theme comes from a few larger pieces:
 -   the **frame**, a fine Æmber rule with a cut Æmber gem at each corner
 -   the **section rail**, where a page's sections sit on an Æmber rule and the current one is marked
     with a gem
--   **Marcellus SC** headings, in Æmber within a page
+-   **Oxanium** headings, in Æmber within a page
 -   **game vocabulary**, such as the turn track (Forge, Choose, Main, Ready, Draw) on the board
 
 Everything you click or type into stays plain and familiar: ordinary switches, solid buttons and
@@ -125,10 +125,10 @@ Don't use it as a bullet, a decoration on buttons, or anywhere else.
 
 ### Type
 
-Three faces, all bundled in `client/assets/fonts`:
+Three faces, all bundled with the site:
 
--   **Marcellus SC** for page titles, group headings, section labels, turn steps, table headers and
-    dialog titles. It is small capitals already: write labels in title case, never all capitals,
+-   **Oxanium** for page titles, group headings, section labels, turn steps, table headers and
+    dialog titles, always at semibold (600). Write labels in title case, never all capitals,
     and never use it for body text or buttons.
 -   **Inter** for everything else.
 -   **Bombardier** stays for the large stat digits on the board.
@@ -138,9 +138,9 @@ Three faces, all bundled in `client/assets/fonts`:
 | `text-xs`   | 0.75rem / 1.1rem    | Badges, timestamps                       |
 | `text-sm`   | 0.85rem / 1.3125rem | Descriptions, hints, labels, table text  |
 | `text-base` | 0.9375rem / 1.45rem | Body text, setting names, buttons        |
-| `text-lg`   | 1.08rem / 1.4rem    | Group headings (Marcellus SC, `gold`)    |
+| `text-lg`   | 1.08rem / 1.4rem    | Group headings (Oxanium, `gold`)         |
 | `text-xl`   | 1.25rem / 1.3rem    | Dialog titles                            |
-| `text-2xl`  | 1.6rem / 1.2rem     | Page titles (Marcellus SC, `ink`)        |
+| `text-2xl`  | 1.6rem / 1.2rem     | Page titles (Oxanium, `ink`)             |
 | `text-3xl`  | 1.95rem / 1.15rem   | Large stats and the occasional hero line |
 
 Use only the classes in this table. HeroUI 3 components use the same Tailwind sizes, so they match.
@@ -177,7 +177,7 @@ from these rather than styling containers by hand.
 `<Frame title description actions footer>`. This is the one container. It is the `frame` fill with
 a `gold-line` rule inset 6px and a gem at each corner.
 
--   `title` is Marcellus SC `text-2xl`, left aligned. `description` is one sentence in `text-sm`
+-   `title` is Oxanium `text-2xl`, left aligned. `description` is one sentence in `text-sm`
     `ink-dim` underneath it.
 -   `actions` sit to the right of the title: at most one primary button, plus quiet buttons.
 -   `footer` sits below a `gold-line` rule. The save bar goes here.
@@ -196,7 +196,7 @@ actions on the right.
 `<SectionRail items current>`. Use it for pages with sections, such as the profile or the admin
 area. It goes above a frame.
 
--   The section names sit in a row on a 1px `gold-line` rule, in Marcellus SC `text-base`.
+-   The section names sit in a row on a 1px `gold-line` rule, in Oxanium `text-base`.
 -   Sections that aren't current are `ink-dim`. The current one is `ink`, with a 2px `gold` line
     along the rule under it and a gem centred on the rule.
 -   Each section is a real link with its own address (`/profile/gameplay`). It marks the current one
@@ -206,7 +206,7 @@ area. It goes above a frame.
 
 ### Group
 
-`<Group title description>`. A Marcellus SC `text-lg` heading in `gold`, an optional `text-sm`
+`<Group title description>`. An Oxanium `text-lg` heading in `gold`, an optional `text-sm`
 `ink-faint` description, then the content. There is no box around it.
 
 ### Setting row
@@ -230,7 +230,7 @@ choice next to them when there is room.
 ### Turn track
 
 `<TurnTrack phase>` shows the steps of a turn: Forge, Choose, Main, Ready, Draw (the server's
-`key`, `house`, `main`, `ready` and `draw` phases). Step names are Marcellus SC `text-sm`; past and
+`key`, `house`, `main`, `ready` and `draw` phases). Step names are Oxanium `text-sm`; past and
 future steps are `ink-faint`, the current one `ink` with a gem under it. It runs along the top of
 the board's prompt.
 
@@ -295,7 +295,7 @@ away, such as Sessions and Block list, have no save bar.
 
 ### Tables
 
-HeroUI `Table` with `variant='secondary'`; the theme CSS makes it rules only: Marcellus SC
+HeroUI `Table` with `variant='secondary'`; the theme CSS makes it rules only: Oxanium
 `text-sm` `ink-dim` headers above a `gold-line` rule, and `gold-hair` rules between rows. No fills,
 stripes or boxes. Row actions go in the last column, aligned right. Wide tables scroll sideways
 inside their own container.
@@ -310,7 +310,7 @@ it; checkboxes and toggles sit above it with `relative z-10`.
 
 Wrap help and policy text (About, How to play, Privacy) in `<div className='prose-site'>` inside a
 frame, and write plain `h2`, `h3`, `p`, `ul` and `code` with no classes. Section headings are
-Marcellus SC `text-lg` `gold` over a `gold-hair` rule, lines stop at about 72 characters, and links
+Oxanium `text-lg` `gold` over a `gold-hair` rule, lines stop at about 72 characters, and links
 are `gold` and underlined.
 
 ### Pagination and avatars
@@ -335,7 +335,7 @@ bubbles: avatar, name in `ink`, then the text. Your own lines get a faint tint.
 ### Dialogs
 
 `<Dialog title footer>` (HeroUI's `Modal`), styled like a frame (rule and gem corners), with a
-Marcellus SC `text-xl` title. `<ConfirmDialog>` covers yes/no questions; pass `isDestructive` when
+Oxanium `text-xl` title. `<ConfirmDialog>` covers yes/no questions; pass `isDestructive` when
 confirming deletes something, so the confirm button is `danger`. Put the primary or danger action
 last.
 
@@ -367,7 +367,7 @@ Every page works at 390px wide:
         menus, the game log and chat) follow the site's theme.
     -   **Panels.** They sit over the cards, so they use the `panel` fill at 90% to 95% with a
         `gold-line` border instead of a frame, and are square.
-    -   **Titles.** Panel and sheet titles, turn steps and overlay headings are Marcellus SC in
+    -   **Titles.** Panel and sheet titles, turn steps and overlay headings are Oxanium in
         `gold`. Pile titles name the whole pile and its owner: "test1's archives".
     -   **Card states.** A card you can choose has a breathing `select` ring, and a chosen card a
         `selected` ring. The rings for game states (stunned, warded, exhausted and so on) keep their

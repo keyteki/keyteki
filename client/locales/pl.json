@@ -694,5 +694,19 @@
     "howtoplay.cmd.shuffle": "Potasuj swoją talię",
     "howtoplay.cmd.tokencreature": "Stwórz żetonowe stworzenie z wierzchniej karty ze swojej talii",
     "about.colors": "<0>Znaczenie kolorów nazw użytkowników</0><p>Niektóre nazwy użytkowników mają różne kolory, a ich celem jest wyróżnienie zwolenników platformy:</p><2><0><0>admin</0> - administrator serwisu</0><1><0>współautor</0> - osoby, które wniosły znaczący wkład w rozwój serwisu strona</1><2><0>supporter</0> - osoby wspierające Patreona</2><3><0>winner</0> - obecny zwycięzca turnieju</3><4><0>poprzedni zwycięzca</0> - były zwycięzca turnieju</4></2>",
-    "decksummary.cardsMissing": "Niektóre karty w tej talii nie mogły zostać załadowane. Odśwież stronę. Jeśli problem będzie się powtarzał, zgłoś go jako błąd."
+    "decksummary.cardsMissing": "Niektóre karty w tej talii nie mogły zostać załadowane. Odśwież stronę. Jeśli problem będzie się powtarzał, zgłoś go jako błąd.",
+    "Are you sure?": "Czy na pewno?",
+    "Loading...": "Ładowanie...",
+    "Something went wrong": "Coś poszło nie tak",
+    "savebar.discard": "Odrzuć",
+    "Save changes": "Zapisz zmiany",
+    "You have unsaved changes": "Masz niezapisane zmiany",
+    "No unsaved changes": "Brak niezapisanych zmian",
+    "Previous page": "Poprzednia strona",
+    "Next page": "Następna strona",
+    "turn.forge": "Wykuwanie",
+    "turn.choose": "Wybór",
+    "turn.main": "Główna",
+    "turn.ready": "Przygotowanie",
+    "turn.draw": "Dobieranie"
 }
