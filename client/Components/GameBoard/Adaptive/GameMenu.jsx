@@ -1,18 +1,80 @@
-import { faBars, faFlag, faRightFromBracket, faUsers } from '@fortawesome/free-solid-svg-icons';
-import { Dropdown, Label, Separator } from '@heroui/react';
+import {
+    faBars,
+    faChevronRight,
+    faDownLeftAndUpRightToCenter,
+    faFlag,
+    faRightFromBracket,
+    faUpRightAndDownLeftFromCenter,
+    faUsers,
+    faWrench
+} from '@fortawesome/free-solid-svg-icons';
+import { Description, Dropdown, Label, Separator } from '@heroui/react';
 import classNames from 'classnames';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
+import {
+    boardNavbarStore,
+    navbarMenuOpen,
+    useBoardLayoutMode,
+    useBoardNavbar
+} from '../../../boardLayoutStore';
+import { canFullscreen, toggleFullscreen, useFullscreen } from '../../../fullscreen';
+import { gameSendMessage } from '../../../redux/socketActions';
 import Icon from '../../Icon';
 import { useGameExit } from '../../Navigation/GameContextMenu';
+import { hidesNavbar } from './adaptiveScale';
+import { SpectatorDialog, useSpectatorPreview } from './SpectatorList';
+
+const MenuText = ({ label, description, className }) => (
+    <span className='flex min-w-0 flex-col'>
+        <Label className={className}>{label}</Label>
+        {description && <Description>{description}</Description>}
+    </span>
+);
 
 // Tools that fit stay in the bar, most wanted first; the rest join concede and leave in the menu
-const GameMenu = ({ items, after }) => {
+const GameMenu = ({ items: given, after }) => {
     const { t } = useTranslation();
+    const dispatch = useDispatch();
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const { spectating, concede, requestLeave, confirmDialog } = useGameExit();
+    const full = useFullscreen();
+    const belowNavbar = hidesNavbar(useBoardLayoutMode());
+    const [navbarBounds, setNavbarBounds] = useState(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [watching, setWatching] = useState(false);
+    const navMenu = navbarMenuOpen(useBoardNavbar());
+    const spectators = currentGame?.spectators ?? [];
+    const [spectatorsSeen, setSpectatorsSeen] = useState(spectators.length);
+    const newSpectators = !spectating && spectators.length !== spectatorsSeen;
+    const spectatorNames = useSpectatorPreview(spectators);
+    const muted = !!currentGame?.muteSpectators;
+    const manualMode = !!currentGame?.manualMode;
+
+    useEffect(() => {
+        boardNavbarStore.set('gameMenu', menuOpen);
+    }, [menuOpen]);
+    useEffect(() => () => boardNavbarStore.set('gameMenu', false), []);
+    useEffect(() => {
+        if (navMenu) {
+            setMenuOpen(false);
+        }
+    }, [navMenu]);
+
+    const items = [
+        ...given,
+        canFullscreen() && {
+            key: 'fullscreen',
+            priority: 5,
+            icon: full ? faDownLeftAndUpRightToCenter : faUpRightAndDownLeftFromCenter,
+            label: full ? t('Leave full screen') : t('Full screen'),
+            run: toggleFullscreen
+        }
+    ].filter(Boolean);
+
     const rowRef = useRef(null);
     const measureRef = useRef(null);
     const [inBar, setInBar] = useState(() => new Set(items.map((item) => item.key)));
@@ -66,20 +128,12 @@ const GameMenu = ({ items, after }) => {
             </a>
         </div>
     );
-    const menuButton = (
-        <Dropdown.Trigger
-            aria-label={t('Game menu')}
-            title={t('Game menu')}
-            className='flex h-[30px] items-center rounded-sm bg-transparent px-2 text-ink-dim outline-none hover:text-ink data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-gold'
-        >
-            <Icon icon={faBars} />
-        </Dropdown.Trigger>
-    );
 
     const inMenu = items.filter((item) => !inBar.has(item.key));
-    const spectators = currentGame?.spectators ?? [];
     const run = (key) => {
-        if (key === 'concede') {
+        if (key === 'spectators') {
+            setWatching(true);
+        } else if (key === 'concede') {
             concede();
         } else if (key === 'leave') {
             requestLeave();
@@ -87,7 +141,7 @@ const GameMenu = ({ items, after }) => {
             items.find((item) => item.key === key)?.run();
         }
     };
-    const menuItem = (key, label, icon, className) => (
+    const menuItem = (key, label, icon, className, description) => (
         <Dropdown.Item
             key={key}
             id={key}
@@ -95,7 +149,7 @@ const GameMenu = ({ items, after }) => {
             className={classNames('gap-2', className)}
         >
             <Icon icon={icon} className='w-4' />
-            <Label className={className}>{label}</Label>
+            <MenuText label={label} description={description} className={className} />
         </Dropdown.Item>
     );
 
@@ -114,20 +168,56 @@ const GameMenu = ({ items, after }) => {
             </div>
             {items.filter((item) => inBar.has(item.key)).map(barItem)}
             {after}
-            <Dropdown>
-                {menuButton}
-                <Dropdown.Popover placement='top end' className='min-w-52'>
+            <Dropdown
+                isOpen={menuOpen}
+                onOpenChange={(open) => {
+                    setMenuOpen(open);
+                    if (open) {
+                        setSpectatorsSeen(spectators.length);
+                    }
+                }}
+            >
+                <Dropdown.Trigger
+                    aria-label={t('Game menu')}
+                    title={t('Game menu')}
+                    className='relative flex h-[30px] items-center rounded-sm bg-transparent px-2 text-ink-dim outline-none hover:text-ink data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-gold'
+                >
+                    <Icon icon={faBars} />
+                    {manualMode && !spectating && !inBar.has('manual') && (
+                        <Icon
+                            icon={faWrench}
+                            title={t('Manual Mode')}
+                            className='absolute left-0.5 top-0.5 text-[0.55rem] text-danger'
+                        />
+                    )}
+                    {newSpectators && (
+                        <span
+                            data-spectators-changed=''
+                            className='absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-warning'
+                        />
+                    )}
+                </Dropdown.Trigger>
+                <Dropdown.Popover
+                    placement='top end'
+                    className='min-w-56'
+                    boundaryElement={(belowNavbar && navbarBounds) || undefined}
+                >
                     <Dropdown.Menu aria-label={t('Game menu')} onAction={(key) => run(String(key))}>
                         <Dropdown.Section>
                             <Dropdown.Item
                                 id='spectators'
                                 textValue={t('{{users}} spectators', { users: spectators.length })}
-                                className='cursor-default gap-2'
+                                className='gap-2'
                             >
                                 <Icon icon={faUsers} className='w-4' />
-                                <Label>
-                                    {t('{{users}} spectators', { users: spectators.length })}
-                                </Label>
+                                <MenuText
+                                    label={t('{{users}} spectators', { users: spectators.length })}
+                                    description={spectatorNames}
+                                />
+                                <Icon
+                                    icon={faChevronRight}
+                                    className='ml-auto text-xs text-ink-faint'
+                                />
                             </Dropdown.Item>
                         </Dropdown.Section>
                         {inMenu.length > 0 && <Separator />}
@@ -155,6 +245,24 @@ const GameMenu = ({ items, after }) => {
                     </Dropdown.Menu>
                 </Dropdown.Popover>
             </Dropdown>
+            {belowNavbar &&
+                createPortal(
+                    <div
+                        ref={setNavbarBounds}
+                        aria-hidden
+                        className='pointer-events-none invisible fixed inset-x-0 bottom-0 top-[calc(3rem+env(safe-area-inset-top))]'
+                    />,
+                    document.body
+                )}
+            <SpectatorDialog
+                isOpen={watching}
+                onOpenChange={setWatching}
+                spectators={spectators}
+                muted={muted}
+                onToggleMute={
+                    spectating ? undefined : () => dispatch(gameSendMessage('toggleMuteSpectators'))
+                }
+            />
             {confirmDialog}
         </div>
     );

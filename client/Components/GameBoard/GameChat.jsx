@@ -3,12 +3,11 @@ import PropTypes from 'prop-types';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isChatMessage } from './chatMessages';
 import Messages from './Messages';
 
 const filterKey = 'gameChatFilter';
 const tabClass = 'whitespace-nowrap px-3 text-sm';
-
-export const isChatMessage = (message) => message?.type === 'chat';
 
 const savedFilter = () => {
     try {

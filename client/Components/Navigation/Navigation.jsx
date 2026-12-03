@@ -9,6 +9,8 @@ import { RightMenu, ProfileMenu, LeftMenu } from '../../menus';
 import LanguageSelector from './LanguageSelector';
 import ProfileDropdown from './ProfileDropdown';
 import ServerStatus from './ServerStatus';
+import { boardNavbarStore, useBoardLayoutMode } from '../../boardLayoutStore';
+import FullscreenButton from './FullscreenButton';
 import GameContextMenu from './GameContextMenu';
 import Link from './Link';
 import NavItem from './NavItem';
@@ -34,7 +36,7 @@ const Logo = ({ small }) => (
     </>
 );
 
-const Navigation = ({ user }) => {
+const Navigation = ({ user, overBoard = false }) => {
     const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
@@ -47,6 +49,17 @@ const Navigation = ({ user }) => {
     useEffect(() => {
         setIsMenuOpen(false);
     }, [location.pathname]);
+
+    useEffect(() => {
+        if (!overBoard) {
+            return;
+        }
+        boardNavbarStore.set('navMenu', isMenuOpen);
+        return () => boardNavbarStore.set('navMenu', false);
+    }, [overBoard, isMenuOpen]);
+
+    const boardHasMenu = !!useBoardLayoutMode();
+    const contextMenu = (mobile) => !boardHasMenu && <GameContextMenu mobile={mobile} />;
 
     const isCurrent = (path) =>
         !!path && (location.pathname === path || location.pathname.startsWith(`${path}/`));
@@ -127,6 +140,7 @@ const Navigation = ({ user }) => {
                 </Link>
                 <div className='flex items-center gap-4'>
                     {renderMenuItems(RightMenu)}
+                    <FullscreenButton />
                     <ProfileDropdown menu={ProfileMenu} user={user} />
                 </div>
             </div>
@@ -139,11 +153,12 @@ const Navigation = ({ user }) => {
                     <Logo small={gameStarted} />
                 </Link>
                 <div className='flex items-center justify-end gap-5'>
-                    <GameContextMenu />
+                    {contextMenu(false)}
                     {numGames}
                     {serverStatus}
                     {renderMenuItems(RightMenu)}
                     <LanguageSelector />
+                    <FullscreenButton />
                     <ProfileDropdown menu={ProfileMenu} user={user} />
                 </div>
             </div>
@@ -151,10 +166,10 @@ const Navigation = ({ user }) => {
             {isMenuOpen && (
                 <nav
                     aria-label={t('Main')}
-                    className='absolute inset-x-0 top-12 flex max-h-[calc(100dvh-3rem)] flex-col items-start gap-4 overflow-y-auto border-b border-gold-line bg-panel px-6 py-5 text-lg lg:hidden'
+                    className='absolute inset-x-0 top-12 flex max-h-[calc(100dvh-3rem-env(safe-area-inset-top))] flex-col items-start gap-4 overflow-y-auto border-b border-gold-line bg-panel px-6 py-5 text-lg lg:hidden'
                 >
                     {renderMenuItems(LeftMenu)}
-                    <GameContextMenu mobile />
+                    {contextMenu(true)}
                     <div className='flex items-center gap-5 text-base'>
                         {numGames}
                         {serverStatus}

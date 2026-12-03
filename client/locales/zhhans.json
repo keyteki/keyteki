@@ -1182,5 +1182,17 @@
     "Game menu": "游戏菜单",
     "Unmute spectators": "取消观众禁言",
     "Copy the game log": "复制游戏记录",
-    "Chat and log": "聊天和记录"
+    "Chat and log": "聊天和记录",
+    "Skip this line": "跳过此行",
+    "No one is watching": "没有人在观战",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}、{{second}} 及另外 {{count}} 人",
+    "Find a spectator": "查找观众",
+    "No spectator by that name": "没有该名称的观众",
+    "Spectators ({{count}})": "观众（{{count}}）",
+    "Spectators cannot chat": "观众不能聊天",
+    "Spectators can chat": "观众可以聊天",
+    "Full screen": "全屏",
+    "Leave full screen": "退出全屏",
+    "Show the cards": "显示卡牌",
+    "Hide the cards": "隐藏卡牌"
 }

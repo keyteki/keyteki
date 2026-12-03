@@ -7,6 +7,8 @@ import Icon from '../Icon';
 import PileDepth, { pileRise } from './PileDepth';
 import { useCountMotion } from './useCountMotion';
 import { registerPile } from '../../flip';
+import { sheetStore } from './Adaptive/sheetStore';
+import { usePopupHost } from './PopupContainer';
 
 const CardPileLink = ({
     cardBack,
@@ -54,6 +56,25 @@ const CardPileLink = ({
         source === 'deck' ? numDeckCards : cards.length
     );
     const [manualPopup, setManualPopup] = useState(false);
+    const usesSheets = usePopupHost() === 'sheet';
+    const openRef = useRef(null);
+    const hasSelectable = !!cards?.some((card) => card.selectable);
+    const total = source === 'deck' ? numDeckCards : cards.length;
+    useEffect(() => {
+        if (!usesSheets || disablePopup || !title) {
+            return;
+        }
+        return sheetStore.register({
+            id: `${playerName}:${source}`,
+            player: playerName,
+            side: popupLocation,
+            source,
+            title,
+            count: total,
+            selectable: hasSelectable,
+            open: () => openRef.current?.()
+        });
+    }, [usesSheets, disablePopup, title, source, playerName, popupLocation, hasSelectable, total]);
     const showPopupRef = useRef(false);
     const updatePopupVisibility = useCallback(
         (value) => {
@@ -132,6 +153,11 @@ const CardPileLink = ({
         />
     );
 
+    openRef.current = () => {
+        updatePopupVisibility(true);
+        setManualPopup(true);
+    };
+
     const togglePopup = () => {
         if (!disablePopup) {
             updatePopupVisibility(!showPopup);
@@ -148,7 +174,6 @@ const CardPileLink = ({
         });
 
     if (variant === 'stack') {
-        const total = source === 'deck' ? numDeckCards : cards.length;
         return (
             <div
                 ref={pileRef}
@@ -158,6 +183,7 @@ const CardPileLink = ({
                     'is-open': showPopup
                 })}
                 {...(source === 'deck' && { 'data-flip-deck': playerName })}
+                data-sheet-opener=''
                 title={title}
                 onClick={togglePopup}
             >
@@ -190,6 +216,7 @@ const CardPileLink = ({
             ref={pileRef}
             className={classNameStr}
             {...(source === 'deck' && { 'data-flip-deck': playerName })}
+            data-sheet-opener=''
             onClick={() => {
                 if (!disablePopup) {
                     updatePopupVisibility(!showPopup);

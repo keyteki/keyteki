@@ -10,6 +10,7 @@ export const tokenImageUrl = (locale, image) =>
 
 const IdentityStack = ({
     player,
+    absent,
     cardBack,
     showDeckName,
     showAccolades,
@@ -55,8 +56,12 @@ const IdentityStack = ({
                     onMouseOut={onMouseOut}
                 />
             )}
-            <div className='identity-face' onMouseOver={zoom} onMouseOut={onMouseOut}>
-                {shown ? (
+            <div
+                className={classNames('identity-face', { empty: absent })}
+                onMouseOver={zoom}
+                onMouseOut={onMouseOut}
+            >
+                {absent ? null : shown ? (
                     <IdentityCardImage deck={deck} size='normal' showAccolades={showAccolades} />
                 ) : (
                     cardBack

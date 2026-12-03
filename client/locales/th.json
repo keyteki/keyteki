@@ -1182,5 +1182,17 @@
     "Game menu": "เมนูเกม",
     "Unmute spectators": "เลิกปิดเสียงผู้ชม",
     "Copy the game log": "คัดลอกบันทึกเกม",
-    "Chat and log": "แชทและบันทึก"
+    "Chat and log": "แชทและบันทึก",
+    "Skip this line": "ข้ามบรรทัดนี้",
+    "No one is watching": "ไม่มีใครดูอยู่",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}, {{second}} และอีก {{count}} คน",
+    "Find a spectator": "ค้นหาผู้ชม",
+    "No spectator by that name": "ไม่มีผู้ชมชื่อนี้",
+    "Spectators ({{count}})": "ผู้ชม ({{count}})",
+    "Spectators cannot chat": "ผู้ชมแชทไม่ได้",
+    "Spectators can chat": "ผู้ชมแชทได้",
+    "Full screen": "เต็มจอ",
+    "Leave full screen": "ออกจากโหมดเต็มจอ",
+    "Show the cards": "แสดงการ์ด",
+    "Hide the cards": "ซ่อนการ์ด"
 }

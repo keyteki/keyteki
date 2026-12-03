@@ -1182,5 +1182,17 @@
     "Game menu": "게임 메뉴",
     "Unmute spectators": "관전자 음소거 해제",
     "Copy the game log": "게임 기록 복사",
-    "Chat and log": "채팅 및 기록"
+    "Chat and log": "채팅 및 기록",
+    "Skip this line": "이 줄 건너뛰기",
+    "No one is watching": "보는 사람이 없습니다",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}, {{second}} 외 {{count}}명",
+    "Find a spectator": "관전자 찾기",
+    "No spectator by that name": "그 이름의 관전자가 없습니다",
+    "Spectators ({{count}})": "관전자 ({{count}})",
+    "Spectators cannot chat": "관전자는 채팅할 수 없습니다",
+    "Spectators can chat": "관전자가 채팅할 수 있습니다",
+    "Full screen": "전체 화면",
+    "Leave full screen": "전체 화면 종료",
+    "Show the cards": "카드 보기",
+    "Hide the cards": "카드 숨기기"
 }

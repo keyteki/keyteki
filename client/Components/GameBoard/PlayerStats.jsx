@@ -225,7 +225,7 @@ const PlayerStats = ({
                             menuClassName: classNames({ 'text-danger': manualMode }),
                             run: onManualModeClick
                         },
-                        {
+                        showManualMode && {
                             key: 'settings',
                             priority: 1,
                             icon: faCogs,
@@ -240,6 +240,7 @@ const PlayerStats = ({
                                 href='#'
                                 onClick={onMessagesClick}
                                 className='pl-1'
+                                title={t('Chat')}
                                 aria-label={t('Chat')}
                             >
                                 <Icon icon={faComment}></Icon>

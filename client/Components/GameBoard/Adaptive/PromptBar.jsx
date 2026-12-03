@@ -3,6 +3,7 @@ import { Spinner } from '@heroui/react';
 import classNames from 'classnames';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import { Constants } from '../../../constants';
 import { motionSettingOff } from '../../../flip';
@@ -14,6 +15,8 @@ import CardImage from '../CardImage';
 import { PromptLookup, PromptTargeting, usePromptActions } from '../usePromptActions';
 import { useWaitingForServer } from '../serverWait';
 import WaitingChip from '../WaitingChip';
+import { TrackOrLog } from './LogFeed';
+import { useLogFeed } from './useLogFeed';
 
 const keyIcons = Object.fromEntries(
     ['blue', 'red', 'yellow'].flatMap((color) => [
@@ -292,7 +295,9 @@ const DockBar = ({ prompt, heading, waiting, selecting, options, optionCount, pr
                 })}
                 onClick={toggle}
             >
-                <PhaseTrack phase={heading.phase} compact />
+                <TrackOrLog feed={heading.feed}>
+                    <PhaseTrack phase={heading.phase} compact />
+                </TrackOrLog>
                 <div className='prompt-dock-head'>
                     <div className='prompt-title'>
                         {waitingForServer ? <WaitingChip inline /> : prompt.title}
@@ -333,9 +338,12 @@ const PromptBar = ({
     onButtonClick,
     onMouseOver,
     onMouseOut,
+    showLog = true,
     children
 }) => {
     const { t } = useTranslation();
+    const messages = useSelector((state) => state.lobby.currentGame?.messages);
+    const feed = useLogFeed(messages, { enabled: showLog });
     const prompt = usePromptActions({
         buttons: serverButtons,
         controls,
@@ -394,7 +402,7 @@ const PromptBar = ({
         return (
             <DockBar
                 prompt={prompt}
-                heading={{ phase, selected: selectedBadge }}
+                heading={{ phase, feed, selected: selectedBadge }}
                 waiting={waiting}
                 selecting={selecting}
                 promptKey={promptKey}
@@ -440,7 +448,9 @@ const PromptBar = ({
 
     return (
         <div data-prompt-bar={mode} className={classNames('prompt-bar', mode, { selecting })}>
-            <PhaseTrack phase={phase} compact={mode !== 'panel'} />
+            <TrackOrLog feed={feed}>
+                <PhaseTrack phase={phase} compact={mode !== 'panel'} />
+            </TrackOrLog>
             <div className='prompt-body'>
                 {targeting && panel && (
                     <PromptTargeting

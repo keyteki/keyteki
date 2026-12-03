@@ -35,7 +35,8 @@ const lags = [
 const toggles = [
     ['manual', 'Manual'],
     ['spectate', 'Spectate'],
-    ['long', 'Long text']
+    ['long', 'Long text'],
+    ['alone', 'No opponent']
 ];
 
 const queryValue = (name) => new URLSearchParams(window.location.search).get(name);
@@ -76,10 +77,15 @@ const withMenus = (game) => {
     }
     return shown;
 };
+const withoutOpponent = (game) => ({
+    ...game,
+    players: Object.fromEntries(Object.entries(game.players).filter(([name]) => name === viewer))
+});
 const shownState = () => {
-    const { long, spectate } = server.options;
+    const { long, spectate, alone } = server.options;
     let game = server.truth.manualMode ? withMenus(server.truth) : server.truth;
     game = long ? withLongText(game) : game;
+    game = alone ? withoutOpponent(game) : game;
     return spectate ? asSpectator(game) : game;
 };
 const viewerName = () => (server.options.spectate ? spectatorName : viewer);
@@ -284,7 +290,7 @@ const ConnectionToggle = () => {
 };
 
 // Development only: the real game board against a mock server. Choices are kept in the address:
-// ?fixture=crowded&manual=1&spectate=1&long=1&lag=300|1000|5000, and &panel=0 hides the controls.
+// ?fixture=crowded&manual=1&spectate=1&long=1&alone=1&lag=300|1000|5000, and &panel=0 hides the controls.
 const DevBoard = () => {
     const siteUser = useSelector((state) => state.account.user);
     const [options, setOptions] = useState(() => server.options);

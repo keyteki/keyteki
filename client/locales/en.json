@@ -1182,5 +1182,17 @@
     "Game menu": "Game menu",
     "Unmute spectators": "Unmute spectators",
     "Copy the game log": "Copy the game log",
-    "Chat and log": "Chat and log"
+    "Chat and log": "Chat and log",
+    "Skip this line": "Skip this line",
+    "No one is watching": "No one is watching",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}, {{second}} and {{count}} more",
+    "Find a spectator": "Find a spectator",
+    "No spectator by that name": "No spectator by that name",
+    "Spectators ({{count}})": "Spectators ({{count}})",
+    "Spectators cannot chat": "Spectators cannot chat",
+    "Spectators can chat": "Spectators can chat",
+    "Full screen": "Full screen",
+    "Leave full screen": "Leave full screen",
+    "Show the cards": "Show the cards",
+    "Hide the cards": "Hide the cards"
 }

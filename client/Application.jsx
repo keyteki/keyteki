@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import ErrorBoundary from './Components/Site/ErrorBoundary';
+import BoardNavBar from './Components/Navigation/BoardNavBar';
 import Navigation from './Components/Navigation/Navigation';
 import { hidesNavbar } from './Components/GameBoard/Adaptive/adaptiveScale';
 import { useBoardLayoutMode } from './boardLayoutStore';
@@ -172,7 +173,7 @@ const Application = () => {
 
     return (
         <>
-            {!boardFillsScreen && <Navigation user={user} />}
+            {boardFillsScreen ? <BoardNavBar user={user} /> : <Navigation user={user} />}
             <main
                 ref={bgRef}
                 className={classNames(

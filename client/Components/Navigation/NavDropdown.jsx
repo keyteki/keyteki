@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Dropdown, Label } from '@heroui/react';
 import classNames from 'classnames';
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { boardNavbarStore } from '../../boardLayoutStore';
 import Icon from '../Icon';
 import { navItemClassName } from './NavItem';
 
 const NavDropdown = ({ title, items, trigger, triggerLabel, isCurrent, onAction }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const id = useId();
+    useEffect(() => {
+        boardNavbarStore.set(id, isOpen);
+        return () => boardNavbarStore.set(id, false);
+    }, [id, isOpen]);
 
     return (
         <Dropdown isOpen={isOpen} onOpenChange={setIsOpen}>

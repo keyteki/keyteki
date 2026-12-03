@@ -8,6 +8,9 @@ let card = null;
 let pointer = { x: 0, y: 0 };
 let pendingClear = null;
 let suppressed = false;
+let touching = false;
+let holding = false;
+let shownFrom = null;
 const listeners = new Set();
 
 const subscribe = (listener) => {
@@ -37,12 +40,39 @@ if (typeof window !== 'undefined') {
     );
 }
 
+// A touch shows a card only while it is held: the mouse events a browser makes up after a tap are ignored
 export const cardHoverStore = {
     show: (next) => {
-        if (next?.image && !suppressed) {
+        if (next?.image && !suppressed && (!touching || holding)) {
             cancelClear();
             set(next);
         }
+    },
+    setTouching: (value) => {
+        touching = value;
+    },
+    // Shows what is under the element as it is now, by the mouseover its handlers listen for
+    showFrom: (element, held = holding) => {
+        const was = holding;
+        holding = held;
+        shownFrom = element;
+        element?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        holding = was;
+    },
+    hideFrom: (element) => {
+        element?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    },
+    setHolding: (value) => {
+        holding = value;
+    },
+    isShowing: () => !!card,
+    refresh: () => {
+        if (card && shownFrom?.isConnected) {
+            cardHoverStore.showFrom(shownFrom);
+        }
+    },
+    noteHovered: (element) => {
+        shownFrom = element;
     },
     suppress: (value) => {
         suppressed = value;

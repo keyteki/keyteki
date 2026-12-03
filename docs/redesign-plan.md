@@ -237,17 +237,26 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 7: sheets, menu and phone chat
 
--   [ ] `SheetHost` and `BoardSheet`: piles open in a sheet along the bottom on phones and touch
-        tablets, with peek, full and strip heights.
--   [ ] Hold a card on touch to preview it with its live state.
--   [ ] `GameMenu`: settings, shortcuts, mute, manual mode, concede, leave. Brought forward in
-        phase 6 as phones had no way to reach them: tools that fit stay in our bar, the rest go in
-        ☰ with the spectator count, concede and leave. Still to come: shortcuts, the spectator
-        list. Tapping a card on a phone opens its manual-mode menu over the zoom.
--   [ ] Phone chat drops down from the top as far as the midline, and stays above the keyboard.
--   [ ] Spectators watch without acting. A spectator list, with a search from 10 watchers.
--   [ ] New log lines shown briefly on the board while the chat is closed (`useLogFeed`).
--   [ ] The navbar over the board, the full screen button and the in-game menu.
+-   [x] `SheetHost` and `BoardSheet`: on phones and touch-only tablets a pile opens in a sheet along
+        its owner's edge of the board, with chips for that player's other piles. Full height shows
+        the cards, the handle folds it to a strip, and carrying a card off it tucks it half away
+        (peek); resting the card on a chip opens that pile. A swipe towards the edge, the close
+        button or a tap elsewhere closes it, and that tap clicks nothing else.
+-   [x] Hold a card on touch to preview it, sliding on to the cards passed; a tap no longer zooms,
+        and a held card is not clicked. The zoom is drawn again with each new state, so it stays
+        live (`holdPreview.js`).
+-   [x] `GameMenu`: settings, mute, manual mode, copy the log, full screen, concede, leave. Tools
+        that fit stay in our bar; the rest go in ☰, which marks manual mode and new spectators.
+        Keyboard shortcuts come with phase 8.
+-   [x] Phone chat drops down from the top as far as the midline, and stays above the keyboard
+        (`PhoneChat`). Its handle, or a swipe up on it, closes it.
+-   [x] Spectators watch without acting: only chat is sent, and their bar has no settings or manual
+        mode. A spectator list from the menu, with a search from 10 watchers.
+-   [x] New log lines shown briefly over the turn track while the chat is closed, with a skip and a
+        count of lines waiting (`useLogFeed`).
+-   [x] The navbar over the board on phones, sliding down while the game menu or one of its own
+        menus is open; a full screen button in the navbar. The navbar's game menu gives way to the
+        board's.
 
 ### Phase 8: polish
 
@@ -257,6 +266,9 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [ ] Hold a carried card over a card in play to put it underneath (`underHold.js`, a server
         drop change).
 -   [ ] Board settings (animations, overlays) saved to the account, as throneteki's `hudSettings`.
+-   [ ] Card and interface size sliders, as throneteki's `HudSettings`, with a live preview and a
+        warning when the board won't fit, in place of the card size tiles and the three interface
+        sizes.
 -   [ ] `?perf` render counts (`perf.js`).
 
 ## Checks each phase

@@ -1182,5 +1182,17 @@
     "Game menu": "Menu do jogo",
     "Unmute spectators": "Reativar espectadores",
     "Copy the game log": "Copiar o registro do jogo",
-    "Chat and log": "Chat e registro"
+    "Chat and log": "Chat e registro",
+    "Skip this line": "Saltar esta linha",
+    "No one is watching": "Ninguém está a assistir",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}, {{second}} e mais {{count}}",
+    "Find a spectator": "Procurar um espectador",
+    "No spectator by that name": "Nenhum espectador com esse nome",
+    "Spectators ({{count}})": "Espectadores ({{count}})",
+    "Spectators cannot chat": "Os espectadores não podem conversar",
+    "Spectators can chat": "Os espectadores podem conversar",
+    "Full screen": "Ecrã inteiro",
+    "Leave full screen": "Sair do ecrã inteiro",
+    "Show the cards": "Mostrar as cartas",
+    "Hide the cards": "Esconder as cartas"
 }

@@ -1182,5 +1182,17 @@
     "Game menu": "Menu trận đấu",
     "Unmute spectators": "Bỏ tắt tiếng người xem",
     "Copy the game log": "Sao chép nhật ký trận đấu",
-    "Chat and log": "Trò chuyện và nhật ký"
+    "Chat and log": "Trò chuyện và nhật ký",
+    "Skip this line": "Bỏ qua dòng này",
+    "No one is watching": "Không ai đang xem",
+    "{{first}}, {{second}} and {{count}} more": "{{first}}, {{second}} và {{count}} người khác",
+    "Find a spectator": "Tìm người xem",
+    "No spectator by that name": "Không có người xem nào tên đó",
+    "Spectators ({{count}})": "Người xem ({{count}})",
+    "Spectators cannot chat": "Người xem không thể trò chuyện",
+    "Spectators can chat": "Người xem có thể trò chuyện",
+    "Full screen": "Toàn màn hình",
+    "Leave full screen": "Thoát toàn màn hình",
+    "Show the cards": "Hiện các lá bài",
+    "Hide the cards": "Ẩn các lá bài"
 }
