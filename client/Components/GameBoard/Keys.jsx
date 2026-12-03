@@ -68,7 +68,11 @@ const Keys = ({ keys, manualMode }) => {
             );
         });
 
-    return <div className={`state`}>{keysToRender}</div>;
+    return (
+        <div className='state' data-keys=''>
+            {keysToRender}
+        </div>
+    );
 };
 
 export default Keys;

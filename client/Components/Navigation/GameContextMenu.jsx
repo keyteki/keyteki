@@ -4,61 +4,65 @@ import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../Site/ConfirmDialog';
 import { gameCloseRequested, gameSendMessage } from '../../redux/socketActions';
 
-const GameContextMenu = ({ mobile = false }) => {
+const isGameActive = (currentGame, user) => {
+    if (!currentGame || !user || currentGame.winner) {
+        return false;
+    }
+    const thisPlayer = currentGame.players[user.username] || Object.values(currentGame.players)[0];
+    const otherPlayer = Object.values(currentGame.players).find(
+        (player) => player.name !== thisPlayer.name
+    );
+    return !!otherPlayer && !otherPlayer.disconnected && !otherPlayer.left && !otherPlayer.inactive;
+};
+
+export const useGameExit = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
     const { t } = useTranslation();
     const dispatch = useDispatch();
-    const [showPopup, setShowPopup] = useState(false);
     const [confirmLeave, setConfirmLeave] = useState(false);
-
-    const isSpectating = !currentGame?.players[user?.username];
-
-    const itemClass =
-        'cursor-pointer whitespace-nowrap font-medium text-gold transition-colors hover:text-ink';
-
-    const isGameActive = () => {
-        if (!currentGame || !user) {
-            return false;
-        }
-
-        if (currentGame.winner) {
-            return false;
-        }
-
-        let thisPlayer = currentGame.players[user.username];
-        if (!thisPlayer) {
-            thisPlayer = Object.values(currentGame.players)[0];
-        }
-
-        const otherPlayer = Object.values(currentGame.players).find((player) => {
-            return player.name !== thisPlayer.name;
-        });
-
-        if (!otherPlayer) {
-            return false;
-        }
-
-        if (otherPlayer.disconnected || otherPlayer.left || otherPlayer.inactive) {
-            return false;
-        }
-
-        return true;
-    };
+    const spectating = !currentGame?.players[user?.username];
 
     const leave = () => {
         dispatch(gameSendMessage('leavegame'));
         dispatch(gameCloseRequested());
     };
 
-    const onLeaveClick = () => {
-        if (!isSpectating && isGameActive()) {
-            setConfirmLeave(true);
-            return;
-        }
-
-        leave();
+    return {
+        spectating,
+        concede: () => dispatch(gameSendMessage('concede')),
+        requestLeave: () => {
+            if (!spectating && isGameActive(currentGame, user)) {
+                setConfirmLeave(true);
+                return;
+            }
+            leave();
+        },
+        confirmDialog: (
+            <ConfirmDialog
+                isOpen={confirmLeave}
+                onOpenChange={setConfirmLeave}
+                isDestructive
+                message={t(
+                    'Your game is not finished. If you leave you will concede the game. Are you sure you want to leave?'
+                )}
+                onOk={() => {
+                    dispatch(gameSendMessage('concede'));
+                    leave();
+                }}
+            />
+        )
     };
+};
+
+const GameContextMenu = ({ mobile = false }) => {
+    const currentGame = useSelector((state) => state.lobby.currentGame);
+    const { t } = useTranslation();
+    const [showPopup, setShowPopup] = useState(false);
+    const { spectating, concede, requestLeave, confirmDialog } = useGameExit();
+
+    const itemClass =
+        'cursor-pointer whitespace-nowrap font-medium text-gold transition-colors hover:text-ink';
 
     if (!currentGame || !currentGame.started) {
         return null;
@@ -92,30 +96,15 @@ const GameContextMenu = ({ mobile = false }) => {
                     </ul>
                 )}
             </div>
-            {!isSpectating && (
-                <button
-                    type='button'
-                    className={itemClass}
-                    onClick={() => dispatch(gameSendMessage('concede'))}
-                >
+            {!spectating && (
+                <button type='button' className={itemClass} onClick={concede}>
                     {t('Concede')}
                 </button>
             )}
-            <button type='button' className={itemClass} onClick={onLeaveClick}>
+            <button type='button' className={itemClass} onClick={requestLeave}>
                 {t('Leave Game')}
             </button>
-            <ConfirmDialog
-                isOpen={confirmLeave}
-                onOpenChange={setConfirmLeave}
-                isDestructive
-                message={t(
-                    'Your game is not finished. If you leave you will concede the game. Are you sure you want to leave?'
-                )}
-                onOk={() => {
-                    dispatch(gameSendMessage('concede'));
-                    leave();
-                }}
-            />
+            {confirmDialog}
         </div>
     );
 };

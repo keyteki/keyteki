@@ -137,4 +137,71 @@ describe('Board', function () {
             }
         });
     });
+
+    it('shared', function () {
+        const prophecies = ['overreach', 'heads-i-win', 'trust-your-feelings', 'wasteful-regret'];
+        this.setupTest({
+            player1: {
+                house: 'redemption',
+                amber: 3,
+                token: 'grumpus',
+                prophecies,
+                inPlay: ['ember-imp', 'troll'],
+                hand: ['agamignus', 'doomsayer', 'ruthless-avenger']
+            },
+            player2: {
+                amber: 4,
+                token: 'prospector',
+                prophecies,
+                inPlay: ['krump', 'cephaloist']
+            }
+        });
+        // The tide is only shown for a set that needs it
+        this.player1.player.deckData.expansion = 496;
+        this.player2.player.deckData.expansion = 496;
+        this.player1.lowerTide();
+        this.player1.activateProphecy(this.overreach, this.doomsayer);
+    });
+
+    it('house', function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                inPlay: ['troll'],
+                hand: ['anger', 'dust-pixie', 'punch']
+            },
+            player2: { inPlay: ['krump'], hand: ['dust-pixie'] }
+        });
+        this.player1.endTurn();
+        this.player2.clickPrompt('brobnar');
+        this.player2.endTurn();
+    });
+
+    it('lookup', function () {
+        this.setupTest({
+            player1: { house: 'dis', hand: ['etan-s-jar'] },
+            player2: { inPlay: ['krump'] }
+        });
+        this.player1.play(this.etanSJar);
+    });
+
+    it('pick-house', function () {
+        this.setupTest({
+            player1: { house: 'brobnar', inPlay: ['troll'], hand: ['brothers-in-battle'] },
+            player2: { inPlay: ['krump'] }
+        });
+        this.player1.play(this.brothersInBattle);
+    });
+
+    it('card-options', function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                inPlay: ['troll'],
+                hand: ['anger', 'punch', 'krump', 'smith']
+            },
+            player2: { inPlay: ['krump'] }
+        });
+        this.player1.clickCard(this.anger);
+    });
 });

@@ -109,6 +109,17 @@ describe('mock board actions', function () {
         expect(game.winner).toBeUndefined();
     });
 
+    it('raises the tide for 3 chains', function () {
+        const game = structuredClone(boardFixtures.shared.game);
+        const chains = game.players[viewer].stats.chains;
+        expect(applyMessage(game, viewer, 'clickTide', [])).toBe(true);
+
+        expect(game.players[viewer].stats.tide).toBe('high');
+        expect(game.players[opponentName(game)].stats.tide).toBe('low');
+        expect(game.players[viewer].stats.chains).toBe(chains + 3);
+        expect(applyMessage(game, viewer, 'clickTide', [])).toBe(false);
+    });
+
     it('hides both hands from a spectator', function () {
         const watched = asSpectator(mid());
 

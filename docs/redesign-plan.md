@@ -15,16 +15,17 @@ was made.
 
 ## Decisions
 
-| Date       | Decision                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | The look is "Æmber v2": Æmber on deep blue-black, gem corners, section names on a rail. No hanging flags or banners. |
-| 2026-12-03 | Dark and light themes both ship.                                                                                     |
-| 2026-12-03 | Every new string is translated into every locale in `client/locales/`.                                               |
-| 2026-12-03 | One branch for the whole port.                                                                                       |
-| 2026-12-03 | Replace react-dnd 16.0.1 (last published 2022) with `@dnd-kit/core` 6.x, as throneteki uses, so its drag code ports. |
-| 2026-12-03 | Port only throneteki's adaptive board. Its classic board is gone, and no `Classic/` folder is made here.             |
-| 2026-12-03 | No melee: seat order, follow-the-action and the two-row table are not ported.                                        |
-| 2026-12-03 | The creature line never wraps (flank order matters): it shrinks, then overlaps, then scrolls sideways.               |
+| Date       | Decision                                                                                                                                                                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | The look is "Æmber v2": Æmber on deep blue-black, gem corners, section names on a rail. No hanging flags or banners.                                                                                                                                        |
+| 2026-12-03 | Dark and light themes both ship.                                                                                                                                                                                                                            |
+| 2026-12-03 | Every new string is translated into every locale in `client/locales/`.                                                                                                                                                                                      |
+| 2026-12-03 | One branch for the whole port.                                                                                                                                                                                                                              |
+| 2026-12-03 | Replace react-dnd 16.0.1 (last published 2022) with `@dnd-kit/core` 6.x, as throneteki uses, so its drag code ports.                                                                                                                                        |
+| 2026-12-03 | Port only throneteki's adaptive board. Its classic board is gone, and no `Classic/` folder is made here.                                                                                                                                                    |
+| 2026-12-03 | No melee: seat order, follow-the-action and the two-row table are not ported.                                                                                                                                                                               |
+| 2026-12-03 | The creature line never wraps (flank order matters): it shrinks, then overlaps, then scrolls sideways.                                                                                                                                                      |
+| 2026-12-03 | The prompt sits where throneteki's ended up: docked under our bar (narrow), a column (short), a panel (wide). Not the midline. On `wide` the panel stays on the right, where players know it, at the foot of our play area; the chat keeps the side column. |
 
 ## Differences from throneteki
 
@@ -196,12 +197,37 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 6: prompt and scoreboard
 
--   [ ] `usePromptActions` from `ActivePlayerPrompt`.
--   [ ] The prompt as the board's midline: turn track along its top, title, text, buttons as chips
-        up to two rows with "More".
--   [ ] Each end of the midline: avatar, Æmber with the gem, keys, key cost, chains. A +/- stepper
-        in manual mode.
--   [ ] House choice as large house chips, card and trait lookups in a bottom panel.
+-   [x] `usePromptActions` from `ActivePlayerPrompt`: localised text and buttons, the press guard
+        after buttons change, the "Game Won" and force-pass holds, lookups and targeting.
+        `ActivePlayerPrompt`, `HouseSelect` and `OptionsSelect` are gone.
+-   [x] `PromptBar` in the dock (narrow), column (short) and panel (wide), with the turn track along
+        its top. As throneteki's, the dock has a fixed height (track, one line of text that rolls
+        through longer text, one row of options), so the board never resizes with the prompt:
+        more options, the house choice and lookups spill up over the board, and tapping the bar
+        folds them back to "Tap to see the n options". The column and panel show chips in up to
+        two rows, then "More", which opens the rest (and lookups, in the column) in a bottom panel.
+        While cards are chosen the bar glows and counts them. Dev board fixtures `house`, `lookup`
+        and `pick-house`. On `wide` the panel floats at the foot of our play area on the right, and
+        both players' rows leave room for it.
+-   [x] House choices sit in one row up to three, 2×2 for four, then three a row. Options that
+        don't fit one row stack full width, with More after four. Fixture `card-options`.
+-   [x] Æmber flies from where it came from (`amberFlight.js`): a reaping creature, a card just
+        played, a captured creature, the other pool, and into a forged key.
+-   [x] Chat filter (Chat, Chat and log), as throneteki's. The server marks chat lines
+        `type: 'chat'`.
+-   [x] Fabric card canvases (cards, card backs, identity) draw at the size they show times the
+        pixel ratio, and again when that size changes: the browser blurs a canvas it shrinks.
+-   [ ] Each player's bar: avatar, Æmber with the gem, keys, key cost, chains. A +/- stepper in
+        manual mode.
+-   [x] The tide, prophecies and token cards stay with their players (chosen from mock-ups, option
+        A): prophecies 2×2 in their owner's strip beside the identity, opening over that side on
+        phones; the token card peeking from behind the identity; the tide on the midline, a card
+        beside the rows on `wide` and `short` and a pill across it on `narrow`, raised by a tap.
+        The strip and rows budget for them only when shown. `ReferenceCardPane` is gone. Dev board
+        fixture `shared`.
+-   [x] House choice as large house chips, for the turn's house (buttons with house icons) and
+        abilities' (`house-select`), compact when there are more than six. Card and trait lookups
+        sit in the dock's options line, in the column's More panel, and inline in the panel.
 -   [ ] Start and end overlays (`BoardOverlays`): the players at the start, the winner and standings
         at the end, with Continue and Rematch. The server sends the result, why it ended, and when
         the game started and finished. An overlays setting turns them off.
@@ -214,7 +240,10 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [ ] `SheetHost` and `BoardSheet`: piles open in a sheet along the bottom on phones and touch
         tablets, with peek, full and strip heights.
 -   [ ] Hold a card on touch to preview it with its live state.
--   [ ] `GameMenu`: settings, shortcuts, mute, manual mode, concede, leave.
+-   [ ] `GameMenu`: settings, shortcuts, mute, manual mode, concede, leave. Brought forward in
+        phase 6 as phones had no way to reach them: tools that fit stay in our bar, the rest go in
+        ☰ with the spectator count, concede and leave. Still to come: shortcuts, the spectator
+        list. Tapping a card on a phone opens its manual-mode menu over the zoom.
 -   [ ] Phone chat drops down from the top as far as the midline, and stays above the keyboard.
 -   [ ] Spectators watch without acting. A spectator list, with a search from 10 watchers.
 -   [ ] New log lines shown briefly on the board while the chat is closed (`useLogFeed`).

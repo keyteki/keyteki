@@ -64,9 +64,22 @@ const server = {
     timers: new Set(),
     channel: null
 };
+const withMenus = (game) => {
+    const menus = boardFixtures[server.options.fixture].menus ?? {};
+    const shown = structuredClone(game);
+    for (const player of Object.values(shown.players)) {
+        for (const card of player.cardPiles.cardsInPlay ?? []) {
+            for (const one of [card, ...(card.upgrades ?? [])]) {
+                one.menu = menus[one.uuid];
+            }
+        }
+    }
+    return shown;
+};
 const shownState = () => {
     const { long, spectate } = server.options;
-    const game = long ? withLongText(server.truth) : server.truth;
+    let game = server.truth.manualMode ? withMenus(server.truth) : server.truth;
+    game = long ? withLongText(game) : game;
     return spectate ? asSpectator(game) : game;
 };
 const viewerName = () => (server.options.spectate ? spectatorName : viewer);

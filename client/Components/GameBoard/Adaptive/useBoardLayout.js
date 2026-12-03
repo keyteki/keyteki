@@ -2,7 +2,15 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from 're
 
 import { boardLayoutStore } from '../../../boardLayoutStore';
 import { holdFlip } from '../../../flip';
-import { classifyLayout, computeScales, settleScale, widestRowUnits } from './adaptiveScale';
+import {
+    classifyLayout,
+    computeScales,
+    promptRoomOf,
+    settleScale,
+    showsTide,
+    stripExtraUnits,
+    widestRowUnits
+} from './adaptiveScale';
 
 const LayoutContext = createContext('wide');
 export const LayoutProvider = LayoutContext.Provider;
@@ -35,7 +43,9 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardSize, halfSi
     const [mode, setMode] = useState(null);
     const widestRow = widestRowUnits(players, halfSize);
     const contentRef = useRef(null);
-    contentRef.current = { widestRow, cardSize, halfSize };
+    const stripExtra = stripExtraUnits(players);
+    const tide = showsTide(players);
+    contentRef.current = { widestRow, cardSize, halfSize, stripExtra, tide };
     const updateRef = useRef(null);
 
     useLayoutEffect(() => {
@@ -65,7 +75,13 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardSize, halfSi
             current = next;
             measured = key;
 
-            const fitted = computeScales({ mode: next, ...size, ...content });
+            const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+            const fitted = computeScales({
+                mode: next,
+                ...size,
+                ...content,
+                promptRoom: promptRoomOf(next, window.innerWidth, rem)
+            });
             for (const name of ['card', 'pile', 'hand']) {
                 settled[name] = settleScale(settled[name], fitted[name]);
             }
@@ -123,7 +139,7 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardSize, halfSi
 
     useLayoutEffect(() => {
         updateRef.current?.();
-    }, [widestRow, cardSize, halfSize]);
+    }, [widestRow, cardSize, halfSize, stripExtra, tide]);
 
     return mode ?? 'wide';
 };

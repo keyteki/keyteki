@@ -1,7 +1,10 @@
 import {
     classifyLayout,
     computeScales,
+    promptRoomOf,
     settleScale,
+    showsTide,
+    stripExtraUnits,
     widestRowUnits
 } from '../../client/Components/GameBoard/Adaptive/adaptiveScale.js';
 
@@ -44,6 +47,21 @@ describe('widestRowUnits', function () {
     });
 });
 
+describe('stripExtraUnits and showsTide', function () {
+    it('counts prophecies and a token card on the busiest side', function () {
+        const plain = { cardPiles: {} };
+        const both = { prophecyCards: [{}, {}], tokenCard: {} };
+        expect(stripExtraUnits([plain, plain])).toBe(0);
+        expect(stripExtraUnits([plain, both])).toBeCloseTo(1.45);
+        expect(stripExtraUnits([{ tokenCard: {} }])).toBeCloseTo(0.35);
+    });
+
+    it('shows the tide when either deck needs it', function () {
+        expect(showsTide([{ stats: {} }, { stats: { tideRequired: true } }])).toBe(true);
+        expect(showsTide([{ stats: {} }, undefined])).toBe(false);
+    });
+});
+
 describe('computeScales', function () {
     const phone = { mode: 'narrow', width: 390, height: 640 };
 
@@ -65,6 +83,36 @@ describe('computeScales', function () {
     it('draws piles smaller than cards on phones', function () {
         const scales = computeScales({ ...phone, widestRow: 3 });
         expect(scales.pile).toBeLessThan(scales.card);
+    });
+
+    it('makes room in the strip for prophecies and a token card', function () {
+        const plain = computeScales({ mode: 'wide', width: 700, height: 900, widestRow: 2 });
+        const shared = computeScales({
+            mode: 'wide',
+            width: 700,
+            height: 900,
+            widestRow: 2,
+            stripExtra: 1.45
+        });
+        expect(shared.pile).toBeLessThan(plain.pile);
+    });
+
+    it('makes room for the tide: across the midline in portrait, beside the rows elsewhere', function () {
+        const portrait = { ...phone, widestRow: 3 };
+        expect(computeScales({ ...portrait, tide: true }).card).toBeLessThanOrEqual(
+            computeScales(portrait).card
+        );
+        const wide = { mode: 'wide', width: 900, height: 900, widestRow: 8 };
+        expect(computeScales({ ...wide, tide: true }).card).toBeLessThan(computeScales(wide).card);
+    });
+
+    it('keeps room beside the rows for the desktop prompt', function () {
+        expect(promptRoomOf('narrow', 390)).toBe(0);
+        expect(promptRoomOf('wide', 1440)).toBeCloseTo(16 * 16 * 1.15);
+        const wide = { mode: 'wide', width: 1100, height: 900, widestRow: 8 };
+        expect(
+            computeScales({ ...wide, promptRoom: promptRoomOf('wide', 1440) }).card
+        ).toBeLessThan(computeScales(wide).card);
     });
 
     it('applies the card size setting', function () {

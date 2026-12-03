@@ -12,7 +12,7 @@ const fanTime = 350;
 const spreadShare = 0.55;
 const labelRoom = 40;
 
-const boardArea = (playerName) => {
+export const boardArea = (playerName) => {
     const view = document.querySelector('[data-board-scroll]')?.getBoundingClientRect() ?? {
         left: 0,
         top: 0,

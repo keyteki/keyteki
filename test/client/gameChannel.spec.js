@@ -72,4 +72,13 @@ describe('game channel', function () {
         expect(serverWait.oldest()).toBeNull();
         expect(shown.players.me.cardPiles.hand[0].pressed).toBeUndefined();
     });
+
+    it('waits on a counting game node, but never on one that does not count', function () {
+        channel.send('chat', ['hi']);
+        expect(serverWait.oldest()).not.toBeNull();
+
+        channel.receive(board());
+        channel.send('chat', ['hi']);
+        expect(serverWait.oldest()).toBeNull();
+    });
 });

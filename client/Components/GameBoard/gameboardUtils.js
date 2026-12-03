@@ -1,5 +1,6 @@
 export const placeholderPlayer = {
     cardPiles: {
+        archives: [],
         cardsInPlay: [],
         discard: [],
         hand: [],

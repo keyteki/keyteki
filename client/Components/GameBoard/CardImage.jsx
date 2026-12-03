@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { buildCard, cardImageFailed, houselessCards } from '../../archonMaker';
 import { CardFallback, CardSkeleton } from './CardSkeleton';
+import { useShownWidth } from './useShownWidth';
 
 const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
 const canvasLinger = 3000;
@@ -30,6 +31,7 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
             ? user.settings.optionSettings.showAccolades
             : true;
     const fabricRef = useRef(null);
+    const [observeWidth, shownWidth] = useShownWidth();
     const renderIdRef = useRef(0);
     const enhancementSignature = Array.isArray(card?.enhancements)
         ? card.enhancements.join('|')
@@ -113,30 +115,36 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
         );
         return () => clearTimeout(timer);
     }, [current, localizedImageUrl, card?.facedown]);
-    const setCanvasRef = useCallback((node) => {
-        if (!node) {
-            const canvas = fabricRef.current;
-            fabricRef.current = null;
-            // Disposing clears the canvas, and a card leaving the board flies off with it
-            if (canvas) {
-                setTimeout(() => canvas.dispose(), canvasLinger);
-            }
-            return;
-        }
-
-        if (!fabricRef.current) {
-            try {
-                fabricRef.current = new fabric.StaticCanvas(node);
-                fabricRef.current.renderOnAddRemove = false;
-            } catch {
+    const setCanvasRef = useCallback(
+        (node) => {
+            observeWidth(node);
+            if (!node) {
+                const canvas = fabricRef.current;
                 fabricRef.current = null;
+                // Disposing clears the canvas, and a card leaving the board flies off with it
+                if (canvas) {
+                    setTimeout(() => canvas.dispose(), canvasLinger);
+                }
+                return;
             }
-        }
-    }, []);
+
+            if (!fabricRef.current) {
+                try {
+                    fabricRef.current = new fabric.StaticCanvas(node, {
+                        enableRetinaScaling: false
+                    });
+                    fabricRef.current.renderOnAddRemove = false;
+                } catch {
+                    fabricRef.current = null;
+                }
+            }
+        },
+        [observeWidth]
+    );
 
     useEffect(() => {
         const canvas = fabricRef.current;
-        if (!canvas || !card || card.facedown) {
+        if (!canvas || !card || card.facedown || shownWidth === null) {
             return;
         }
 
@@ -150,6 +158,7 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
                     size,
                     halfSize,
                     showAccolades,
+                    shownWidth,
                     url: localizedImageUrl
                 });
             } catch {
@@ -205,6 +214,7 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
         halfSize,
         showAccolades,
         localizedImageUrl,
+        shownWidth,
         i18n.language
     ]);
 

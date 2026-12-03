@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import CardImage from './CardImage';
 import CardMenu from './CardMenu';
+import { cardHoverStore } from './cardHoverStore';
 import SquishableCardPanel from './SquishableCardPanel';
 import { canDrag as canDragCard } from './dropTargets';
 import { useIsCarried } from './dragStore';
@@ -136,6 +137,8 @@ const CardView = ({
             setShowMenu(opening);
             if (opening) {
                 cardMenuCoordinator.announceOpen(menuIdRef.current);
+                // A tap shows the card's zoom first, which would cover the menu
+                cardHoverStore.clear();
             }
             return;
         }

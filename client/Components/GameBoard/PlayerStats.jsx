@@ -20,6 +20,7 @@ import { Constants } from '../../constants';
 import Avatar from '../Site/Avatar';
 
 import { boardZoom } from './boardZoom';
+import GameMenu from './Adaptive/GameMenu';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
 import { useCountMotion } from './useCountMotion';
@@ -48,7 +49,6 @@ const PlayerStats = ({
     manualMode,
     muteSpectators,
     numMessages,
-    onClickTide,
     onManualModeClick,
     onMessagesClick,
     onMuteClick,
@@ -60,7 +60,6 @@ const PlayerStats = ({
     showManualMode,
     showMessages,
     stats,
-    tideRequired,
     user
 }) => {
     const { t } = useTranslation();
@@ -150,24 +149,8 @@ const PlayerStats = ({
         }
     };
 
-    const getTide = () => {
-        if (tideRequired) {
-            return (
-                <div className='state'>
-                    <img
-                        key='tide'
-                        onClick={onClickTide}
-                        className='tide block h-auto max-w-full'
-                        src={Constants.TideImages[stats.tide]}
-                        title={t(`${stats.tide}-tide`)}
-                    />
-                </div>
-            );
-        }
-    };
-
     const writeChatToClipboard = (event) => {
-        event.preventDefault();
+        event?.preventDefault();
         const messagePanel =
             document.querySelector('.chat-scroll .messages') || document.querySelector('.messages');
         if (!messagePanel) {
@@ -207,7 +190,6 @@ const PlayerStats = ({
                 {getKeyCost()}
 
                 {houses ? getHouses() : null}
-                {getTide()}
                 <IdentityCard
                     deck={deck}
                     showDeckName={showDeckName}
@@ -217,49 +199,59 @@ const PlayerStats = ({
             </div>
 
             {showMessages && (
-                <div className='state'>
-                    <div className='state'>
-                        <a href='#' className='pr-1 pl-1'>
-                            <Icon
-                                icon={muteSpectators ? faEyeSlash : faEye}
-                                onClick={onMuteClick}
-                            ></Icon>
-                        </a>
-                    </div>
-                    <div className='state'>
-                        <a href='#' className='pr-1 pl-1' onClick={writeChatToClipboard}>
-                            <Icon icon={faCopy}></Icon>
-                        </a>
-                    </div>
-                    {showManualMode && (
+                <GameMenu
+                    items={[
+                        showManualMode && {
+                            key: 'mute',
+                            priority: 3,
+                            icon: muteSpectators ? faEyeSlash : faEye,
+                            label: t(muteSpectators ? 'Unmute spectators' : 'Mute spectators'),
+                            run: onMuteClick
+                        },
+                        {
+                            key: 'copy',
+                            priority: 4,
+                            icon: faCopy,
+                            label: t('Copy the game log'),
+                            run: writeChatToClipboard
+                        },
+                        showManualMode && {
+                            key: 'manual',
+                            priority: 2,
+                            icon: faWrench,
+                            label: t('Manual Mode'),
+                            named: true,
+                            className: classNames({ 'manual-mode-indicator': manualMode }),
+                            menuClassName: classNames({ 'text-danger': manualMode }),
+                            run: onManualModeClick
+                        },
+                        {
+                            key: 'settings',
+                            priority: 1,
+                            icon: faCogs,
+                            label: t('Settings'),
+                            named: true,
+                            run: onSettingsClick
+                        }
+                    ].filter(Boolean)}
+                    after={
                         <div className='state'>
                             <a
                                 href='#'
-                                className={classNames({ 'manual-mode-indicator': manualMode })}
-                                onClick={onManualModeClick}
+                                onClick={onMessagesClick}
+                                className='pl-1'
+                                aria-label={t('Chat')}
                             >
-                                <Icon icon={faWrench}></Icon>
-                                <span className='tool-label'>{t('Manual Mode')}</span>
+                                <Icon icon={faComment}></Icon>
+                                {numMessages > 0 && (
+                                    <span className='ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[color:var(--brand)] px-1 text-xs text-[color:var(--accent-foreground)]'>
+                                        {numMessages}
+                                    </span>
+                                )}
                             </a>
                         </div>
-                    )}
-                    <div className='state'>
-                        <a href='#' onClick={onSettingsClick} className='pr-1 pl-1'>
-                            <Icon icon={faCogs}></Icon>
-                            <span className='tool-label ml-1'>{t('Settings')}</span>
-                        </a>
-                    </div>
-                    <div className='state'>
-                        <a href='#' onClick={onMessagesClick} className='pl-1'>
-                            <Icon icon={faComment}></Icon>
-                            {numMessages > 0 && (
-                                <span className='ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[color:var(--brand)] px-1 text-xs text-[color:var(--accent-foreground)]'>
-                                    {numMessages}
-                                </span>
-                            )}
-                        </a>
-                    </div>
-                </div>
+                    }
+                />
             )}
         </div>
     );

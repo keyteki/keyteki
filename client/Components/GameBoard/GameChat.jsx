@@ -1,10 +1,38 @@
-import { Button, Input } from '@heroui/react';
+import { Button, Input, Tabs } from '@heroui/react';
 import PropTypes from 'prop-types';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Messages from './Messages';
 
+const filterKey = 'gameChatFilter';
+const tabClass = 'whitespace-nowrap px-3 text-sm';
+
+export const isChatMessage = (message) => message?.type === 'chat';
+
+const savedFilter = () => {
+    try {
+        return localStorage.getItem(filterKey) === 'chat' ? 'chat' : 'all';
+    } catch {
+        return 'all';
+    }
+};
+
 const GameChat = (props) => {
+    const { t } = useTranslation();
+    const [filter, setFilter] = useState(savedFilter);
+    const chooseFilter = (key) => {
+        setFilter(key);
+        try {
+            localStorage.setItem(filterKey, key);
+        } catch {
+            // Remembering the choice is a nicety
+        }
+    };
+    const shown = useMemo(
+        () => (filter === 'chat' ? (props.messages ?? []).filter(isChatMessage) : props.messages),
+        [props.messages, filter]
+    );
     const messagePanel = useRef(null);
     const messageContentRef = useRef(null);
     const resizeObserverRef = useRef(null);
@@ -66,7 +94,7 @@ const GameChat = (props) => {
         }
 
         scheduleScrollToBottom();
-    }, [props.messages, isNearBottom, scheduleScrollToBottom]);
+    }, [shown, isNearBottom, scheduleScrollToBottom]);
 
     useEffect(() => {
         scheduleScrollToBottom(true);
@@ -156,6 +184,24 @@ const GameChat = (props) => {
 
     return (
         <div className='relative flex h-full min-h-0 flex-1 flex-col overflow-hidden'>
+            <Tabs
+                selectedKey={filter}
+                onSelectionChange={(key) => chooseFilter(String(key))}
+                className='mb-1 shrink-0 self-end'
+            >
+                <Tabs.ListContainer>
+                    <Tabs.List aria-label={t('Show')}>
+                        <Tabs.Tab id='chat' className={tabClass}>
+                            {t('Chat')}
+                            <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id='all' className={tabClass}>
+                            {t('Chat and log')}
+                            <Tabs.Indicator />
+                        </Tabs.Tab>
+                    </Tabs.List>
+                </Tabs.ListContainer>
+            </Tabs>
             <div
                 className='messages min-h-0 flex-1 overflow-y-auto rounded-md border p-1 [scrollbar-gutter:stable] border-[color:color-mix(in_oklab,var(--border)_92%,transparent)] bg-[color:color-mix(in_oklab,var(--surface)_92%,transparent)]'
                 ref={messagePanel}
@@ -163,7 +209,7 @@ const GameChat = (props) => {
             >
                 <div ref={messageContentRef}>
                     <Messages
-                        messages={props.messages}
+                        messages={shown}
                         onCardMouseOver={props.onCardMouseOver}
                         onCardMouseOut={props.onCardMouseOut}
                     />

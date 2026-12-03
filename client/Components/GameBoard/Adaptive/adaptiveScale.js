@@ -1,6 +1,10 @@
 const thresholds = { narrowAspect: 0.9, narrowWidth: 900, shortHeight: 560 };
 const hysteresis = { aspect: 0.05, px: 40 };
 
+export const tokenPeek = 0.35;
+const gapUnits = 0.1;
+const tidePillHeight = 28;
+
 const isNarrow = ({ width, height }, slack) =>
     width / height < thresholds.narrowAspect + slack * hysteresis.aspect &&
     width < thresholds.narrowWidth + slack * hysteresis.px;
@@ -27,6 +31,10 @@ export const classifyLayout = (size, previous) => {
     return 'wide';
 };
 
+// The desktop prompt's room beside the play areas, as --board-prompt-width in tailwind.css
+export const promptRoomOf = (mode, viewportWidth, rem = 16) =>
+    mode === 'wide' ? Math.min(Math.max(12 * rem, viewportWidth * 0.2), 16 * rem) * 1.15 : 0;
+
 export const hidesNavbar = (mode) => mode === 'narrow' || mode === 'short';
 
 export const card = { width: 65, height: 91 };
@@ -49,6 +57,19 @@ export const widestRowUnits = (players, halfSize = false) => {
     }
     return widest;
 };
+
+// In card widths at pile scale: what a player's strip holds beyond the identity, hand and piles
+export const stripExtraUnits = (players) => {
+    let widest = 0;
+    for (const player of players || []) {
+        const prophecies = player?.prophecyCards?.length > 0 ? 1 + gapUnits : 0;
+        const token = player?.tokenCard ? tokenPeek : 0;
+        widest = Math.max(widest, prophecies + token);
+    }
+    return widest;
+};
+
+export const showsTide = (players) => (players || []).some((player) => player?.stats?.tideRequired);
 
 export const cardSizes = { small: 0.8, normal: 1, large: 1.2, 'x-large': 1.4 };
 
@@ -100,13 +121,20 @@ export const computeScales = ({
     height,
     widestRow = 0,
     cardSize = 'normal',
-    halfSize = false
+    halfSize = false,
+    stripExtra = 0,
+    tide = false,
+    promptRoom = 0
 }) => {
     const budget = budgets[mode] || budgets.wide;
     const unit = halfSize ? halfCard : card;
     const size = cardSizes[cardSize] ?? 1;
     const freeWidth = width - 16;
-    const freeHeight = height - budget.fixed;
+    // The tide is a pill across the midline in portrait, and a card beside the rows elsewhere
+    const tidePill = tide && mode === 'narrow';
+    const tideUnits = tide && !tidePill ? (card.height / card.width) * budget.pileRatio : 0;
+    const freeHeight = height - budget.fixed - (tidePill ? tidePillHeight : 0);
+    const strip = budget.strip > 0 ? budget.strip + stripExtra : 0;
 
     const heightUnits =
         budget.rows.play +
@@ -114,12 +142,12 @@ export const computeScales = ({
         budget.rows.hand * budget.handRatio;
     const heightFit = freeHeight / (heightUnits * unit.height);
     const stripFit =
-        budget.strip > 0
-            ? (freeWidth - budget.strip * gap) / (budget.strip * budget.pileRatio * unit.width)
-            : Infinity;
+        strip > 0 ? (freeWidth - strip * gap) / (strip * budget.pileRatio * unit.width) : Infinity;
     // Creatures and artifacts share one line in phone landscape
-    const rowUnits = budget.inline ? widestRow * 1.6 : widestRow;
-    const rowFit = rowUnits > 0 ? (freeWidth - rowUnits * gap) / (rowUnits * unit.width) : Infinity;
+    const rowUnits =
+        (budget.inline ? widestRow * 1.6 : widestRow) + (widestRow > 0 ? tideUnits : 0);
+    const rowWidth = freeWidth - promptRoom;
+    const rowFit = rowUnits > 0 ? (rowWidth - rowUnits * gap) / (rowUnits * unit.width) : Infinity;
 
     const stripLimit = budget.pilesAtCardSize ? stripFit : Infinity;
     const fitted = Math.min(budget.max, heightFit, stripLimit, Math.max(rowFit, budget.min)) * size;

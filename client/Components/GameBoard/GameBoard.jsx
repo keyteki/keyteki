@@ -9,7 +9,6 @@ import { useNavigate } from 'react-router-dom';
 import { gameSendMessage } from '../../redux/socketActions';
 import CardBack from '../Decks/CardBack';
 import Icon from '../Icon';
-import ActivePlayerPrompt from './ActivePlayerPrompt';
 import CardZoom from './CardZoom';
 import CarriedCard from './CarriedCard';
 import ConnectionLost from './ConnectionLost';
@@ -17,7 +16,11 @@ import DropZoneTracker from './DropZoneTracker';
 import Droppable from './Droppable';
 import FitRow from './Adaptive/FitRow';
 import HandFan from './Adaptive/HandFan';
+import { showsTide } from './Adaptive/adaptiveScale';
 import IdentityStack from './Adaptive/IdentityStack';
+import PromptBar from './Adaptive/PromptBar';
+import ProphecyStack from './Adaptive/ProphecyStack';
+import TideMarker from './Adaptive/TideMarker';
 import PileCluster from './Adaptive/PileCluster';
 import { useAdaptivePage } from './Adaptive/useAdaptivePage';
 import { LayoutProvider, useBoardLayout } from './Adaptive/useBoardLayout';
@@ -31,11 +34,11 @@ import GameChat from './GameChat';
 import GameConfigurationModal from './GameConfigurationModal';
 import PlayerBoard from './PlayerBoard';
 import PlayerStats from './PlayerStats';
-import ReferenceCardPane from './ReferenceCardPane';
 import SquishableCardPanel from './SquishableCardPanel';
 import { interfaceScaleOf, useInterfaceSize } from '../../hud';
 import { forgetBoard, showBoard } from '../../counterMemory';
 import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../flip';
+import { playAmber } from './amberFlight';
 import { useMotionEnabled } from '../../motion';
 import { forgetShuffles, playShuffles } from '../../shuffle';
 import TimeLimitClock from './TimeLimitClock';
@@ -123,7 +126,7 @@ export const GameBoard = () => {
 
 const Board = ({ cards, currentGame, user }) => {
     const dispatch = useDispatch();
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const [showMessages, setShowMessages] = useState(true);
     const [lastMessageCount, setLastMessageCount] = useState(0);
     const [newMessages, setNewMessages] = useState(0);
@@ -229,6 +232,7 @@ const Board = ({ cards, currentGame, user }) => {
     const phone = mode !== 'wide';
     const portrait = mode === 'narrow';
     const short = mode === 'short';
+    const tideShown = showsTide([thisPlayer, otherPlayer]);
     useAdaptivePage();
 
     // The chat covers the board on phones, so it starts closed there
@@ -362,10 +366,13 @@ const Board = ({ cards, currentGame, user }) => {
     }, [motionEnabled]);
 
     const players = currentGame.players;
+    const playersBefore = useRef(players);
     useLayoutEffect(() => {
         if (carriedRef.current?.dropped) {
             finishCarrying();
         }
+        playAmber(playersBefore.current, players);
+        playersBefore.current = players;
         playPendingFlip();
         playShuffles(players);
     }, [players, finishCarrying]);
@@ -502,6 +509,16 @@ const Board = ({ cards, currentGame, user }) => {
                     onMouseOver={cardHoverStore.show}
                     onMouseOut={cardHoverStore.clear}
                 />
+                <ProphecyStack
+                    player={player}
+                    isController={isMe}
+                    manualMode={manualMode}
+                    onCardClick={onCardClick}
+                    onClickProphecy={onClickProphecy}
+                    onMenuItemClick={onMenuItemClick}
+                    onMouseOver={cardHoverStore.show}
+                    onMouseOut={cardHoverStore.clear}
+                />
                 {!isMe ? (
                     <HandFan
                         cards={player.cardPiles.hand || []}
@@ -533,6 +550,11 @@ const Board = ({ cards, currentGame, user }) => {
         );
         const play = (
             <div data-region='play' className='board-play' style={{ '--fit': 'var(--card-fit)' }}>
+                {!phone && side === 'bottom' && (
+                    <div data-region='prompt-float' className={boardZoom}>
+                        {prompt('panel')}
+                    </div>
+                )}
                 <PlayerBoard
                     cardBack={cardBack}
                     cardsInPlay={player.cardPiles.cardsInPlay}
@@ -576,7 +598,6 @@ const Board = ({ cards, currentGame, user }) => {
         onMouseOver: cardHoverStore.show,
         showDeckName: showDeckName(isMe),
         stats: player.stats,
-        tideRequired: thisPlayer.stats.tideRequired || otherPlayer?.stats?.tideRequired,
         user: player.user
     });
 
@@ -604,49 +625,37 @@ const Board = ({ cards, currentGame, user }) => {
         </FitRow>
     );
 
-    const reference = (
-        <ReferenceCardPane
-            thisPlayer={thisPlayer}
-            otherPlayer={otherPlayer}
-            currentGame={currentGame}
-            user={user}
-            i18n={i18n}
-            t={t}
+    const selectedCount = [thisPlayer, otherPlayer].reduce(
+        (count, player) =>
+            count +
+            Object.values(player?.cardPiles || {})
+                .flat()
+                .flatMap((card) => [card, ...(card.upgrades || [])])
+                .filter((card) => card?.selected).length,
+        0
+    );
+    const prompt = (mode) => (
+        <PromptBar
+            mode={mode}
+            phase={thisPlayer.phase}
+            promptTitle={spectating ? undefined : thisPlayer.promptTitle}
+            promptText={thisPlayer.menuTitle}
+            buttons={spectating ? [] : thisPlayer.buttons}
+            controls={spectating ? [] : thisPlayer.controls}
+            selecting={!spectating && thisPlayer.selectCard}
+            selectedCount={selectedCount}
+            spectating={spectating}
+            cards={cards}
+            forcePassAvailable={
+                !spectating && currentGame.forcePassAvailable && !thisPlayer.activePlayer
+            }
+            onForcePass={() => sendGameMessage('forcePass')}
+            onButtonClick={onCommand}
             onMouseOver={cardHoverStore.show}
             onMouseOut={cardHoverStore.clear}
-            onCardClick={onCardClick}
-            onClickTide={onClickTide}
-            onClickProphecy={onClickProphecy}
-            onMenuItemClick={onMenuItemClick}
-            cardSize={cardSize}
-            showDeckName={showDeckName}
-            spectating={spectating}
-        />
-    );
-
-    const prompt = (
-        <div className='inset-pane'>
-            {spectating ? (
-                <div />
-            ) : (
-                <ActivePlayerPrompt
-                    cards={cards}
-                    buttons={thisPlayer.buttons}
-                    controls={thisPlayer.controls}
-                    promptText={thisPlayer.menuTitle}
-                    promptTitle={thisPlayer.promptTitle}
-                    onButtonClick={onCommand}
-                    onClickTide={onClickTide}
-                    onMouseOver={cardHoverStore.show}
-                    onMouseOut={cardHoverStore.clear}
-                    user={user}
-                    phase={thisPlayer.phase}
-                    forcePassAvailable={currentGame.forcePassAvailable && !thisPlayer.activePlayer}
-                    onForcePass={() => sendGameMessage('forcePass')}
-                />
-            )}
+        >
             {timeLimitClock}
-        </div>
+        </PromptBar>
     );
 
     const chat = (
@@ -676,6 +685,7 @@ const Board = ({ cards, currentGame, user }) => {
                     ref={rootRef}
                     className={classNames(boardClass, 'board-root')}
                     data-layout={mode}
+                    data-tide={tideShown ? '' : undefined}
                     style={boardStyle}
                 >
                     {showModal && (
@@ -686,10 +696,7 @@ const Board = ({ cards, currentGame, user }) => {
                         />
                     )}
                     {short && (
-                        <aside className={`${boardZoom} board-column`}>
-                            {reference}
-                            {prompt}
-                        </aside>
+                        <aside className={`${boardZoom} board-column`}>{prompt('column')}</aside>
                     )}
                     <div className='board-main'>
                         {topBar}
@@ -705,7 +712,21 @@ const Board = ({ cards, currentGame, user }) => {
                                 })}
                             />
                             {renderSide(otherPlayer, 'top')}
-                            <div className='board-midline' aria-hidden />
+                            <div className='board-midline'>
+                                {tideShown && (
+                                    <TideMarker
+                                        tide={thisPlayer.stats.tide}
+                                        canRaise={
+                                            !spectating &&
+                                            Boolean(thisPlayer.activeHouse) &&
+                                            thisPlayer.canRaiseTide
+                                        }
+                                        onRaise={onClickTide}
+                                        onMouseOver={cardHoverStore.show}
+                                        onMouseOut={cardHoverStore.clear}
+                                    />
+                                )}
+                            </div>
                             {renderSide(thisPlayer, 'bottom')}
                             {portrait && !spectating && (
                                 <div
@@ -719,27 +740,16 @@ const Board = ({ cards, currentGame, user }) => {
                         </div>
                         {bottomBar}
                         {portrait && (
-                            <div className={`${boardZoom} board-dock`}>
-                                {reference}
-                                {prompt}
-                            </div>
+                            <div className={`${boardZoom} board-dock`}>{prompt('dock')}</div>
                         )}
                     </div>
-                    {!phone && (
+                    {!phone && showMessages && (
                         <div className='right-side'>
-                            <div
-                                className={`${boardZoom} prompt-area relative box-border flex w-64 shrink-0 flex-col items-center justify-end overflow-visible bg-[color:color-mix(in_oklab,var(--surface)_94%,transparent)] px-0.5`}
-                            >
-                                {reference}
-                                {prompt}
-                            </div>
-                            {showMessages && (
-                                <div ref={setChatScrollEl} className={`${boardZoom} chat-scroll`}>
-                                    <div className='relative box-border flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-                                        {chat}
-                                    </div>
+                            <div ref={setChatScrollEl} className={`${boardZoom} chat-scroll`}>
+                                <div className='relative box-border flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
+                                    {chat}
                                 </div>
-                            )}
+                            </div>
                         </div>
                     )}
                     <CardZoom />

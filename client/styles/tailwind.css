@@ -1298,213 +1298,8 @@ pre {
     border-bottom: none;
 }
 
-.inset-pane {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    height: auto;
-    justify-content: flex-end;
-    margin-top: auto;
-    margin-left: 0;
-    margin-right: 0;
-    position: relative;
-    overflow: visible;
-}
-
-.inset-pane > div {
-    width: 100%;
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.reference-card-pane {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    padding: 2px 2px 0;
-    align-items: center;
-}
-
-.reference-player {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-}
-
-.reference-player--opponent {
-    margin-bottom: auto;
-}
-
-.reference-player--self {
-    margin-top: auto;
-    padding-bottom: 6px;
-}
-
-.reference-card-pane .prophecy-player-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-bottom: 20px;
-}
-.reference-card-pane .prophecy-player-section:last-child {
-    margin-bottom: 0;
-}
-.reference-card-pane .prophecy-grid {
-    --prophecy-card-scale: 1.08;
-    --prophecy-child-scale: 1.02;
-    --prophecy-card-width: calc(var(--card-base-width) * var(--prophecy-card-scale));
-    --prophecy-card-height: calc(var(--card-base-height) * var(--prophecy-card-scale));
-    --prophecy-child-width: calc(var(--card-base-width) * var(--prophecy-child-scale));
-    --prophecy-child-height: calc(var(--card-base-height) * var(--prophecy-child-scale));
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    justify-items: center;
-    align-items: start;
-    gap: 6px;
-    width: 100%;
-    max-width: calc((var(--prophecy-card-width) * 2) + 22px);
-    margin: 0 0 10px 0;
-    padding: 8px 8px 18px;
-    border: 2px solid color-mix(in oklab, var(--border) 90%, transparent);
-    border-radius: 6px;
-    position: relative;
-    min-height: auto;
-}
-.reference-card-pane .prophecy-grid::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 8px;
-    bottom: 8px;
-    width: 1px;
-    background-color: color-mix(in oklab, var(--border) 90%, transparent);
-    transform: translateX(-50%);
-}
-.reference-card-pane .prophecy-grid .prophecy-card-container {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    width: var(--prophecy-card-width);
-    min-height: calc(var(--prophecy-card-height) + 20px);
-}
-.reference-card-pane .prophecy-grid .prophecy-card {
-    width: var(--prophecy-card-width);
-    height: var(--prophecy-card-height);
-    object-fit: cover;
-    border-radius: 4px;
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
-    transition: transform 0.2s ease-in-out;
-    margin: 0 !important;
-    position: relative;
-    z-index: 2;
-}
-.reference-card-pane .prophecy-grid .prophecy-card:hover {
-    transform: scale(1.1);
-    z-index: 10;
-}
-.reference-card-pane .prophecy-grid .prophecy-card.active {
-    box-shadow: 0 0 6px 2px rgba(255, 215, 0, 0.7);
-}
-.reference-card-pane .prophecy-grid .prophecy-card.inactive {
-    opacity: 0.6;
-    filter: grayscale(0.3);
-}
-.reference-card-pane .prophecy-grid .prophecy-card.is-clickable {
-    cursor: pointer;
-}
-.reference-card-pane .prophecy-grid .prophecy-card.is-clickable:hover {
-    box-shadow: 0 0 8px 2px rgba(0, 150, 255, 0.5);
-}
-.reference-card-pane .prophecy-grid .prophecy-card.is-clickable.can-activate {
-    animation: glowing 2000ms infinite;
-}
-.reference-card-pane .prophecy-grid .child-card-under-prophecy {
-    position: absolute;
-    width: var(--prophecy-child-width);
-    height: var(--prophecy-child-height);
-    object-fit: cover;
-    border-radius: 4px;
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
-    transition: transform 0.2s ease-in-out;
-    cursor: default;
-    z-index: 1;
-    border: 1px solid color-mix(in oklab, var(--border) 90%, transparent);
-}
-.reference-card-pane .prophecy-grid .child-card-under-prophecy.is-interactive:hover {
-    transform: scale(1.05);
-    z-index: 15;
-}
-.reference-card-pane .prophecy-grid .child-card-under-prophecy.is-interactive {
-    cursor: pointer;
-}
-.reference-card-pane .prophecy-grid .child-card-under-prophecy canvas {
-    width: 100% !important;
-    height: 100% !important;
-    display: block;
-}
-
-.reference-card {
-    margin: auto auto 75px 75px;
-    width: 60px;
-    height: 84px;
-}
-.reference-card.prophecy-card {
-    margin: 0 !important;
-    width: auto;
-    height: auto;
-}
-
-.tide-card {
-    width: 72px;
-    height: 100px;
-    margin: 0 !important;
-    transform-origin: center center;
-}
-.tide-card.tide-neutral {
-    transform: rotate(90deg);
-}
-.tide-card.tide-low {
-    transform: rotate(180deg);
-}
-.tide-card.can-raise-tide {
-    animation: glowing 2000ms infinite;
-}
-
-.tide-card-slot {
-    position: absolute;
-    top: 40%;
-    left: 50%;
-    width: 90px;
-    height: 110px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transform: translate(-50%, -50%);
-    z-index: 3;
-    pointer-events: auto;
-}
-
 .right-side-top {
     height: 50%;
-}
-
-.right-side .prompt-area .inset-pane {
-    background: color-mix(in oklab, var(--surface) 94%, transparent);
-    border: 1px solid color-mix(in oklab, var(--border) 92%, transparent);
-    border-radius: 4px;
-    margin: 2px 0;
-    z-index: 111;
-    box-shadow: 0 -2px 10px color-mix(in oklab, var(--border) 28%, transparent);
 }
 
 .game-board.high-density .board-high-tide {
@@ -1526,33 +1321,6 @@ pre {
 @media (max-height: 975px) {
     .right-side-top {
         height: 0 !important;
-    }
-    .inset-pane {
-        display: flex !important;
-        flex-direction: column !important;
-        width: 100% !important;
-        height: auto !important;
-        margin-right: 0 !important;
-        overflow: visible !important;
-    }
-    .reference-card-pane {
-        margin-top: 0 !important;
-        padding-top: 0 !important;
-    }
-    .reference-card-pane .prophecy-grid {
-        --prophecy-card-scale: 0.62;
-        --prophecy-child-scale: 0.53;
-        min-height: 90px !important;
-        padding: 2px 2px 25px 2px !important;
-        gap: 2px !important;
-    }
-    .reference-card-pane .prophecy-card {
-        width: var(--prophecy-card-width) !important;
-        height: var(--prophecy-card-height) !important;
-    }
-    .reference-card-pane .child-card-under-prophecy {
-        width: var(--prophecy-child-width) !important;
-        height: var(--prophecy-child-height) !important;
     }
 }
 .icon-brobnar {
@@ -1985,6 +1753,12 @@ pre {
     align-items: center;
     cursor: default;
 }
+.amber-flight {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px #000a);
+}
 .stat-image.amber {
     background-image: url('assets/img/amber.png');
 }
@@ -2223,6 +1997,221 @@ span.stat-digit {
     box-shadow: 0 0 0 2px var(--color-gold), 0 2px 6px #0008;
 }
 
+.identity-stack.has-token {
+    width: calc((var(--card-base-height) + var(--card-base-width) * 0.35) * var(--fit, 1));
+}
+.identity-stack.has-token .identity-face {
+    inset-inline: 0 auto;
+    width: calc(var(--card-base-height) * var(--fit, 1));
+}
+.identity-stack.has-token .identity-house {
+    left: calc(var(--card-base-height) * var(--fit, 1) / 2);
+}
+.identity-stack .identity-token {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: calc(var(--card-base-width) * var(--fit, 1));
+    height: calc(var(--card-base-height) * var(--fit, 1));
+    border-radius: calc(var(--fit, 1) * 5px);
+    box-shadow: 0 2px 6px #0007;
+    object-fit: cover;
+}
+
+.prophecy-stack {
+    flex-shrink: 0;
+}
+.prophecy-grid {
+    --prophecy-fit: calc(var(--fit, 1) * 0.48);
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: calc(var(--fit, 1) * 2px);
+}
+.prophecy-toggle {
+    display: block;
+    border-radius: calc(var(--fit, 1) * 4px);
+}
+.prophecy-toggle .prophecy-face {
+    pointer-events: none;
+}
+.prophecy-face {
+    position: relative;
+    width: calc(var(--card-base-width) * var(--prophecy-fit));
+    height: calc(var(--card-base-height) * var(--prophecy-fit));
+    border-radius: calc(var(--prophecy-fit) * 6px);
+    box-shadow: 0 1px 4px #0007;
+    transition: opacity 150ms, box-shadow 150ms;
+}
+.prophecy-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+.prophecy-face.inactive {
+    opacity: 0.55;
+}
+.prophecy-face.active {
+    box-shadow: 0 0 0 2px var(--color-gold),
+        0 0 10px color-mix(in oklab, var(--color-gold) 60%, transparent);
+}
+.prophecy-face.can-activate {
+    box-shadow: 0 0 0 2px var(--color-ink);
+}
+.prophecy-face.selectable {
+    box-shadow: 0 0 0 2px var(--color-select);
+}
+.prophecy-face.selected {
+    box-shadow: 0 0 0 3px var(--color-select), 0 0 10px var(--color-select);
+}
+.prophecy-face.clickable {
+    cursor: pointer;
+}
+.prophecy-under {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--color-gold-line);
+    border-radius: 9999px;
+    background: var(--color-panel);
+    color: var(--color-gold);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1rem;
+    text-align: center;
+}
+.prophecy-sheet {
+    --fit: var(--card-fit);
+    position: fixed;
+    z-index: 290;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: color-mix(in oklab, var(--color-panel) 90%, transparent);
+}
+.prophecy-sheet .prophecy-grid {
+    --prophecy-fit: var(--fit);
+    grid-template-columns: repeat(4, auto);
+}
+.prophecy-sheet-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+.tide-marker {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    translate: 0 -50%;
+    border-radius: calc(var(--fit, 1) * 6px);
+}
+.tide-marker:disabled {
+    cursor: default;
+}
+.tide-marker.as-card {
+    --fit: var(--pile-fit);
+    width: calc(var(--card-base-width) * var(--fit));
+    height: calc(var(--card-base-height) * var(--fit));
+}
+.tide-marker.as-card[data-tide='neutral'] {
+    width: calc(var(--card-base-height) * var(--fit));
+    height: calc(var(--card-base-width) * var(--fit));
+}
+.tide-marker.as-card img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--card-base-width) * var(--fit));
+    height: calc(var(--card-base-height) * var(--fit));
+    max-width: none;
+    border-radius: inherit;
+    translate: -50% -50%;
+    box-shadow: 0 2px 8px #0009;
+}
+.tide-marker.as-card[data-tide='neutral'] img {
+    rotate: 90deg;
+}
+.tide-marker.as-card[data-tide='low'] img {
+    rotate: 180deg;
+}
+.tide-marker.can-raise img {
+    box-shadow: 0 0 0 2px var(--color-gold),
+        0 0 14px color-mix(in oklab, var(--color-gold) 70%, transparent);
+}
+.tide-marker.as-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 9999px;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tide-marker.as-pill img {
+    width: 1rem;
+    height: 1rem;
+}
+.tide-marker.as-pill.can-raise {
+    border-color: var(--color-gold);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--color-gold) 50%, transparent);
+}
+.tide-marker .tide-raise {
+    color: var(--color-gold);
+}
+.board-root[data-tide][data-layout='narrow'] .board-midline {
+    height: 1.75rem;
+    background: none;
+}
+.board-root[data-tide][data-layout='narrow'] .board-midline::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--color-gold) 55%, transparent),
+        transparent
+    );
+}
+.board-root[data-tide]:not([data-layout='narrow']) .board-play .player-board {
+    padding-inline-start: calc(var(--card-base-height) * var(--pile-fit) + 1rem);
+}
+.board-root {
+    --board-prompt-width: calc(clamp(12rem, 20vw, 16rem) * 1.15);
+}
+.board-root[data-layout='wide'] .board-play {
+    position: relative;
+}
+.board-root[data-layout='wide'] .board-play .player-board {
+    padding-inline-end: calc(var(--board-prompt-width) + 0.5rem);
+}
+[data-region='prompt-float'] {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    z-index: 50;
+    width: calc(var(--board-prompt-width) - 0.5rem);
+}
+.prompt-house span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .board-root {
     position: absolute;
     inset: 0;
@@ -2351,7 +2340,7 @@ span.stat-digit {
     display: flex;
     flex-shrink: 0;
     flex-direction: column;
-    justify-content: center;
+    justify-content: safe center;
     width: clamp(12rem, 28vw, 17rem);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2361,15 +2350,277 @@ span.stat-digit {
 }
 .board-dock {
     flex-shrink: 0;
-    max-height: 40%;
-    overflow-y: auto;
-    border-top: 1px solid var(--color-edge);
-    background: color-mix(in oklab, var(--color-panel) 94%, transparent);
-    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
 }
-.board-dock .inset-pane,
-.board-column .inset-pane {
+.prompt-dock {
+    position: relative;
+    height: calc(6.375rem + 1px + env(safe-area-inset-bottom));
+}
+.prompt-bar.dock {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 60;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in oklab, var(--color-panel) 96%, transparent);
+}
+.prompt-bar.dock.spilled {
+    box-shadow: 0 -8px 20px #0008;
+}
+.prompt-bar.dock.foldable {
+    cursor: pointer;
+}
+.prompt-bar.dock .prompt-track {
+    height: 1.375rem;
+    padding-block: 0.125rem;
+}
+.prompt-dock-head {
+    padding: 0.125rem 0.5rem 0;
+    text-align: center;
+}
+.prompt-dock-head .prompt-title {
+    height: 1rem;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.prompt-line {
+    height: 1.25rem;
+    overflow: hidden;
+    line-height: 1.25rem;
+}
+.prompt-options {
+    position: relative;
+    min-height: 2rem;
+    max-height: 45dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 0.5rem 0.375rem;
+}
+.prompt-options.drawn-back {
+    height: calc(2rem + 0.625rem);
+    overflow: hidden;
+}
+.prompt-options.drawn-back .prompt-options-layer {
+    visibility: hidden;
+}
+.prompt-options-layer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+.prompt-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    color: var(--color-gold);
+}
+.prompt-lookup > div {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+.prompt-lookup > div > :first-child {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+.prompt-bar.dock .prompt-lookup input,
+.prompt-bar.dock .prompt-lookup button {
+    height: 1.875rem;
+    min-height: 0;
+    padding-block: 0;
+}
+
+.prompt-bar {
+    display: flex;
+    flex-direction: column;
+    color: var(--color-ink);
+    background: color-mix(in oklab, var(--color-panel) 92%, transparent);
+}
+.prompt-bar.panel {
     width: 100%;
+    border: 1px solid var(--color-gold-line);
+    border-radius: 0.375rem;
+    box-shadow: 0 6px 18px #0009;
+}
+.prompt-bar.dock {
+    border-top: 1px solid var(--color-gold-line);
+}
+.prompt-bar.selecting {
+    border-color: var(--color-select);
+    box-shadow: 0 0 0 1px var(--color-select),
+        0 0 14px color-mix(in oklab, var(--color-select) 45%, transparent);
+}
+.prompt-track {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0 auto;
+    padding: 0.25rem 0.5rem 0.2rem;
+    width: min(80%, 36rem);
+    border-bottom: 1px solid var(--color-gold-hair);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-ink-faint);
+}
+.prompt-bar.panel .prompt-track {
+    font-size: 0.8125rem;
+}
+.prompt-track li {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+.prompt-track li.past {
+    opacity: 0.5;
+}
+.prompt-track li.current {
+    color: var(--color-gold);
+    letter-spacing: 0.03em;
+}
+.prompt-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem 0.5rem;
+}
+.prompt-title {
+    font-size: 0.75rem;
+    color: var(--color-ink-dim);
+    text-align: center;
+}
+.prompt-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+}
+.prompt-bar.panel .prompt-text {
+    font-size: 0.9375rem;
+}
+.prompt-text.waiting {
+    font-size: 0.8125rem;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--color-ink-dim);
+}
+.prompt-selected {
+    display: inline-block;
+    margin-left: 0.375rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--color-gold-line);
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    color: var(--color-gold);
+    white-space: nowrap;
+}
+.prompt-chips-wrap {
+    position: relative;
+    width: 100%;
+}
+.prompt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+}
+.prompt-chips.stacked {
+    flex-direction: column;
+    align-items: stretch;
+}
+.prompt-chips.measure {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    pointer-events: none;
+}
+.prompt-chip {
+    height: 1.875rem;
+    max-width: 100%;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+    gap: 0.375rem;
+}
+.prompt-bar.panel .prompt-chip {
+    height: 2.125rem;
+    font-size: 0.875rem;
+}
+.prompt-chip.full {
+    width: 100%;
+    height: 2.5rem;
+}
+.prompt-houses {
+    display: grid;
+    grid-template-columns: repeat(var(--house-columns, 3), minmax(0, 1fr));
+    gap: 0.375rem;
+    width: 100%;
+}
+.prompt-house {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8125rem;
+    text-transform: capitalize;
+}
+.prompt-house img {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+.prompt-bar.column .prompt-house {
+    padding-inline: 0.125rem;
+    font-size: 0.75rem;
+}
+.prompt-houses.many {
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    gap: 0.25rem;
+}
+.prompt-houses.many .prompt-house {
+    padding: 0.25rem 0.125rem;
+    font-size: 0.6875rem;
+}
+.prompt-houses.many .prompt-house img {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+.prompt-more {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1300;
+    display: flex;
+    flex-direction: column;
+    max-height: 70dvh;
+    border-top: 1px solid var(--color-gold-line);
+    background: color-mix(in oklab, var(--color-panel) 97%, transparent);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -8px 24px #0009;
+}
+.prompt-more-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.5rem 0.25rem 2.5rem;
+}
+.prompt-more-close {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.25rem;
+    color: var(--color-ink-dim);
+}
+.prompt-more-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    overflow-y: auto;
+    padding: 0.5rem;
 }
 .board-chat-overlay {
     position: fixed;

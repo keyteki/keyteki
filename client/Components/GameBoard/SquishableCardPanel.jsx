@@ -60,7 +60,9 @@ const SquishableCardPanel = (props) => {
     const shown = Math.max(1, Math.min(maxCards, cards.length));
     const panelWidth = `calc(${unit(baseWidth + cardGap)} * ${shown})`;
     const along = (index) =>
-        `calc((${panelWidth} - ${unit(baseWidth)}) * ${index / Math.max(1, cards.length - 1)})`;
+        `calc((${panelWidth} - ${unit(baseWidth)} - ${cardGap}px) * ${
+            index / Math.max(1, cards.length - 1)
+        })`;
 
     const renderedCards = sortedCards.map((card, index) => (
         <Card

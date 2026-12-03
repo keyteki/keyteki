@@ -355,6 +355,8 @@ export const setDropOrigin = (origin) => {
     dropOrigin = origin;
 };
 
+export const capturedCard = (uuid) => pending?.cards.get(uuid);
+
 export const captureCards = () => {
     if (motionOff()) {
         pending = null;

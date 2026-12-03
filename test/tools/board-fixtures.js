@@ -29,12 +29,27 @@ const cardsIn = (value, found = new Map()) => {
     return found;
 };
 
+// The card menus the server sends in manual mode, which the dev board's manual mode puts on
+const menusIn = (value, found = {}) => {
+    if (Array.isArray(value)) {
+        value.forEach((item) => menusIn(item, found));
+    } else if (value && typeof value === 'object') {
+        if (typeof value.uuid === 'string' && Array.isArray(value.menu) && value.menu.length > 0) {
+            found[value.uuid] = value.menu;
+        }
+        Object.values(value).forEach((item) => menusIn(item, found));
+    }
+    return found;
+};
+
 const fixtures = {};
 for (const { fullName } of inspectScenario(scenarios).tests) {
     const name = fullName.split(' > ').pop();
     const game = runScenario(`${scenarios}#${fullName}`, { router });
     const state = JSON.parse(JSON.stringify(game.getState(viewer)));
-    fixtures[name] = { game: state, cards: Object.fromEntries(cardsIn(state)) };
+    game.manualMode = true;
+    const menus = menusIn(JSON.parse(JSON.stringify(game.getState(viewer))));
+    fixtures[name] = { game: state, menus, cards: Object.fromEntries(cardsIn(state)) };
 }
 
 fs.writeFileSync(out, JSON.stringify(fixtures));

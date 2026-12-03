@@ -41,7 +41,10 @@ export const createGameChannel = ({ store, emit }) => {
                 return;
             }
 
-            const quiet = message === 'cardClicked' && prediction.length === 0;
+            // A game node without the count sends nothing when a message changes nothing, so it can't be waited on
+            const quiet =
+                !Number.isInteger(gameState?.handledMessages) ||
+                (message === 'cardClicked' && prediction.length === 0);
             const seq = serverWait.sent(undefined, { quiet });
             if (message === 'cardClicked') {
                 lastClick = { uuid: args[0], seq };

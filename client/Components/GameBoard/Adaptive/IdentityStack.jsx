@@ -1,8 +1,12 @@
+import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Constants } from '../../../constants';
 import IdentityCardImage from '../../Decks/IdentityCardImage';
+
+export const tokenImageUrl = (locale, image) =>
+    `/img/cards/${locale === 'en' ? '' : locale}/${image}.png`;
 
 const IdentityStack = ({
     player,
@@ -12,7 +16,8 @@ const IdentityStack = ({
     onMouseOver,
     onMouseOut
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const token = player.tokenCard;
     const deck = player.deckData || {};
     const house = player.activeHouse;
     const shown = !!deck.name && showDeckName;
@@ -26,8 +31,30 @@ const IdentityStack = ({
             zoomClass: 'identity-zoom-card'
         });
 
+    const tokenImage = token && tokenImageUrl(i18n.language, token.image);
+    const zoomToken = () =>
+        onMouseOver({
+            image: <img src={tokenImage} alt={t(token.name)} className='block h-full w-full' />,
+            size: 'normal'
+        });
+
     return (
-        <div className='identity-stack' data-identity='' title={shown ? deck.name : undefined}>
+        <div
+            className={classNames('identity-stack', { 'has-token': token })}
+            data-identity=''
+            title={shown ? deck.name : undefined}
+        >
+            {token && (
+                <img
+                    className='identity-token'
+                    data-token-card=''
+                    src={tokenImage}
+                    alt={t(token.name)}
+                    title={t(token.name)}
+                    onMouseOver={zoomToken}
+                    onMouseOut={onMouseOut}
+                />
+            )}
             <div className='identity-face' onMouseOver={zoom} onMouseOut={onMouseOut}>
                 {shown ? (
                     <IdentityCardImage deck={deck} size='normal' showAccolades={showAccolades} />

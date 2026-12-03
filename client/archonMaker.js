@@ -154,6 +154,18 @@ export const loadImage = (url) => {
 
 const initCanvas = (canvas) => {
     canvas.renderOnAddRemove = false;
+};
+
+// The browser shrinks a large canvas badly, so draw it at the size it is shown; resizing resets the smoothing
+const fitCanvas = (canvas, width, height, shownWidth) => {
+    const scale = shownWidth > 0 ? (shownWidth * (window.devicePixelRatio || 1)) / width : 1;
+    canvas.enableRetinaScaling = false;
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    canvas.setDimensions(
+        { width: Math.round(width * scale), height: Math.round(height * scale) },
+        { backstoreOnly: true }
+    );
+    canvas.setZoom(scale);
     const context = canvas.getContext();
     if (context) {
         context.imageSmoothingEnabled = true;
@@ -375,7 +387,8 @@ export const buildDeckList = async (
     language,
     translate,
     size,
-    showAccolades = true
+    showAccolades = true,
+    shownWidth = 0
 ) => {
     if (!cacheLoaded) {
         await cacheImages();
@@ -394,8 +407,8 @@ export const buildDeckList = async (
     const lineStyle = { fill: 'black', stroke: 'black', strokeWidth: 2 };
 
     if (!deck.houses) {
-        canvas.setWidth(width);
-        canvas.setHeight(600);
+        canvas.setDimensions({ width: `${width}px`, height: '600px' }, { cssOnly: true });
+        fitCanvas(canvas, width, 600, shownWidth);
         buildFailImage(canvas, size, width, 600);
         return;
     }
@@ -434,8 +447,8 @@ export const buildDeckList = async (
 
     const height = 600;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
+    fitCanvas(canvas, width, height, shownWidth);
 
     const houseData = {
         size: 35,
@@ -622,7 +635,7 @@ export const buildDeckList = async (
  * @param size
  * @param showDeckName
  */
-export const buildCardBack = async (canvas, deck, size, showDeckName) => {
+export const buildCardBack = async (canvas, deck, size, showDeckName, shownWidth = 0) => {
     if (!cacheLoaded) {
         await cacheImages();
     }
@@ -630,8 +643,8 @@ export const buildCardBack = async (canvas, deck, size, showDeckName) => {
     const width = 300;
     const height = 420;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
+    fitCanvas(canvas, width, height, shownWidth);
 
     if (!deck.houses) {
         buildFailImage(canvas, size, width, height);
@@ -719,6 +732,7 @@ export const buildCard = async (
         modifiedPower,
         tokens = {},
         showAccolades = true,
+        shownWidth = 0,
         ...card
     }
 ) => {
@@ -748,14 +762,7 @@ export const buildCard = async (
     const width = 300;
     const height = halfSize ? 262.5 : 420;
 
-    // Render at native source resolution so all overlaid assets (enhancement
-    // pips, tokens, etc.) are composited at their authored pixel density.
-    // We only set the backing store; the canvas element's CSS size is
-    // controlled by its parent layout (e.g. Tailwind h-full w-full), which
-    // lets the browser perform a single high-quality downscale at paint time.
-    canvas.setZoom(1);
-    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
-    canvas.setDimensions({ width, height }, { backstoreOnly: true });
+    fitCanvas(canvas, width, height, shownWidth);
 
     const cardImage = new fabric.Image(
         DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey].toCanvasElement(),

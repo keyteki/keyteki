@@ -77,18 +77,21 @@ const logArg = (part) => {
     }
     return part?.player ? { name: part.player, argType: 'nonAvatarPlayer' } : part;
 };
-const addMessage = (game, message) => {
+const addMessage = (game, message, extra = {}) => {
     game.messages = [
         ...(game.messages ?? []),
         {
             id: crypto.randomUUID(),
             date: new Date().toISOString(),
             message,
-            activePlayer: Object.keys(game.players).find((name) => game.players[name].activePlayer)
+            activePlayer: Object.keys(game.players).find((name) => game.players[name].activePlayer),
+            ...extra
         }
     ];
 };
 const log = (game, ...parts) => addMessage(game, parts.map(logArg));
+const chat = (game, name, text) =>
+    addMessage(game, [{ name, argType: 'player' }, ` ${text}`], { type: 'chat' });
 const who = (name) => ({ player: name });
 
 const take = (game, name, source, pick = () => true) => {
@@ -311,7 +314,7 @@ export const mockActions = {
         lose: { label: 'Lose', apply: (game, name) => endGame(game, opponentOf(game, name)) },
         chat: {
             label: 'Chat',
-            apply: (game, name) => log(game, { name, argType: 'player' }, ' Good luck, have fun!')
+            apply: (game, name) => chat(game, name, 'Good luck, have fun!')
         }
     },
     Cards: {
@@ -509,6 +512,32 @@ export const applyMessage = (game, name, message, args) => {
             return true;
         }
     }
+    if (message === 'menuItemClick' && game.manualMode) {
+        const [uuid, { command }] = args;
+        const card = Object.values(game.players)
+            .flatMap((player) => player.cardPiles.cardsInPlay ?? [])
+            .find((one) => one.uuid === uuid);
+        const token = { addDamage: 'damage', addAmber: 'amber', addPower: 'power' };
+        const untoken = { remDamage: 'damage', remAmber: 'amber', remPower: 'power' };
+        if (!card) {
+            return false;
+        }
+        if (command === 'exhaust') {
+            card.exhausted = !card.exhausted;
+        } else if (command === 'stun') {
+            card.stunned = !card.stunned;
+        } else if (token[command]) {
+            card.tokens = {
+                ...card.tokens,
+                [token[command]]: (card.tokens?.[token[command]] ?? 0) + 1
+            };
+        } else if (untoken[command] && card.tokens?.[untoken[command]]) {
+            card.tokens = { ...card.tokens, [untoken[command]]: card.tokens[untoken[command]] - 1 };
+        } else {
+            return false;
+        }
+        return true;
+    }
     if (message === 'menuButton' && game.winner) {
         delete game.winner;
         Object.values(game.players).forEach((player) =>
@@ -519,8 +548,17 @@ export const applyMessage = (game, name, message, args) => {
         );
         return true;
     }
+    if (message === 'clickTide' && game.players[name]?.canRaiseTide) {
+        for (const [playerName, player] of Object.entries(game.players)) {
+            player.stats.tide = playerName === name ? 'high' : 'low';
+            player.canRaiseTide = false;
+        }
+        game.players[name].stats.chains = (game.players[name].stats.chains || 0) + 3;
+        log(game, { name, argType: 'player' }, ' raises the tide, gaining 3 chains');
+        return true;
+    }
     if (message === 'chat') {
-        log(game, { name, argType: 'player' }, ` ${args[0]}`);
+        chat(game, name, args[0]);
         return true;
     }
     return false;
