@@ -121,6 +121,9 @@ export const houselessCards = [
     ...skybeasts
 ];
 
+export const cardImageFailed = (url, halfSize) =>
+    !(DeckCards[halfSize ? 'halfSize' : 'cards'][url]?.width > 0);
+
 export const loadImage = (url) => {
     return new Promise((resolve) => {
         if (!url) {

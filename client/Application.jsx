@@ -1,9 +1,12 @@
+import classNames from 'classnames';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import ErrorBoundary from './Components/Site/ErrorBoundary';
 import Navigation from './Components/Navigation/Navigation';
+import { hidesNavbar } from './Components/GameBoard/Adaptive/adaptiveScale';
+import { useBoardLayoutMode } from './boardLayoutStore';
 import AppRoutes from './AppRoutes';
 import { tryParseJSON } from './util.jsx';
 import AlertPanel from './Components/Site/AlertPanel';
@@ -124,6 +127,7 @@ const Application = () => {
     }, [blinkTab, windowBlurred]);
 
     const path = location?.pathname || '/';
+    const boardFillsScreen = hidesNavbar(useBoardLayoutMode());
     const gameBoardVisible = currentGame && currentGame.started && path === '/play';
 
     // Scenario dev mode: the gamenode auto-joins test0/test1 to a game on
@@ -168,10 +172,13 @@ const Application = () => {
 
     return (
         <>
-            <Navigation user={user} />
+            {!boardFillsScreen && <Navigation user={user} />}
             <main
                 ref={bgRef}
-                className='site-bg absolute inset-x-0 bottom-0 top-12 overflow-y-auto bg-cover bg-center bg-no-repeat'
+                className={classNames(
+                    'site-bg absolute inset-x-0 bottom-0 overflow-y-auto bg-cover bg-center bg-no-repeat',
+                    boardFillsScreen ? 'top-0' : 'top-12'
+                )}
             >
                 <div className='mx-auto h-full w-full px-1 sm:px-2 lg:max-w-[92vw] 2xl:max-w-screen-2xl'>
                     <ErrorBoundary

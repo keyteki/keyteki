@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "Disconnected for {{time}}",
     "Reconnect now": "Reconnect now",
     "Go to home page": "Go to home page",
-    "It keeps trying to reconnect meanwhile.": "It keeps trying to reconnect meanwhile."
+    "It keeps trying to reconnect meanwhile.": "It keeps trying to reconnect meanwhile.",
+    "Image loading slowly": "Image loading slowly",
+    "Image failed to load": "Image failed to load",
+    "{{name}}'s hand": "{{name}}'s hand"
 }

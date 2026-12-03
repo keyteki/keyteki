@@ -54,10 +54,11 @@ describe('liftFrames', function () {
 });
 
 describe('slapsInto', function () {
-    it('slaps cards onto the table but not into the hand or the piles', function () {
+    it('slaps cards onto the table and the piles, but not into the hand', function () {
         expect(slapsInto('play area')).toBe(true);
         expect(slapsInto('hand')).toBe(false);
-        expect(slapsInto('discard')).toBe(false);
+        expect(slapsInto('discard')).toBe(true);
+        expect(slapsInto('archives')).toBe(true);
         expect(slapsInto(undefined)).toBe(false);
     });
 });

@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "Mất kết nối được {{time}}",
     "Reconnect now": "Kết nối lại ngay",
     "Go to home page": "Về trang chủ",
-    "It keeps trying to reconnect meanwhile.": "Trong lúc đó vẫn tiếp tục thử kết nối lại."
+    "It keeps trying to reconnect meanwhile.": "Trong lúc đó vẫn tiếp tục thử kết nối lại.",
+    "Image loading slowly": "Hình ảnh đang tải chậm",
+    "Image failed to load": "Không tải được hình ảnh",
+    "{{name}}'s hand": "Bài trên tay của {{name}}"
 }

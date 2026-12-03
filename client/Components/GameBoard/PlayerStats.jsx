@@ -19,9 +19,6 @@ import Icon from '../Icon';
 import { Constants } from '../../constants';
 import Avatar from '../Site/Avatar';
 
-import CardPileLink from './CardPileLink';
-import DrawDeck from './DrawDeck';
-import Droppable from './Droppable';
 import { boardZoom } from './boardZoom';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
@@ -46,20 +43,11 @@ const StatValue = ({ id, value, showsChange }) => {
 const PlayerStats = ({
     activeHouse,
     activePlayer,
-    cardPiles,
-    cardBack,
     deck,
     houses,
-    isMe,
     manualMode,
     muteSpectators,
-    numDeckCards,
     numMessages,
-    onCardClick,
-    onDrawPopupChange,
-    onMenuItemClick,
-    onPopupChange,
-    onTouchMove,
     onClickTide,
     onManualModeClick,
     onMessagesClick,
@@ -68,14 +56,9 @@ const PlayerStats = ({
     showControls,
     onMouseOut,
     onMouseOver,
-    onShuffleClick,
     showDeckName,
     showManualMode,
     showMessages,
-    promptedPiles,
-    side,
-    size,
-    spectating,
     stats,
     tideRequired,
     user
@@ -214,91 +197,6 @@ const PlayerStats = ({
 
     let statsClass = classNames('panel player-stats', boardZoom);
 
-    const isPilePromptTarget = (location) =>
-        promptedPiles?.some(
-            (pile) =>
-                pile.location === location &&
-                (pile.controller === (isMe ? 'self' : 'opponent') || pile.controller === 'any')
-        ) || false;
-
-    const pileProps = {
-        hasActiveHouse: isMe && Boolean(activeHouse),
-        isMe,
-        isSpectating: spectating,
-        onMenuItemClick,
-        onPopupChange,
-        onTouchMove,
-        cardBack,
-        manualMode,
-        onCardClick,
-        onMouseOut,
-        onMouseOver,
-        popupLocation: side,
-        size,
-        houses,
-        playerName: user?.username
-    };
-
-    const renderDroppableList = (source, child) => {
-        return isMe ? <Droppable source={source}>{child}</Droppable> : child;
-    };
-
-    let draw = (
-        <DrawDeck
-            {...pileProps}
-            className='draw'
-            cardCount={numDeckCards}
-            cards={cardPiles.deck}
-            isMe={isMe}
-            numDeckCards={numDeckCards}
-            onPopupChange={onDrawPopupChange}
-            onShuffleClick={onShuffleClick}
-            showDeckName={showDeckName}
-            spectating={spectating}
-        />
-    );
-
-    const discard = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.discard}
-            className='discard'
-            title={t('Discard')}
-            source='discard'
-            isPromptTarget={isPilePromptTarget('discard')}
-        />
-    );
-    const archives = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.archives}
-            className='archives'
-            title={t('Archives')}
-            source='archives'
-            isPromptTarget={isPilePromptTarget('archives')}
-        />
-    );
-    const purged = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.purged}
-            className='purged'
-            title={t('Purged')}
-            source='purged'
-            isPromptTarget={isPilePromptTarget('purged')}
-        />
-    );
-    const hand = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.hand}
-            className='hand'
-            title={t('Hand')}
-            source='hand'
-            isPromptTarget={isPilePromptTarget('hand')}
-        />
-    );
-
     return (
         <div className={statsClass} data-flip-owner={user?.username}>
             <div className='state'>
@@ -316,17 +214,6 @@ const PlayerStats = ({
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
                 />
-
-                {!isMe && <div className='state'>{renderDroppableList('hand', hand)}</div>}
-
-                <div className='state'>{renderDroppableList('draw', draw)}</div>
-                <div className='state'>{renderDroppableList('discard', discard)}</div>
-                {((cardPiles.archives && cardPiles.archives.length > 0) || manualMode) && (
-                    <div className='state'>{renderDroppableList('archives', archives)}</div>
-                )}
-                {((cardPiles.purged && cardPiles.purged.length > 0) || manualMode) && (
-                    <div className='state'>{renderDroppableList('purged', purged)}</div>
-                )}
             </div>
 
             {showMessages && (
@@ -352,14 +239,14 @@ const PlayerStats = ({
                                 onClick={onManualModeClick}
                             >
                                 <Icon icon={faWrench}></Icon>
-                                {t('Manual Mode')}
+                                <span className='tool-label'>{t('Manual Mode')}</span>
                             </a>
                         </div>
                     )}
                     <div className='state'>
                         <a href='#' onClick={onSettingsClick} className='pr-1 pl-1'>
                             <Icon icon={faCogs}></Icon>
-                            <span className='ml-1'>{t('Settings')}</span>
+                            <span className='tool-label ml-1'>{t('Settings')}</span>
                         </a>
                     </div>
                     <div className='state'>

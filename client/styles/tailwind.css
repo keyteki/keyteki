@@ -391,7 +391,7 @@ pre {
 }
 
 .card-image {
-    --card-scale: var(--card-scale-normal);
+    --card-scale: var(--fit, var(--card-scale-normal));
     --card-height: calc(var(--card-base-height) * var(--card-scale));
     --card-width: calc(var(--card-base-width) * var(--card-scale));
     --card-half-width: calc(var(--card-half-base-width) * var(--card-scale));
@@ -402,13 +402,13 @@ pre {
     pointer-events: none;
 }
 .card-image.small {
-    --card-scale: var(--card-scale-small);
+    --card-scale: var(--fit, var(--card-scale-small));
 }
 .card-image.large {
-    --card-scale: var(--card-scale-large);
+    --card-scale: var(--fit, var(--card-scale-large));
 }
 .card-image.x-large {
-    --card-scale: var(--card-scale-x-large);
+    --card-scale: var(--fit, var(--card-scale-x-large));
 }
 .card-image.vertical {
     height: var(--card-height);
@@ -511,7 +511,7 @@ pre {
     }
 }
 .game-card {
-    --card-scale: var(--card-scale-normal);
+    --card-scale: var(--fit, var(--card-scale-normal));
     --card-height: calc(var(--card-base-height) * var(--card-scale));
     --card-width: calc(var(--card-base-width) * var(--card-scale));
     --card-half-width: calc(var(--card-half-base-width) * var(--card-scale));
@@ -528,13 +528,13 @@ pre {
     transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease, scale 150ms ease;
 }
 .game-card.small {
-    --card-scale: var(--card-scale-small);
+    --card-scale: var(--fit, var(--card-scale-small));
 }
 .game-card.large {
-    --card-scale: var(--card-scale-large);
+    --card-scale: var(--fit, var(--card-scale-large));
 }
 .game-card.x-large {
-    --card-scale: var(--card-scale-x-large);
+    --card-scale: var(--fit, var(--card-scale-x-large));
 }
 .game-card.vertical {
     height: var(--card-height);
@@ -695,7 +695,7 @@ pre {
 }
 
 .upgrade {
-    --card-scale: var(--card-scale-normal);
+    --card-scale: var(--fit, var(--card-scale-normal));
     --upgrade-offset: calc(15px * var(--card-scale));
     --upgrade-card-height: calc(var(--card-base-height) * var(--card-scale));
     --upgrade-half-card-height: calc(
@@ -708,19 +708,19 @@ pre {
     border-radius: 10px;
 }
 .upgrade.small {
-    --card-scale: var(--card-scale-small);
+    --card-scale: var(--fit, var(--card-scale-small));
 }
 .upgrade.small.halfSize {
     border-radius: 10px;
 }
 .upgrade.large {
-    --card-scale: var(--card-scale-large);
+    --card-scale: var(--fit, var(--card-scale-large));
 }
 .upgrade.large.halfSize {
     border-radius: 10px;
 }
 .upgrade.x-large {
-    --card-scale: var(--card-scale-x-large);
+    --card-scale: var(--fit, var(--card-scale-x-large));
 }
 .upgrade.x-large.halfSize {
     border-radius: 10px;
@@ -785,7 +785,7 @@ pre {
 }
 
 .underneath {
-    --card-scale: var(--card-scale-normal);
+    --card-scale: var(--fit, var(--card-scale-normal));
     --underneath-offset: calc(15px * var(--card-scale));
     --underneath-card-height: calc(var(--card-base-height) * var(--card-scale));
     --underneath-half-card-height: calc(
@@ -800,19 +800,19 @@ pre {
     border-radius: 10px;
 }
 .underneath.small {
-    --card-scale: var(--card-scale-small);
+    --card-scale: var(--fit, var(--card-scale-small));
 }
 .underneath.small.halfSize {
     border-radius: 10px;
 }
 .underneath.large {
-    --card-scale: var(--card-scale-large);
+    --card-scale: var(--fit, var(--card-scale-large));
 }
 .underneath.large.halfSize {
     border-radius: 10px;
 }
 .underneath.x-large {
-    --card-scale: var(--card-scale-x-large);
+    --card-scale: var(--fit, var(--card-scale-x-large));
 }
 .underneath.x-large.halfSize {
     border-radius: 10px;
@@ -880,6 +880,7 @@ pre {
 }
 
 .icon {
+    position: relative;
     --pile-icon-width: calc(var(--card-base-width) * 0.3292307692);
     --pile-icon-height: calc(var(--card-base-height) * 0.3296703297);
     width: var(--pile-icon-width);
@@ -1205,29 +1206,6 @@ pre {
     margin-left: 10px;
 }
 
-.main-window {
-    display: flex;
-    flex-direction: row;
-    flex: 1;
-    overflow: hidden;
-}
-
-.board-middle {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    overflow-x: hidden;
-    width: 100%;
-}
-
-.board-inner {
-    position: relative;
-    flex: 1;
-    display: flex;
-    min-height: 0;
-    overflow-x: auto;
-}
-
 .board-atmosphere-overlay {
     position: absolute;
     inset: 0;
@@ -1268,14 +1246,12 @@ pre {
     background-color: color-mix(in oklab, var(--surface) 94%, transparent);
 }
 
-.play-area .drop-target,
 .player-board .drop-target {
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
 }
-.play-area,
 .player-board {
     display: flex;
     flex: 1;
@@ -1283,15 +1259,6 @@ pre {
     justify-content: space-between;
     min-height: 0;
 }
-.play-area {
-    position: relative;
-    z-index: 2;
-    flex: none;
-    width: max-content;
-    min-width: 100%;
-    height: 100%;
-}
-
 .player-board {
     position: relative;
     padding: 10px;
@@ -1317,22 +1284,6 @@ pre {
         color-mix(in oklab, var(--border) 38%, transparent) 100%
     );
 }
-.player-board.has-dense-row::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    pointer-events: none;
-    background: linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.08) 0%,
-        rgba(0, 0, 0, 0.02) 38%,
-        rgba(0, 0, 0, 0.02) 62%,
-        rgba(0, 0, 0, 0.08) 100%
-    );
-}
 .player-board.our-side {
     margin-top: 30px;
     z-index: 15;
@@ -1345,19 +1296,6 @@ pre {
 }
 .player-board.our-side {
     border-bottom: none;
-}
-
-.stats-top .panel {
-    -moz-box-shadow: none;
-    -webkit-box-shadow: none;
-    box-shadow: none;
-}
-
-.player-home-row {
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    justify-content: space-around;
 }
 
 .inset-pane {
@@ -1892,14 +1830,6 @@ pre {
     margin-bottom: 5px;
 }
 
-.player-board.has-dense-row .card-wrapper {
-    margin-right: 9.6px;
-}
-
-.player-board.has-dense-row .card-row.artifacts {
-    margin-top: -2px;
-}
-
 .board-low-tide {
     background-image: linear-gradient(to top, rgba(255, 0, 0, 0) 50%, rgba(255, 143, 42, 0.43));
 }
@@ -1914,18 +1844,6 @@ pre {
 
 .our-side.board-high-tide {
     background-image: linear-gradient(to bottom, rgba(255, 0, 0, 0) 50%, rgba(87, 218, 212, 0.43));
-}
-
-.player-home-row-container {
-    display: flex;
-}
-
-.player-home-row-container.inactive-turn .panel.hand {
-    filter: brightness(0.94) saturate(0.95);
-}
-
-.player-home-row-container.inactive-turn .panel.hand .game-card {
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
 .keys {
@@ -2190,9 +2108,286 @@ span.stat-digit {
         @apply flex shrink-0 flex-row items-center gap-2;
     }
     .ability-targeting-card {
-        @apply h-24 w-16 shrink-0 overflow-hidden rounded-[6.25%] [&>canvas]:h-full! [&>canvas]:w-full!;
+        @apply relative h-24 w-16 shrink-0 overflow-hidden rounded-[6.25%] [&>canvas]:h-full! [&>canvas]:w-full!;
     }
     .ability-targeting-targets {
         @apply flex min-w-0 flex-row items-center;
     }
+}
+
+.card-pile {
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--card-base-width) * var(--fit, 1));
+    height: calc(var(--card-base-height) * var(--fit, 1));
+    border-radius: calc(var(--fit, 1) * 6px);
+    cursor: pointer;
+    user-select: none;
+}
+.card-pile.is-empty {
+    border: 1px dashed color-mix(in oklab, var(--color-edge) 90%, transparent);
+    background: color-mix(in oklab, var(--color-panel) 40%, transparent);
+}
+.card-pile.is-prompt-target {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+}
+.card-pile .pile-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    box-shadow: 0 2px 6px #0007;
+}
+.card-pile .pile-face > div:not([data-card-fallback], [data-card-skeleton]),
+.card-pile .pile-face img,
+.card-pile .pile-face canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+[data-board-layout='narrow'] .board-bar .tool-label,
+[data-board-layout='short'] .board-bar .tool-label {
+    display: none;
+}
+.card-pile .pile-caption {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em;
+    height: max(15px, calc(var(--fit, 1) * 19px));
+    border-top: 1px solid var(--color-edge);
+    border-radius: 0 0 calc(var(--fit, 1) * 6px) calc(var(--fit, 1) * 6px);
+    background: color-mix(in oklab, var(--color-panel) 90%, transparent);
+    color: var(--color-ink);
+    font-size: max(10px, calc(var(--fit, 1) * 12px));
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.card-pile .pile-caption-icon {
+    color: var(--color-gold);
+    font-size: 0.85em;
+}
+
+.card-row[data-scrolls] {
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+.card-row > .card-wrapper + .card-wrapper {
+    margin-left: calc(-1 * var(--row-overlap, 0px));
+}
+.card-row > .card-wrapper:hover {
+    z-index: 30;
+}
+.movable-panel,
+.card-zoom {
+    --fit: var(--card-fit);
+}
+
+.identity-stack {
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--card-base-height) * var(--fit, 1));
+    height: calc(var(--card-base-height) * var(--fit, 1));
+}
+.identity-stack .identity-face {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: calc(var(--card-base-width) * var(--fit, 1));
+    overflow: hidden;
+    border-radius: calc(var(--fit, 1) * 6px);
+    box-shadow: 0 2px 6px #0007;
+}
+.identity-stack .identity-face canvas,
+.identity-stack .identity-face img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+}
+.identity-stack .identity-house {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: calc(var(--fit, 1) * 30px);
+    height: calc(var(--fit, 1) * 30px);
+    translate: -50% 0;
+    border-radius: 9999px;
+    background: var(--color-panel);
+    box-shadow: 0 0 0 2px var(--color-gold), 0 2px 6px #0008;
+}
+
+.board-root {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+.board-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.board-bar {
+    flex-shrink: 0;
+    background: color-mix(in oklab, var(--color-panel) 92%, transparent);
+}
+.board-bar.top {
+    border-bottom: 1px solid var(--color-edge);
+    padding-top: env(safe-area-inset-top);
+}
+.board-bar.bottom {
+    border-top: 1px solid var(--color-edge);
+}
+.board-bar .player-stats {
+    overflow: visible;
+}
+.board-scroll {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.board-side {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+.board-strip {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    background: color-mix(in oklab, var(--color-panel) 45%, transparent);
+}
+.board-strip.top {
+    border-bottom: 1px solid color-mix(in oklab, var(--color-edge) 60%, transparent);
+}
+.board-strip.bottom {
+    border-top: 1px solid color-mix(in oklab, var(--color-edge) 60%, transparent);
+}
+.board-hand {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+.board-hand-tray {
+    flex-shrink: 0;
+    padding: 0.375rem 0.5rem 0.25rem;
+    background: color-mix(in oklab, var(--color-panel) 45%, transparent);
+}
+.board-hand .squishable-card-panel.hand,
+.board-hand-tray .squishable-card-panel.hand {
+    margin: 0;
+}
+.board-play {
+    display: flex;
+    flex: 1 0 auto;
+    min-width: 0;
+}
+.board-root .player-board {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+}
+.board-root .player-board::after,
+.board-root .player-board::before {
+    content: none;
+}
+.board-root .player-board .drop-target {
+    min-width: 0;
+}
+.board-root .player-board.inline .drop-target {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+}
+.board-root .card-row {
+    max-width: 100%;
+    min-height: calc(var(--card-base-height) * var(--fit, 1) * 0.5);
+    margin-inline: auto;
+}
+.board-root .player-board.inline .card-row.creatures {
+    flex: 1;
+}
+.board-root .player-board.inline .card-row.artifacts {
+    flex: 0 1 auto;
+    margin-inline: 0;
+}
+.board-midline {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    height: 1px;
+    margin-inline: 0.5rem;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in oklab, var(--color-gold) 55%, transparent),
+        transparent
+    );
+}
+.board-column {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    width: clamp(12rem, 28vw, 17rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--color-edge);
+    background: color-mix(in oklab, var(--color-panel) 94%, transparent);
+    padding: env(safe-area-inset-top) 0.25rem env(safe-area-inset-bottom);
+}
+.board-dock {
+    flex-shrink: 0;
+    max-height: 40%;
+    overflow-y: auto;
+    border-top: 1px solid var(--color-edge);
+    background: color-mix(in oklab, var(--color-panel) 94%, transparent);
+    padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+}
+.board-dock .inset-pane,
+.board-column .inset-pane {
+    width: 100%;
+}
+.board-chat-overlay {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1400;
+    display: flex;
+    flex-direction: column;
+    width: min(100vw, 24rem);
+    border-left: 1px solid var(--color-edge);
+    background: var(--color-panel);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+    box-shadow: -8px 0 24px #0008;
+}
+.board-chat-close {
+    align-self: flex-end;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-ink-dim);
+}
+.board-chat-close:hover {
+    color: var(--color-ink);
 }

@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 
 import CardImage from './CardImage';
 import CardPilePopup from './CardPilePopup';
+import Icon from '../Icon';
+import PileDepth, { pileRise } from './PileDepth';
 import { useCountMotion } from './useCountMotion';
 import { registerPile } from '../../flip';
 
@@ -10,6 +12,7 @@ const CardPileLink = ({
     cardBack,
     cards,
     className,
+    icon,
     closeOnClick,
     disableMouseOver,
     disablePopup,
@@ -31,7 +34,8 @@ const CardPileLink = ({
     popupMenu,
     size,
     source,
-    title
+    title,
+    variant = 'link'
 }) => {
     const [showPopup, setShowPopup] = useState(false);
     const pileRef = useRef(null);
@@ -94,6 +98,93 @@ const CardPileLink = ({
 
     const card = topCard();
 
+    const popup = !disablePopup && showPopup && (
+        <CardPilePopup
+            cardBack={cardBack}
+            cards={cards}
+            disableMouseOver={disableMouseOver}
+            manualMode={manualMode}
+            onCardClick={(card) => {
+                if (closeOnClick) {
+                    updatePopupVisibility(false);
+                    setManualPopup(false);
+                }
+
+                onCardClick && onCardClick(card);
+            }}
+            onCloseClick={() => {
+                updatePopupVisibility(!showPopup);
+                setManualPopup(!showPopup);
+            }}
+            onMouseOut={onMouseOut}
+            onMouseOver={onMouseOver}
+            onTouchMove={onTouchMove}
+            popupLocation={popupLocation}
+            popupMenu={popupMenu}
+            hasActiveHouse={hasActiveHouse}
+            houses={houses}
+            isMe={isMe}
+            isSpectating={isSpectating}
+            playerName={playerName}
+            size={size}
+            source={source}
+            title={title}
+        />
+    );
+
+    const togglePopup = () => {
+        if (!disablePopup) {
+            updatePopupVisibility(!showPopup);
+            setManualPopup(!showPopup);
+        }
+    };
+
+    const zoomCard = () =>
+        card &&
+        onMouseOver &&
+        onMouseOver({
+            image: <CardImage card={{ ...card, location: 'zoom' }} cardBack={cardBack} />,
+            size: 'normal'
+        });
+
+    if (variant === 'stack') {
+        const total = source === 'deck' ? numDeckCards : cards.length;
+        return (
+            <div
+                ref={pileRef}
+                className={classNames('card-pile', className, {
+                    'is-empty': total === 0,
+                    'is-prompt-target': isPromptTarget,
+                    'is-open': showPopup
+                })}
+                {...(source === 'deck' && { 'data-flip-deck': playerName })}
+                title={title}
+                onClick={togglePopup}
+            >
+                {total > 0 && <PileDepth count={total} />}
+                {total > 0 && (
+                    <div
+                        className='pile-face'
+                        style={{ translate: `0 calc(-1 * ${pileRise(total)})` }}
+                        onMouseOver={zoomCard}
+                        onMouseOut={card ? onMouseOut : undefined}
+                    >
+                        {card ? (
+                            <CardImage card={card} cardBack={cardBack} size={size} />
+                        ) : (
+                            cardBack
+                        )}
+                    </div>
+                )}
+                <div className='pile-caption' aria-label={`${title}: ${count.shown}`}>
+                    {icon && <Icon icon={icon} className='pile-caption-icon' />}
+                    <span ref={count.ref}>{count.shown}</span>
+                </div>
+                {popup}
+            </div>
+        );
+    }
+
     return (
         <div
             ref={pileRef}
@@ -130,39 +221,7 @@ const CardPileLink = ({
             <div ref={count.ref} data-pile-target='' className={'counter ' + title.toLowerCase()}>
                 {count.shown}
             </div>
-            {!disablePopup && showPopup && (
-                <CardPilePopup
-                    cardBack={cardBack}
-                    cards={cards}
-                    disableMouseOver={disableMouseOver}
-                    manualMode={manualMode}
-                    onCardClick={(card) => {
-                        if (closeOnClick) {
-                            updatePopupVisibility(false);
-                            setManualPopup(false);
-                        }
-
-                        onCardClick && onCardClick(card);
-                    }}
-                    onCloseClick={() => {
-                        updatePopupVisibility(!showPopup);
-                        setManualPopup(!showPopup);
-                    }}
-                    onMouseOut={onMouseOut}
-                    onMouseOver={onMouseOver}
-                    onTouchMove={onTouchMove}
-                    popupLocation={popupLocation}
-                    popupMenu={popupMenu}
-                    hasActiveHouse={hasActiveHouse}
-                    houses={houses}
-                    isMe={isMe}
-                    isSpectating={isSpectating}
-                    playerName={playerName}
-                    size={size}
-                    source={source}
-                    title={title}
-                />
-            )}
+            {popup}
         </div>
     );
 };

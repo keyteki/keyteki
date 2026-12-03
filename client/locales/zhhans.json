@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "已断开 {{time}}",
     "Reconnect now": "立即重新连接",
     "Go to home page": "前往首页",
-    "It keeps trying to reconnect meanwhile.": "在此期间会继续尝试重新连接。"
+    "It keeps trying to reconnect meanwhile.": "在此期间会继续尝试重新连接。",
+    "Image loading slowly": "图片加载缓慢",
+    "Image failed to load": "图片加载失败",
+    "{{name}}'s hand": "{{name}} 的手牌"
 }

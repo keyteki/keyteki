@@ -63,8 +63,8 @@ export const liftFrames = ({ uuid, toSource, fromSource }) => {
 
 export const slapConfig = { move: 230, settle: 300, easing: 'cubic-bezier(0.55, 0, 0.9, 0.45)' };
 
-// Piles are counters in the player bars until they become stacks of cards, so only the play area takes a slap
-export const slapsInto = (toSource) => toSource === 'play area';
+export const slapsInto = (toSource) =>
+    toSource !== undefined && toSource !== null && toSource !== 'hand';
 
 const slapTilt = (uuid) => {
     const angle = seededAngle(uuid, 3.5);

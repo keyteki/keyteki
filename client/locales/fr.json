@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "Déconnecté depuis {{time}}",
     "Reconnect now": "Se reconnecter maintenant",
     "Go to home page": "Aller à la page d'accueil",
-    "It keeps trying to reconnect meanwhile.": "Il continue d’essayer de se reconnecter en attendant."
+    "It keeps trying to reconnect meanwhile.": "Il continue d’essayer de se reconnecter en attendant.",
+    "Image loading slowly": "L'image se charge lentement",
+    "Image failed to load": "Impossible de charger l'image",
+    "{{name}}'s hand": "Main de {{name}}"
 }

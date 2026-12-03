@@ -31,3 +31,5 @@ export const dragStore = {
 
 export const useIsCarried = (uuid) =>
     useSyncExternalStore(subscribe, () => !!uuid && state.uuid === uuid);
+
+export const useIsDragging = () => useSyncExternalStore(subscribe, () => !!state.uuid);

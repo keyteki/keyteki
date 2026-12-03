@@ -204,9 +204,13 @@ const CardView = ({
         // which would pull the underneath panel up by 15px per upgrade and eat
         // into the bottom peek. Visually translate it back down so the peek is
         // preserved regardless of upgrade count.
-        const upgradeOffset = (card.upgrades?.length || 0) * 15 * getCardSizeMultiplier();
-        const underneathStyle = upgradeOffset
-            ? { transform: `translateY(${upgradeOffset}px)` }
+        const upgrades = card.upgrades?.length || 0;
+        const underneathStyle = upgrades
+            ? {
+                  transform: `translateY(calc(${
+                      upgrades * 15
+                  }px * var(--fit, ${getCardSizeMultiplier()})))`
+              }
             : undefined;
         return (
             <SquishableCardPanel
@@ -373,10 +377,6 @@ const CardView = ({
 
     const flipProps = { 'data-flip': card.uuid, 'data-flip-source': source };
 
-    let styleCopy = Object.assign({}, style);
-    if (card.upgrades) {
-        styleCopy.top = card.upgrades.length * (15 * getCardSizeMultiplier());
-    }
     if (wrapped) {
         return (
             <div className='card-wrapper' style={style} {...flipProps}>

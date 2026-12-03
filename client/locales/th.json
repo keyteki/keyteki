@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "ขาดการเชื่อมต่อมา {{time}}",
     "Reconnect now": "เชื่อมต่อใหม่ตอนนี้",
     "Go to home page": "ไปที่หน้าแรก",
-    "It keeps trying to reconnect meanwhile.": "ระหว่างนี้จะพยายามเชื่อมต่อใหม่ต่อไป"
+    "It keeps trying to reconnect meanwhile.": "ระหว่างนี้จะพยายามเชื่อมต่อใหม่ต่อไป",
+    "Image loading slowly": "รูปภาพโหลดช้า",
+    "Image failed to load": "โหลดรูปภาพไม่สำเร็จ",
+    "{{name}}'s hand": "มือของ {{name}}"
 }

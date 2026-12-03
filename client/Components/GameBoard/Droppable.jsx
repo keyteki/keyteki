@@ -5,7 +5,7 @@ import React from 'react';
 
 import { canDrop as canDropOn } from './dropTargets';
 
-const Droppable = ({ children, source }) => {
+const Droppable = ({ children, className: outerClass, source }) => {
     const { active, isOver, setNodeRef } = useDroppable({
         id: useUniqueId(`drop-${source}`),
         data: { source }
@@ -27,7 +27,7 @@ const Droppable = ({ children, source }) => {
         [source]: true
     });
 
-    const dropClass = classNames('drop-target', {
+    const dropClass = classNames('drop-target', outerClass, {
         [source]: source !== 'play area'
     });
 

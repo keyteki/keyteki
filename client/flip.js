@@ -421,6 +421,11 @@ const mirrorCanvases = (from, to) => {
 
 const copyOf = (el) => {
     const copy = el.cloneNode(true);
+    // Cards take their size from the board area they are in, which a copy above the page is not
+    const fit = el.isConnected && getComputedStyle(el).getPropertyValue('--fit');
+    if (fit) {
+        copy.style.setProperty('--fit', fit);
+    }
     for (const node of [copy, ...copy.querySelectorAll('*')]) {
         node.removeAttribute('data-flip');
         node.style?.removeProperty('visibility');
@@ -512,14 +517,27 @@ const animateGhost = (item) => {
     el.style.transformOrigin = '0 0';
 
     liftCard(el, item);
-    const animation = el.animate(
-        [
-            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-            { transform: `translate(${dx}px, ${dy}px) scale(${size})`, opacity: 1, offset: 0.8 },
-            { transform: `translate(${dx}px, ${dy}px) scale(${size})`, opacity: 0 }
-        ],
-        { duration, delay, easing: flipConfig.easing, fill: 'both' }
-    );
+    const at = (scale) => `translate(${dx}px, ${dy}px) scale(${scale})`;
+    // A card going onto a pile lands on it with a slap, then is the pile's top card
+    const frames = slapsInto(item.toSource)
+        ? [
+              { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+              { transform: at(size), opacity: 1, offset: 0.6, easing: 'ease-out' },
+              { transform: at(size * 1.06), opacity: 1, offset: 0.72, easing: 'ease-in' },
+              { transform: at(size), opacity: 1, offset: 0.85 },
+              { transform: at(size), opacity: 0 }
+          ]
+        : [
+              { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+              { transform: at(size), opacity: 1, offset: 0.8 },
+              { transform: at(size), opacity: 0 }
+          ];
+    const animation = el.animate(frames, {
+        duration,
+        delay,
+        easing: flipConfig.easing,
+        fill: 'both'
+    });
     whenOver(animation, () => el.remove());
 };
 

@@ -168,16 +168,31 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 5: adaptive layout
 
--   [ ] `useBoardLayout` and `adaptiveScale` with the narrow, short and wide modes and hysteresis,
-        frozen while a text box has focus. Specs for `adaptiveScale`.
--   [ ] Identity stack (left) and pile cluster (right) at the pile scale, with caption plates.
-        Pile depth, and cards slapping onto the piles (`slapsInto` in `tableFeel.js`).
--   [ ] Creature line fitted without wrapping (shrink, overlap, scroll), the artifact row, both play
-        areas at the same scale.
--   [ ] Our hand as a tray that fans out (`HandFan`), the opponent's hand as a back with its count.
--   [ ] Card images: an outline of the card while loading, and a face that says it loads slowly or
-        failed (`CardFace`, `CardSkeleton`, `CardFallback`).
--   [ ] The navbar hidden on phones, safe-area padding, no overscroll. The page never scrolls.
+-   [x] `useBoardLayout` and `adaptiveScale` with the narrow, short and wide modes and hysteresis,
+        frozen while a text box has focus. Specs for `adaptiveScale`. The mode comes from the whole
+        board, and the scales are fitted to its card area, so the bars and columns need no budget.
+        Cards take `--fit` from the area they are in (`--card-fit`, `--pile-fit`, `--hand-fit`), the
+        card size setting multiplying in; away from the board the size classes apply as before.
+-   [x] Identity stack (left) and pile cluster (right) at the pile scale, with caption plates.
+        Pile depth, and cards slapping onto the piles (`slapsInto` in `tableFeel.js`). The piles
+        are `CardPileLink`'s `stack` variant, so their popups, drops and flights are unchanged.
+        Purged shows when it holds cards or while a card is carried. Piles are drawn at card size
+        on `wide`.
+-   [x] Creature line fitted without wrapping (shrink, overlap, scroll), the artifact row, both play
+        areas at the same scale. A row overlaps down to 40% of each card showing, then scrolls.
+        Creatures and artifacts share a line on `short`.
+-   [x] Our hand as a tray, the opponent's hand as a back with its count that fans out over their
+        board when tapped, shown or selectable (`HandFan`). The tray is a row under our board on
+        `narrow` and part of our strip elsewhere; it squishes to the width it has.
+-   [x] Card images: an outline of the card while loading, and a face that says it loads slowly or
+        failed (`CardSkeleton`, `CardFallback`). Built into `CardImage`, for images and for cards
+        drawn on a canvas, whose tokens still show over the fallback.
+-   [x] The navbar hidden on phones, safe-area padding, no overscroll. The page never scrolls.
+        `npm run board:shots` finds nothing scrolling but the chat on any fixture or size.
+-   Until phase 6 the prompt keeps its look: in the side panel on `wide`, a column on `short` and
+    docked under our bar on `narrow`, with the prophecies, tide and token cards above it. Until
+    phase 7 the chat on phones is a plain panel over the board, closed at first, opened from our
+    bar.
 
 ### Phase 6: prompt and scoreboard
 

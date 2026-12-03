@@ -1161,5 +1161,8 @@
     "Disconnected for {{time}}": "연결 끊긴 시간 {{time}}",
     "Reconnect now": "지금 다시 연결",
     "Go to home page": "홈페이지로 가기",
-    "It keeps trying to reconnect meanwhile.": "그동안 계속 다시 연결을 시도합니다."
+    "It keeps trying to reconnect meanwhile.": "그동안 계속 다시 연결을 시도합니다.",
+    "Image loading slowly": "이미지를 느리게 불러오는 중",
+    "Image failed to load": "이미지를 불러오지 못했습니다",
+    "{{name}}'s hand": "{{name}}의 손패"
 }
