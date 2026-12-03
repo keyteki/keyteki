@@ -1,8 +1,10 @@
 import classNames from 'classnames';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import CardImage from './CardImage';
 import CardPilePopup from './CardPilePopup';
+import { useCountMotion } from './useCountMotion';
+import { registerPile } from '../../flip';
 
 const CardPileLink = ({
     cardBack,
@@ -32,6 +34,21 @@ const CardPileLink = ({
     title
 }) => {
     const [showPopup, setShowPopup] = useState(false);
+    const pileRef = useRef(null);
+    useLayoutEffect(
+        () =>
+            registerPile(`${playerName}:${source}`, {
+                el: pileRef.current,
+                source,
+                owner: playerName,
+                uuids: new Set((cards || []).map((card) => card.uuid))
+            }),
+        [cards, playerName, source]
+    );
+    const count = useCountMotion(
+        `${playerName}:${source}`,
+        source === 'deck' ? numDeckCards : cards.length
+    );
     const [manualPopup, setManualPopup] = useState(false);
     const showPopupRef = useRef(false);
     const updatePopupVisibility = useCallback(
@@ -79,7 +96,9 @@ const CardPileLink = ({
 
     return (
         <div
+            ref={pileRef}
             className={classNameStr}
+            {...(source === 'deck' && { 'data-flip-deck': playerName })}
             onClick={() => {
                 if (!disablePopup) {
                     updatePopupVisibility(!showPopup);
@@ -90,6 +109,7 @@ const CardPileLink = ({
             {card && (
                 <div
                     className='icon'
+                    data-pile-target=''
                     onMouseOver={() =>
                         onMouseOver({
                             image: (
@@ -107,8 +127,8 @@ const CardPileLink = ({
                 </div>
             )}
             <div className={'text ' + title.toLowerCase()}>{title}:</div>&nbsp;
-            <div className={'counter ' + title.toLowerCase()}>
-                {source === 'deck' ? numDeckCards : cards.length}
+            <div ref={count.ref} data-pile-target='' className={'counter ' + title.toLowerCase()}>
+                {count.shown}
             </div>
             {!disablePopup && showPopup && (
                 <CardPilePopup

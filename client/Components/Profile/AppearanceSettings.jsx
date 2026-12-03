@@ -17,7 +17,14 @@ import { BuiltInBackgrounds, DefaultBackground } from '../../backgrounds';
 import { Constants } from '../../constants';
 import { useRemoveBackgroundMutation, useUploadBackgroundMutation } from '../../redux/api';
 import { getThemePreference, setThemePreference, subscribeToTheme } from '../../theme';
-import { InterfaceSizes, setInterfaceSize, useInterfaceSize } from '../../hud';
+import {
+    InterfaceSizes,
+    setAnimations,
+    setInterfaceSize,
+    useAnimations,
+    useInterfaceSize
+} from '../../hud';
+import { useBrowserReducedMotion } from '../../motion';
 
 const CardSizes = [
     { name: 'small', label: 'small', width: 'w-6' },
@@ -35,6 +42,8 @@ const AppearanceSettings = ({ user, formProps }) => {
     const { values, setFieldValue } = formProps;
     const theme = useSyncExternalStore(subscribeToTheme, getThemePreference);
     const interfaceSize = useInterfaceSize();
+    const animations = useAnimations();
+    const reducedMotion = useBrowserReducedMotion();
     const fileInput = useRef();
     const [isPreparing, setIsPreparing] = useState(false);
     const [uploadBackground, { isLoading: isUploading }] = useUploadBackgroundMutation();
@@ -152,6 +161,21 @@ const AppearanceSettings = ({ user, formProps }) => {
                         value: size,
                         label: capitalise(t(size))
                     }))}
+                />
+            </Group>
+            <Group title={t('Animation')}>
+                <SettingSwitch
+                    label={t('Animate the game board')}
+                    hint={
+                        reducedMotion
+                            ? t('Your device asks for reduced motion, so the board stays still.')
+                            : t(
+                                  'Cards move between places instead of jumping. Changes straight away, on this device.'
+                              )
+                    }
+                    isSelected={animations && !reducedMotion}
+                    isDisabled={reducedMotion}
+                    onValueChange={setAnimations}
                 />
             </Group>
             <Group title={t('Cards')} className='flex flex-col gap-3'>

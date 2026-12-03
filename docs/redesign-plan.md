@@ -130,15 +130,27 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 4: board motion
 
--   [ ] `flip.js` card flights between zones, carried cards at their picked-up size, slap landings.
--   [ ] Pile depth, shuffle, counter pops and count-up, animated card rings.
--   [ ] Animation setting, following `prefers-reduced-motion`.
+-   [x] `flip.js` card flights between zones, carried cards at their picked-up size, slap landings.
+        Cards shift, fly between zones (as a copy above the board where it clips them), slap into
+        the play area, shrink into the pile counter they go to and grow out of the one they come
+        from. Draws come from the owner's deck. A dropped card waits where it was let go until the
+        server answers, or flies back after 1.5s. Exhausting and readying turn the card. The
+        middleware measures the board before each state and the board plays the moves after it.
+-   [x] Shuffle, counter pops and count-up, animated card rings. The server counts
+        `deckShuffles`, and the draw counter shakes when it goes up. Æmber, chains, key cost and pile
+        counts pop when they change, Æmber and chains float the change, and a pile that appears
+        counts up. A forged key pops. Card tokens are drawn on the card, so the card pulses when
+        they change. Selectable cards breathe in step and new cards flash their ring.
+-   [x] Animation setting in Appearance, kept on the device. Reduced motion turns it off.
+-   Not done here: pile depth needs the piles to be stacks of cards, so it comes with the pile
+    cluster in phase 5, as does widening the slap to the piles.
 
 ### Phase 5: adaptive layout
 
 -   [ ] `useBoardLayout` and `adaptiveScale` with the narrow, short and wide modes and hysteresis,
         frozen while a text box has focus. Specs for `adaptiveScale`.
 -   [ ] Identity stack (left) and pile cluster (right) at the pile scale, with caption plates.
+        Pile depth, and cards slapping onto the piles (`slapsInto` in `tableFeel.js`).
 -   [ ] Creature line fitted without wrapping (shrink, overlap, scroll), the artifact row, both play
         areas at the same scale.
 -   [ ] Our hand as a tray, the opponent's hand as a back with its count.

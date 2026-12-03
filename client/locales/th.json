@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "ภาพการ์ดที่เล็กลงและครอบตัดบนกระดาน เพื่อให้วางการ์ดได้มากขึ้น",
     "Changes straight away, on this device.": "เปลี่ยนทันทีบนอุปกรณ์นี้",
     "Interface size": "ขนาดอินเทอร์เฟซ",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "ข้อความแจ้ง แถบผู้เล่น และแชทบนกระดานเกม เปลี่ยนทันทีบนอุปกรณ์นี้"
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "ข้อความแจ้ง แถบผู้เล่น และแชทบนกระดานเกม เปลี่ยนทันทีบนอุปกรณ์นี้",
+    "Animation": "ภาพเคลื่อนไหว",
+    "Animate the game board": "แสดงภาพเคลื่อนไหวบนกระดาน",
+    "Your device asks for reduced motion, so the board stays still.": "อุปกรณ์ของคุณขอลดการเคลื่อนไหว กระดานจึงอยู่นิ่ง",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "การ์ดเคลื่อนที่ระหว่างตำแหน่งแทนการกระโดด มีผลทันทีบนอุปกรณ์นี้"
 }

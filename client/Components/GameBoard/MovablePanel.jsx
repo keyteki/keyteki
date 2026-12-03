@@ -57,6 +57,7 @@ const MovablePanel = ({ children, name, onCloseClick, side, title, size }) => {
     return (
         <div
             ref={panelRef}
+            data-popup=''
             className={`panel fixed left-0 top-0 flex flex-col overflow-hidden rounded-md border border-border/70 bg-[color:color-mix(in_oklab,var(--surface)_92%,transparent)] text-foreground ${size}`}
         >
             <div

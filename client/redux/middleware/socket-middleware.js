@@ -18,6 +18,7 @@ import {
 } from '../socketActions';
 import { api } from '../api';
 import { setAuthTokens } from '../slices/authSlice';
+import { captureCards } from '../../flip';
 
 let lobbySocket;
 let gameSocket;
@@ -255,6 +256,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
         const receiveGameState = (board) => {
             gameState = board;
+            captureCards();
             store.dispatch(
                 lobbyActions.messageReceived({
                     message: 'gamestate',

@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CardImage from './CardImage';
@@ -9,6 +9,7 @@ import CardMenu from './CardMenu';
 import SquishableCardPanel from './SquishableCardPanel';
 import { canDrag as canDragCard } from './dropTargets';
 import { useIsCarried } from './dragStore';
+import { pulseCard, turnCard } from '../../flip';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -89,6 +90,20 @@ const CardView = ({
             document.removeEventListener('mousedown', onDocMouseDown);
         };
     }, [showMenu]);
+
+    const surfaceRef = useRef(null);
+    const exhausted = !!card?.exhausted;
+    const tokens = JSON.stringify(card?.tokens ?? {});
+    const shown = useRef({ exhausted, tokens });
+    useLayoutEffect(() => {
+        const was = shown.current;
+        shown.current = { exhausted, tokens };
+        if (was.exhausted !== exhausted) {
+            turnCard(surfaceRef.current, exhausted);
+        } else if (was.tokens !== tokens) {
+            pulseCard(surfaceRef.current);
+        }
+    }, [exhausted, tokens]);
 
     const isCarried = useIsCarried(card?.uuid);
     const {
@@ -288,11 +303,15 @@ const CardView = ({
                 className='card-frame'
                 ref={frameRef}
                 style={isCarried ? { visibility: 'hidden' } : undefined}
+                {...(!wrapped && flipProps)}
                 {...attributes}
+                aria-disabled={undefined}
                 {...listeners}
             >
                 {getCardOrdering()}
                 <div
+                    ref={surfaceRef}
+                    data-card-surface=''
                     className={cardClass}
                     onMouseOver={
                         !disableMouseOver && onMouseOver
@@ -351,13 +370,15 @@ const CardView = ({
         return undefined;
     };
 
+    const flipProps = { 'data-flip': card.uuid, 'data-flip-source': source };
+
     let styleCopy = Object.assign({}, style);
     if (card.upgrades) {
         styleCopy.top = card.upgrades.length * (15 * getCardSizeMultiplier());
     }
     if (wrapped) {
         return (
-            <div className='card-wrapper' style={style}>
+            <div className='card-wrapper' style={style} {...flipProps}>
                 {getCard()}
                 {getupgrades()}
                 {renderUnderneathCards()}

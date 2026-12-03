@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { buildCard, houselessCards } from '../../archonMaker';
 
 const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
+const canvasLinger = 3000;
 
 /**
  * @typedef CardImageProps
@@ -87,9 +88,11 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
     }, [localizedImageUrl]);
     const setCanvasRef = useCallback((node) => {
         if (!node) {
-            if (fabricRef.current) {
-                fabricRef.current.dispose();
-                fabricRef.current = null;
+            const canvas = fabricRef.current;
+            fabricRef.current = null;
+            // Disposing clears the canvas, and a card leaving the board flies off with it
+            if (canvas) {
+                setTimeout(() => canvas.dispose(), canvasLinger);
             }
             return;
         }

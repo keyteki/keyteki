@@ -25,6 +25,23 @@ import Droppable from './Droppable';
 import { boardZoom } from './boardZoom';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
+import { useCountMotion } from './useCountMotion';
+
+const StatValue = ({ id, value, showsChange }) => {
+    const { ref, shown } = useCountMotion(id, value, { countsUp: false, showsChange });
+
+    return (
+        <div ref={ref} className='stat-value'>
+            {String(shown)
+                .split('')
+                .map((ch, i) => (
+                    <span key={i} className='stat-digit'>
+                        {ch}
+                    </span>
+                ))}
+        </div>
+    );
+};
 
 const PlayerStats = ({
     activeHouse,
@@ -74,15 +91,6 @@ const PlayerStats = ({
         return stats[stat] || 0;
     };
 
-    const renderStatValue = (value) =>
-        String(value)
-            .split('')
-            .map((ch, i) => (
-                <span key={i} className='stat-digit'>
-                    {ch}
-                </span>
-            ));
-
     const getHouse = (house) => {
         let houseTitle = t(house);
         return houseTitle[0].toUpperCase() + houseTitle.slice(1);
@@ -102,7 +110,11 @@ const PlayerStats = ({
                         <Icon icon={faMinus} title='-' />
                     </a>
                 ) : null}
-                <div className='stat-value'>{renderStatValue(getStatValueOrDefault(stat))}</div>{' '}
+                <StatValue
+                    id={`${user?.username}:${stat}`}
+                    value={getStatValueOrDefault(stat)}
+                    showsChange
+                />{' '}
                 <div className={`stat-image ${stat}`} />
                 {showControls ? (
                     <a
@@ -122,9 +134,10 @@ const PlayerStats = ({
     const getKeyCost = () => {
         return (
             <div className='state' title={t('Current Key Cost')}>
-                <div className='stat-value'>
-                    {renderStatValue(getStatValueOrDefault('keyCost'))}
-                </div>
+                <StatValue
+                    id={`${user?.username}:keyCost`}
+                    value={getStatValueOrDefault('keyCost')}
+                />
                 <div className='stat-image keyCost' />
             </div>
         );
@@ -287,7 +300,7 @@ const PlayerStats = ({
     );
 
     return (
-        <div className={statsClass}>
+        <div className={statsClass} data-flip-owner={user?.username}>
             <div className='state'>
                 {playerAvatar}
                 <Keys keys={stats.keys} manualMode={manualMode} />

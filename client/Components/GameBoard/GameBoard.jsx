@@ -23,6 +23,10 @@ import PlayerBoard from './PlayerBoard';
 import PlayerStats from './PlayerStats';
 import ReferenceCardPane from './ReferenceCardPane';
 import { interfaceScaleOf, useInterfaceSize } from '../../hud';
+import { forgetBoard, showBoard } from '../../counterMemory';
+import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../flip';
+import { useMotionEnabled } from '../../motion';
+import { forgetShuffles, playShuffles } from '../../shuffle';
 import TimeLimitClock from './TimeLimitClock';
 
 const hasDenseRow = (player) => {
@@ -53,6 +57,18 @@ const autoScrollOptions = { layoutShiftCompensation: false };
 const measuringOptions = { droppable: { frequency: 150 } };
 
 const pointerOf = (event) => event.touches?.[0] ?? event;
+
+const boardSettle = 1500;
+const dropWait = 1500;
+
+const waitWhereDropped = (uuid, source) => {
+    const held = document.querySelector('[data-carried]');
+    const copy = held?.firstElementChild;
+    if (copy) {
+        const { left, top, width, height } = held.getBoundingClientRect();
+        setDropOrigin({ uuid, source, rect: { left, top, width, height }, faceNode: copy });
+    }
+};
 
 export const GameBoard = () => {
     const navigate = useNavigate();
@@ -102,6 +118,11 @@ const Board = ({ cards, currentGame, user }) => {
     const [newMessages, setNewMessages] = useState(0);
     const [showModal, setShowModal] = useState(false);
     const [carried, setCarried] = useState(null);
+    const [settles, setSettles] = useState(0);
+    const carriedRef = useRef(null);
+    carriedRef.current = carried;
+    const dropTimer = useRef(null);
+    const motionEnabled = useMotionEnabled();
     const interfaceSize = useInterfaceSize();
     const boardStyle = useMemo(
         () => ({ '--ui-scale': interfaceScaleOf(interfaceSize) }),
@@ -245,21 +266,80 @@ const Board = ({ cards, currentGame, user }) => {
     }, []);
 
     const finishCarrying = useCallback(() => {
+        clearTimeout(dropTimer.current);
         setCarried(null);
         dragStore.finish();
     }, []);
 
+    const putBack = useCallback(() => {
+        captureCards();
+        finishCarrying();
+        setSettles((count) => count + 1);
+    }, [finishCarrying]);
+
     const onDragEnd = useCallback(
         (event) => {
-            finishCarrying();
             const data = event.active.data.current;
             const target = event.over?.data.current?.source;
-            if (data && canDrop({ ...data, target })) {
-                sendGameMessage('drop', data.card.uuid, data.source, target);
+            if (!data) {
+                finishCarrying();
+                return;
             }
+
+            waitWhereDropped(data.card.uuid, data.source);
+            if (!canDrop({ ...data, target })) {
+                putBack();
+                return;
+            }
+
+            setCarried((current) => current && { ...current, dropped: true });
+            dropTimer.current = setTimeout(putBack, dropWait);
+            sendGameMessage('drop', data.card.uuid, data.source, target);
         },
-        [finishCarrying, sendGameMessage]
+        [finishCarrying, putBack, sendGameMessage]
     );
+
+    const onDragCancel = useCallback(
+        (event) => {
+            const data = event.active.data.current;
+            if (data) {
+                waitWhereDropped(data.card.uuid, data.source);
+            }
+            putBack();
+        },
+        [putBack]
+    );
+
+    useLayoutEffect(() => {
+        holdFlip(boardSettle);
+        const timer = setTimeout(showBoard, boardSettle);
+        return () => {
+            clearTimeout(timer);
+            clearTimeout(dropTimer.current);
+            forgetBoard();
+            forgetShuffles();
+        };
+    }, []);
+
+    useLayoutEffect(() => {
+        document.documentElement.dataset.motion = motionEnabled ? 'on' : 'off';
+        return () => delete document.documentElement.dataset.motion;
+    }, [motionEnabled]);
+
+    const players = currentGame.players;
+    useLayoutEffect(() => {
+        if (carriedRef.current?.dropped) {
+            finishCarrying();
+        }
+        playPendingFlip();
+        playShuffles(players);
+    }, [players, finishCarrying]);
+
+    useLayoutEffect(() => {
+        if (settles > 0) {
+            playPendingFlip();
+        }
+    }, [settles]);
 
     const handleDrawPopupChange = (event) => {
         sendGameMessage('showDrawDeck', event.visible);
@@ -321,7 +401,7 @@ const Board = ({ cards, currentGame, user }) => {
     ) : null;
 
     const renderBoard = () => [
-        <div key='board-middle' className='board-middle'>
+        <div key='board-middle' className='board-middle' data-clips=''>
             <div className='board-inner'>
                 <div className='play-area'>
                     <div
@@ -338,6 +418,7 @@ const Board = ({ cards, currentGame, user }) => {
                         onMenuItemClick={onMenuItemClick}
                         onMouseOut={cardHoverStore.clear}
                         onMouseOver={cardHoverStore.show}
+                        owner={otherPlayer.name}
                         rowDirection='reverse'
                         tide={otherPlayer?.stats?.tide}
                         user={user}
@@ -355,6 +436,7 @@ const Board = ({ cards, currentGame, user }) => {
                         onMenuItemClick={onMenuItemClick}
                         onMouseOut={cardHoverStore.clear}
                         onMouseOver={cardHoverStore.show}
+                        owner={thisPlayer.name}
                         rowDirection='default'
                         activePlayer={thisPlayer.activePlayer}
                         tide={thisPlayer.stats.tide}
@@ -373,7 +455,7 @@ const Board = ({ cards, currentGame, user }) => {
             measuring={measuringOptions}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
-            onDragCancel={finishCarrying}
+            onDragCancel={onDragCancel}
         >
             <DropZoneTracker />
             <div className={boardClass} style={boardStyle}>

@@ -31,3 +31,26 @@ export const subscribeToInterfaceSize = (listener) => {
 
 export const useInterfaceSize = () =>
     useSyncExternalStore(subscribeToInterfaceSize, getInterfaceSize);
+
+const AnimationsKey = 'keyteki-animations';
+const animationListeners = new Set();
+
+export const getAnimations = () => window.localStorage.getItem(AnimationsKey) !== 'off';
+
+export const setAnimations = (enabled) => {
+    if (enabled) {
+        window.localStorage.removeItem(AnimationsKey);
+    } else {
+        window.localStorage.setItem(AnimationsKey, 'off');
+    }
+
+    animationListeners.forEach((listener) => listener());
+};
+
+const subscribeToAnimations = (listener) => {
+    animationListeners.add(listener);
+
+    return () => animationListeners.delete(listener);
+};
+
+export const useAnimations = () => useSyncExternalStore(subscribeToAnimations, getAnimations);

@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "보드에 더 많은 카드가 들어가도록 작게 자른 카드 이미지.",
     "Changes straight away, on this device.": "이 기기에서 바로 바뀝니다.",
     "Interface size": "인터페이스 크기",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "게임판의 안내, 플레이어 막대, 채팅입니다. 이 기기에서 바로 바뀝니다."
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "게임판의 안내, 플레이어 막대, 채팅입니다. 이 기기에서 바로 바뀝니다.",
+    "Animation": "애니메이션",
+    "Animate the game board": "게임 보드 애니메이션",
+    "Your device asks for reduced motion, so the board stays still.": "기기가 동작 줄이기를 요청하므로 보드는 움직이지 않습니다.",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "카드가 순간 이동하지 않고 자리를 옮겨 갑니다. 이 기기에서 바로 적용됩니다."
 }

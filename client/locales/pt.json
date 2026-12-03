@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "Imagens de cartas menores e recortadas no tabuleiro, para caber mais cartas.",
     "Changes straight away, on this device.": "Muda na hora, neste dispositivo.",
     "Interface size": "Tamanho da interface",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "O aviso, as barras dos jogadores e o chat no tabuleiro. Muda na hora, neste dispositivo."
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "O aviso, as barras dos jogadores e o chat no tabuleiro. Muda na hora, neste dispositivo.",
+    "Animation": "Animação",
+    "Animate the game board": "Animar o tabuleiro",
+    "Your device asks for reduced motion, so the board stays still.": "O seu dispositivo pede movimento reduzido, por isso o tabuleiro fica parado.",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "As cartas deslocam-se entre lugares em vez de saltar. Aplica-se de imediato, neste dispositivo."
 }

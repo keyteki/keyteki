@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "Ảnh lá bài nhỏ hơn và được cắt trên bàn chơi, để chứa được nhiều lá hơn.",
     "Changes straight away, on this device.": "Thay đổi ngay, trên thiết bị này.",
     "Interface size": "Cỡ giao diện",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "Lời nhắc, thanh người chơi và trò chuyện trên bàn chơi. Thay đổi ngay, trên thiết bị này."
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "Lời nhắc, thanh người chơi và trò chuyện trên bàn chơi. Thay đổi ngay, trên thiết bị này.",
+    "Animation": "Hiệu ứng động",
+    "Animate the game board": "Tạo hiệu ứng động cho bàn chơi",
+    "Your device asks for reduced motion, so the board stays still.": "Thiết bị của bạn yêu cầu giảm chuyển động, nên bàn chơi đứng yên.",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "Lá bài di chuyển giữa các vị trí thay vì nhảy. Áp dụng ngay, trên thiết bị này."
 }

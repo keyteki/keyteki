@@ -231,6 +231,7 @@ class Player extends GameObject {
      */
     shuffleDeck(shuffledDiscardIntoDeck = false) {
         this.deck = _.shuffle(this.deck);
+        this.deckShuffles = (this.deckShuffles || 0) + 1;
         if (this.isTopCardOfDeckVisible() && this.deck.length > 0) {
             this.addTopCardOfDeckVisibleMessage();
         }
@@ -1495,6 +1496,7 @@ class Player extends GameObject {
             left: this.left,
             name: this.name,
             numDeckCards: this.deck.length,
+            deckShuffles: this.deckShuffles || 0,
             numArchivesCards: this.archives.length,
             optionSettings: this.optionSettings,
             phase: this.game.currentPhase,

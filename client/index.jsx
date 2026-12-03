@@ -15,6 +15,7 @@ import ErrorBoundary from './Components/Site/ErrorBoundary';
 
 import './i18n';
 import { initializeTheme } from './theme';
+import { keepPulsesInStep } from './pulseClock';
 
 const isProd = import.meta.env.PROD;
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
@@ -56,6 +57,8 @@ if (isProd && sentryDsn) {
 
     Sentry.init(sentryOptions);
 }
+
+keepPulsesInStep();
 
 let ApplicationComponent = Application;
 let root;

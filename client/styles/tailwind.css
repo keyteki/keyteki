@@ -602,6 +602,26 @@ pre {
     --c-ring: #6dd889bf;
     --extra-shadow: 0 0 6px 0 #6dd88933;
 }
+.game-card.selectable {
+    animation: ring-breathe 1.8s ease-in-out infinite;
+}
+.game-card.new {
+    animation: ring-arrive 1.6s ease-out;
+}
+@keyframes ring-breathe {
+    50% {
+        box-shadow: 0 0 0 var(--ring-w) #6dd889e6, 0 0 14px 3px #6dd88966, var(--base-shadow);
+    }
+}
+@keyframes ring-arrive {
+    from {
+        box-shadow: 0 0 0 var(--ring-w) #0dcaf0, 0 0 18px 6px #0dcaf0e6, var(--base-shadow);
+    }
+}
+[data-motion='off'] .game-card.selectable,
+[data-motion='off'] .game-card.new {
+    animation: none;
+}
 .game-card.selectable:hover {
     transform: translateY(-1px) scale(1.01);
     --c-ring: #6dd889e6;

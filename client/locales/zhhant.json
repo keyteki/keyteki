@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "桌面上使用更小的裁切卡圖，以容納更多卡牌。",
     "Changes straight away, on this device.": "立即在此裝置上生效。",
     "Interface size": "介面大小",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "遊戲桌面上的提示、玩家欄和聊天。立即生效，僅限此裝置。"
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "遊戲桌面上的提示、玩家欄和聊天。立即生效，僅限此裝置。",
+    "Animation": "動畫",
+    "Animate the game board": "遊戲桌面動畫",
+    "Your device asks for reduced motion, so the board stays still.": "你的裝置要求減少動態效果，因此桌面保持靜止。",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "卡牌在位置之間移動，而不是直接跳過去。立即生效，僅限此裝置。"
 }

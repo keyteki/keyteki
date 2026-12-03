@@ -1137,5 +1137,9 @@
     "Smaller, cropped card images on the board, to fit more cards in.": "Smaller, cropped card images on the board, to fit more cards in.",
     "Changes straight away, on this device.": "Changes straight away, on this device.",
     "Interface size": "Interface size",
-    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "The prompt, player bars and chat on the game board. Changes straight away, on this device."
+    "The prompt, player bars and chat on the game board. Changes straight away, on this device.": "The prompt, player bars and chat on the game board. Changes straight away, on this device.",
+    "Animation": "Animation",
+    "Animate the game board": "Animate the game board",
+    "Your device asks for reduced motion, so the board stays still.": "Your device asks for reduced motion, so the board stays still.",
+    "Cards move between places instead of jumping. Changes straight away, on this device.": "Cards move between places instead of jumping. Changes straight away, on this device."
 }

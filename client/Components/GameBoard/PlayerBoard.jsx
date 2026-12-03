@@ -48,7 +48,7 @@ const PlayerBoard = (props) => {
     });
 
     return (
-        <div className={className}>
+        <div className={className} data-flip-owner={props.owner}>
             <Droppable source='play area'>
                 {rows.map((row, index) => (
                     <div className={`card-row ${row.name}`} key={`card-row-${index}`}>
@@ -103,6 +103,7 @@ PlayerBoard.propTypes = {
     onMenuItemClick: PropTypes.func,
     onMouseOut: PropTypes.func,
     onMouseOver: PropTypes.func,
+    owner: PropTypes.string,
     activePlayer: PropTypes.bool,
     rowDirection: PropTypes.oneOf(['default', 'reverse']),
     tide: PropTypes.string,

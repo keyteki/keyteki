@@ -1,8 +1,10 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-const CarriedCard = ({ surface, start, grab }) => {
+const CarriedCard = ({ surface, start, grab, dropped }) => {
     const ref = useRef(null);
+    const held = useRef(false);
+    held.current = !!dropped;
 
     useLayoutEffect(() => {
         const element = ref.current;
@@ -16,6 +18,9 @@ const CarriedCard = ({ surface, start, grab }) => {
         element.append(copy);
 
         const place = (x, y) => {
+            if (held.current) {
+                return;
+            }
             element.style.translate = `${x - grab.x}px ${y - grab.y}px`;
         };
         place(start.x, start.y);
@@ -34,13 +39,17 @@ const CarriedCard = ({ surface, start, grab }) => {
         return () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('touchmove', onTouch);
-            copy.remove();
+            // A card dropped on a pile flies into it as this copy, which is then no longer here
+            if (copy.parentElement === element) {
+                copy.remove();
+            }
         };
     }, [surface, start, grab]);
 
     return createPortal(
         <div
             ref={ref}
+            data-carried=''
             className='pointer-events-none fixed left-0 top-0 z-1000 drop-shadow-[0_14px_22px_rgba(0,0,0,0.5)]'
             style={{ width: grab.width, height: grab.height, scale: '1.05' }}
         />,
