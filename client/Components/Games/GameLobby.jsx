@@ -15,128 +15,178 @@ import { lobbyActions } from '../../redux/slices/lobbySlice';
 import { lobbySendMessage } from '../../redux/socketActions';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-const createMockLobbyGames = () => {
-    const mockPlayers = {
-        admin: {
-            avatar: 'test0',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-admin',
-            name: 'admin',
-            role: 'admin'
-        },
-        test: {
-            avatar: 'test1',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-test',
-            name: 'test',
-            role: 'supporter'
-        },
-        contributor: {
-            avatar: 'test2',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-contributor',
-            name: 'contributor',
-            role: 'contributor'
-        }
-    };
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
-    const makeGame = (overrides) => ({
-        allowSpectators: true,
-        createdAt: new Date(Date.now() - 1000 * 60 * 9).toISOString(),
-        full: false,
-        gameFormat: 'normal',
-        gamePrivate: false,
-        gameType: 'casual',
-        id: `mock-${Math.random().toString(36).slice(2, 10)}`,
-        messages: [],
-        needsPassword: false,
-        owner: 'admin',
-        players: { admin: mockPlayers.admin },
-        showHand: false,
-        spectators: [{ id: 's1', name: 'spectator1' }],
-        started: false,
-        useGameTimeLimit: false,
-        ...overrides
-    });
+const mockPlayer = (name, houses = [], extra = {}) => ({
+    deck: { selected: true, status: { basicRules: true } },
+    houses,
+    id: `p-${name}`,
+    name,
+    role: 'user',
+    ...extra
+});
 
-    const demoNodes = ['node1', 'node2', 'node3'];
-    let nodeIndex = 0;
-    const withDemoNode = (game) => {
-        const nextNode = demoNodes[nodeIndex % demoNodes.length];
-        nodeIndex += 1;
+const mockPlayers = (...list) => Object.fromEntries(list.map((player) => [player.name, player]));
 
-        return {
-            ...game,
-            node: nextNode
-        };
-    };
+const mockGame = (overrides) => ({
+    allowSpectators: true,
+    createdAt: minutesAgo(5),
+    full: false,
+    gameFormat: 'normal',
+    gamePrivate: false,
+    gameType: 'casual',
+    messages: [],
+    needsPassword: false,
+    node: 'node1',
+    showHand: false,
+    spectators: [],
+    started: false,
+    useGameTimeLimit: false,
+    ...overrides
+});
 
-    return [
-        withDemoNode(
-            makeGame({
-                gameFormat: 'normal',
-                gameType: 'beginner',
-                name: 'Beginner Open Normal',
-                players: { admin: mockPlayers.admin }
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'sealed',
-                gameType: 'casual',
-                name: 'Casual Sealed + Time',
-                useGameTimeLimit: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'reversal',
-                gameType: 'competitive',
-                name: 'Competitive Reversal (password)',
-                needsPassword: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'adaptive-bo1',
-                gameType: 'competitive',
-                name: 'Adaptive Bo1 + Show Hand',
-                showHand: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'alliance',
-                gameType: 'casual',
-                name: 'Alliance Feature Match',
-                players: { admin: mockPlayers.admin, test: mockPlayers.test },
-                started: true,
-                full: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'unchained',
-                gameType: 'beginner',
-                name: 'Unchained Ladder',
-                players: { admin: mockPlayers.admin, contributor: mockPlayers.contributor },
-                started: false,
-                full: true,
-                useGameTimeLimit: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'normal',
-                gameType: 'casual',
-                name: 'Everything On',
-                needsPassword: true,
-                showHand: true,
-                useGameTimeLimit: true
-            })
+const createMockLobbyGames = () => [
+    mockGame({
+        id: 'mock-1',
+        name: 'Quick casual game',
+        createdAt: minutesAgo(2),
+        owner: 'Quixo',
+        players: mockPlayers(mockPlayer('Quixo'))
+    }),
+    mockGame({
+        id: 'mock-2',
+        name: 'Vault Tour practice, bring your best',
+        gameType: 'competitive',
+        createdAt: minutesAgo(6),
+        needsPassword: true,
+        useGameTimeLimit: true,
+        owner: 'Ortannu',
+        players: mockPlayers(mockPlayer('Ortannu', [], { role: 'supporter' }))
+    }),
+    mockGame({
+        id: 'mock-3',
+        name: 'New player, please be patient',
+        gameType: 'beginner',
+        createdAt: minutesAgo(11),
+        owner: 'Archimedes',
+        players: mockPlayers(mockPlayer('Archimedes'))
+    }),
+    mockGame({
+        id: 'mock-4',
+        name: 'Sealed night',
+        gameFormat: 'sealed',
+        createdAt: minutesAgo(3),
+        owner: 'Dodger',
+        players: mockPlayers(mockPlayer('Dodger'))
+    }),
+    mockGame({
+        id: 'mock-5',
+        name: 'Waiting for deck selection',
+        gameFormat: 'alliance',
+        createdAt: minutesAgo(1),
+        full: true,
+        owner: 'Lieutenant_Khrkhar',
+        players: mockPlayers(
+            mockPlayer('Lieutenant_Khrkhar'),
+            mockPlayer('Krump', [], { deck: {} })
         )
-    ];
-};
+    }),
+    mockGame({
+        id: 'mock-6',
+        name: 'Round 3, table 1',
+        gameType: 'competitive',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(38),
+        useGameTimeLimit: true,
+        spectators: [
+            { id: 's1', name: 'watcher1' },
+            { id: 's2', name: 'watcher2' }
+        ],
+        owner: 'Brammo',
+        players: mockPlayers(
+            mockPlayer('Brammo', ['brobnar', 'dis', 'logos'], { role: 'contributor' }),
+            mockPlayer('Tantadlin', ['mars', 'sanctum', 'shadows'])
+        )
+    }),
+    mockGame({
+        id: 'mock-7',
+        name: 'Casual normal',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(22),
+        showHand: true,
+        spectators: [{ id: 's3', name: 'watcher3' }],
+        owner: 'Quixo',
+        players: mockPlayers(
+            mockPlayer('Quixo', ['untamed', 'star alliance', 'saurian']),
+            mockPlayer('Ganger_Chieftain', ['brobnar', 'ekwidon', 'geistoid'])
+        )
+    }),
+    mockGame({
+        id: 'mock-8',
+        name: 'Reversal with friends',
+        gameFormat: 'reversal',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(71),
+        node: 'node2',
+        owner: 'Dextre',
+        players: mockPlayers(
+            mockPlayer('Dextre', ['logos', 'shadows', 'untamed']),
+            mockPlayer('Bad_Penny', ['shadows', 'dis', 'mars'], { role: 'supporter' })
+        )
+    }),
+    mockGame({
+        id: 'mock-9',
+        name: 'Testing a new deck',
+        gameFormat: 'unchained',
+        started: true,
+        full: true,
+        allowSpectators: false,
+        createdAt: minutesAgo(104),
+        node: 'node2',
+        owner: 'Sequis',
+        players: mockPlayers(
+            mockPlayer('Sequis', ['sanctum', 'dis', 'brobnar']),
+            mockPlayer('Mother', ['logos', 'mars', 'star alliance'])
+        )
+    }),
+    mockGame({
+        id: 'mock-10',
+        name: 'Adaptive, game 1',
+        gameFormat: 'adaptive-bo1',
+        gameType: 'competitive',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(15),
+        node: 'node3',
+        spectators: [
+            { id: 's4', name: 'watcher4' },
+            { id: 's5', name: 'watcher5' },
+            { id: 's6', name: 'watcher6' }
+        ],
+        owner: 'Duskwitch',
+        players: mockPlayers(
+            mockPlayer('Duskwitch', ['untamed', 'dis', 'shadows']),
+            mockPlayer('Commander_Remiel', ['sanctum', 'saurian', 'star alliance'])
+        )
+    }),
+    mockGame({
+        id: 'mock-11',
+        name: 'Beginner practice',
+        gameType: 'beginner',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(9),
+        node: 'node3',
+        owner: 'Archimedes',
+        players: mockPlayers(
+            mockPlayer('Archimedes', ['logos', 'mars', 'untamed']),
+            mockPlayer('Troll', ['brobnar', 'sanctum', 'shadows'])
+        )
+    })
+];
 
 const GameLobby = ({ gameId }) => {
     const { t } = useTranslation();
@@ -181,7 +231,7 @@ const GameLobby = ({ gameId }) => {
     const topRef = useRef(null);
     const useMockGames = useMemo(() => {
         const search = new URLSearchParams(location.search);
-        return search.get('mock') === '1';
+        return import.meta.env.DEV && search.get('mock') === '1';
     }, [location.search]);
     const mockGames = useMemo(() => createMockLobbyGames(), []);
     const visibleGames = useMemo(
