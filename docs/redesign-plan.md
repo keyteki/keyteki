@@ -1,0 +1,149 @@
+# Redesign: plan
+
+Port throneteki's site and game board redesign to keyteki, re-themed for KeyForge as described in
+[design.md](design.md). The goals are a KeyForge look across the site and a game board that works on
+every screen, phones included.
+
+The source is throneteki's `3fec3a20a` ("Redesign the site and game board", #3845) and the fixes
+after it (#3846, #3847, #3848), with its `docs/design.md` and `docs/adaptive-board-plan.md`. Read
+the matching part of `adaptive-board-plan.md` before each board phase: it records why each decision
+was made.
+
+-   Branch: `feat/redesign`, one long-lived branch for the whole port.
+-   Tick items off as they land. After each phase, check every item in it against the code before
+    calling the phase done.
+
+## Decisions
+
+| Date       | Decision                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | The look is "Æmber v2": Æmber on deep blue-black, gem corners, section names on a rail. No hanging flags or banners. |
+| 2026-12-03 | Dark and light themes both ship.                                                                                     |
+| 2026-12-03 | Every new string is translated into every locale in `client/locales/`.                                               |
+| 2026-12-03 | One branch for the whole port.                                                                                       |
+| 2026-12-03 | Replace react-dnd 16.0.1 (last published 2022) with `@dnd-kit/core` 6.x, as throneteki uses, so its drag code ports. |
+| 2026-12-03 | Port only throneteki's adaptive board. Its classic board is gone, and no `Classic/` folder is made here.             |
+| 2026-12-03 | No melee: seat order, follow-the-action and the two-row table are not ported.                                        |
+| 2026-12-03 | The creature line never wraps (flank order matters): it shrinks, then overlaps, then scrolls sideways.               |
+
+## Differences from throneteki
+
+-   **State:** keyteki uses RTK slices and RTK Query (`client/redux/`); throneteki uses classic
+    reducers. Components come across with their selectors and dispatches rewritten. `flip.js` and the
+    game middleware hook into `socket-middleware.js`.
+-   **i18n:** throneteki has none. Every ported string goes through `t()`.
+-   **HeroUI:** keyteki is on `3.0.0-beta.8`, throneteki on `3.2.7`.
+-   **State sync:** keyteki already sends jsondiffpatch deltas. Only applying them inside immer,
+    appending the chat log and resyncing on a failed patch are missing.
+-   **Turn phases:** the client doesn't get the current phase. `Game.getState` needs `currentPhase`
+    for the turn track.
+
+## Board mapping
+
+| Throneteki                                       | Keyteki                                              |
+| ------------------------------------------------ | ---------------------------------------------------- |
+| Plot, faction and agenda stack (left)            | Identity card, active house, prophecies, tide        |
+| Pile cluster: deck, discard, dead, shadows, OOG  | Deck, discard, archives, purged                      |
+| Character row, location row                      | Creature line (order kept), artifact row             |
+| Midline scoreboard: avatar, power, gold          | Avatar, Æmber (with the gem), keys, key cost, chains |
+| Phase track (seven phases)                       | Turn track: Forge, Choose, Main, Ready, Draw         |
+| Plot selection carousel                          | House choice as large house chips                    |
+| Initiative, claim and reserve badges on the plot | Not needed                                           |
+
+Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `IdentityCard`,
+`ReferenceCardPane`, `CardMenu`, `AbilityTargeting`, `OptionsSelect`, `TimeLimitClock`.
+
+## Phases
+
+### Phase 0: foundations
+
+-   [ ] Bump `@heroui/react` and `@heroui/styles` to 3.2.x and fix what breaks.
+-   [ ] Bundle Marcellus SC and Inter (OFL) in `client/assets/fonts` with their licences.
+-   [ ] `client/styles/`: `theme.css`, `tokens.css` (dark and light), `site.css`, `page.css`, the
+        `site-bg` utility, and the Tailwind plugin for the board's `hud-text` and `hud-zoom`.
+-   [ ] Theme choice (dark, light, device) under Profile, Appearance, kept on the device.
+-   [ ] `client/Components/Site/`: `Gem`, `Page`, `Frame`, `SectionRail`, `Group`, `SettingRow`,
+        `SettingSwitch`, `Toggle`, `Field`, `TextAreaField`, `SelectField`, `ComboField`,
+        `RadioField`, `Notice`, `Tag`, `SaveBar`, `Dialog`, `ConfirmDialog`, `Button`,
+        `GameActionButton`, `PendingButton`, `Pager`, `UserAvatar`, `ChatArea`, `LoadingSpinner`,
+        `FullscreenButton`.
+-   [ ] Retire `Panel`, `AlertPanel` and the old `Modal` once nothing uses them.
+-   [ ] A palette spec like throneteki's `boardPalette.spec.js`.
+
+### Phase 1: site pages
+
+-   [ ] Navbar and footer in the new look.
+-   [ ] Every page on `Page` and `Frame`: lobby, decks, deck view and import, Alliance builder,
+        tournament lobby, stats, login, register, password pages, about, how to play, privacy,
+        Patreon, security, block list, not found.
+-   [ ] Admin pages under `AdminPage` with the section rail.
+-   [ ] Decks and games lists become cards below 640px.
+-   [ ] Long-text pages in `prose-site`.
+-   [ ] Lobby fixes from #3846: spinner on game buttons until the server answers, refusals shown in
+        the games list, removed games cleared, full screen button only where it works, long links
+        wrap.
+
+### Phase 2: profile
+
+-   [ ] Sections at `/profile/<section>` (Account, Integrations, Gameplay, Appearance), one form with
+        a save bar and Discard.
+-   [ ] Ask for the current password only when the email or password changes.
+-   [ ] Card size and background as choice tiles with previews.
+-   [ ] Custom board backgrounds: a `user_backgrounds` migration (node-pg-migrate) and regenerated
+        `schema.sql`, `/api/backgrounds/<token>`, resized and re-encoded in the browser, rate limited.
+
+### Phase 3: board groundwork
+
+-   [ ] Replace react-dnd with `@dnd-kit/core`: `Droppable`, `Card`, `MovablePanel`, the drag
+        sensors, `HoldTouchSensor`, `DropZoneTracker`, `dragStore`.
+-   [ ] `/dev/board` with canned keyteki game states (dev builds only) and `npm run board:shots`.
+-   [ ] Hover store, memoised cards, pointer-driven panel dragging.
+-   [ ] Apply state deltas inside immer, append the chat log, and resync when a patch fails.
+-   [ ] Send `currentPhase` in the game state.
+-   [ ] Image preloading, the scalable card hitbox and counters, HUD size settings, interface scaling.
+
+### Phase 4: board motion
+
+-   [ ] `flip.js` card flights between zones, carried cards at their picked-up size, slap landings.
+-   [ ] Pile depth, shuffle, counter pops and count-up, animated card rings.
+-   [ ] Animation setting, following `prefers-reduced-motion`.
+
+### Phase 5: adaptive layout
+
+-   [ ] `useBoardLayout` and `adaptiveScale` with the narrow, short and wide modes and hysteresis,
+        frozen while a text box has focus. Specs for `adaptiveScale`.
+-   [ ] Identity stack (left) and pile cluster (right) at the pile scale, with caption plates.
+-   [ ] Creature line fitted without wrapping (shrink, overlap, scroll), the artifact row, both play
+        areas at the same scale.
+-   [ ] Our hand as a tray, the opponent's hand as a back with its count.
+-   [ ] The navbar hidden on phones, safe-area padding, no overscroll. The page never scrolls.
+
+### Phase 6: prompt and scoreboard
+
+-   [ ] `usePromptActions` from `ActivePlayerPrompt`.
+-   [ ] The prompt as the board's midline: turn track along its top, title, text, buttons as chips
+        up to two rows with "More".
+-   [ ] Each end of the midline: avatar, Æmber with the gem, keys, key cost, chains. A +/- stepper
+        in manual mode.
+-   [ ] House choice as large house chips, card and trait lookups in a bottom panel.
+
+### Phase 7: sheets, menu and phone chat
+
+-   [ ] `SheetHost` and `BoardSheet`: piles open in a sheet along the bottom on phones and touch
+        tablets, with peek, full and strip heights.
+-   [ ] Hold a card on touch to preview it with its live state.
+-   [ ] `GameMenu`: settings, shortcuts, mute, manual mode, concede, leave.
+-   [ ] Phone chat drops down from the top as far as the midline, and stays above the keyboard.
+-   [ ] Spectators watch without acting.
+
+### Phase 8: polish
+
+-   [ ] Work through the fixes in throneteki's #3846, #3847 and #3848 for anything that applies.
+-   [ ] Darken cards that can't be used, opponents' too (needs a server change).
+-   [ ] Keyboard shortcuts (#3810), with a setting to turn them off.
+
+## Checks each phase
+
+-   `npm test` and `npm run lint` pass.
+-   Screenshots at 1440px and 390px, dark and light, of every page or board state the phase touches.
+-   New strings are in every locale.
