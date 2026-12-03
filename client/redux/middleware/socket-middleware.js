@@ -19,12 +19,15 @@ import {
 import { api } from '../api';
 import { setAuthTokens } from '../slices/authSlice';
 import { createGameChannel } from './gameChannel';
+import { addClockSample, dropClockSamples, resetClockSync } from '../../clockSync';
 
 let lobbySocket;
 let gameSocket;
 let gameState;
 let gameChannel;
 let resyncing = false;
+let clockTimer;
+const clockEvery = 30000;
 const patcher = jsondiffpatch.create({
     objectHash: (obj, index) => {
         return obj.uuid || obj.name || obj.id || obj._id || '$$index:' + index;
@@ -236,12 +239,29 @@ export const socketMiddleware = (store) => (next) => (action) => {
             })
         );
 
-        gameSocket.on('pong', (responseTime) => {
-            store.dispatch(gamesActions.responseTimeReceived(responseTime));
-        });
+        const pingClock = () => {
+            if (!socket.connected) {
+                return;
+            }
+            const sent = Date.now();
+            socket.volatile.emit('clock', (serverTime) => {
+                if (gameSocket !== socket) {
+                    return;
+                }
+                const received = Date.now();
+                addClockSample({ sent, received, serverTime });
+                store.dispatch(gamesActions.responseTimeReceived(received - sent));
+            });
+        };
+        resetClockSync();
+        clearInterval(clockTimer);
+        clockTimer = setInterval(pingClock, clockEvery);
 
         gameSocket.on('connect', () => {
             gameChannel.reset();
+            // The node may have restarted, or be a different one, so a few quick pings find its time
+            dropClockSamples();
+            [0, 250, 1000, 2000].forEach((wait) => setTimeout(pingClock, wait));
             store.dispatch(gamesActions.socketConnected({ socket: gameSocket }));
         });
 
@@ -347,6 +367,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
             // they refresh.
             const socketToClose = gameSocket;
             setTimeout(() => socketToClose.close(), 0);
+            clearInterval(clockTimer);
         }
         store.dispatch(gamesActions.socketClosed());
         store.dispatch(lobbyActions.gameSocketClosed());

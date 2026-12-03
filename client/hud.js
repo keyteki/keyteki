@@ -54,3 +54,26 @@ const subscribeToAnimations = (listener) => {
 };
 
 export const useAnimations = () => useSyncExternalStore(subscribeToAnimations, getAnimations);
+
+const OverlaysKey = 'keyteki-overlays';
+const overlayListeners = new Set();
+
+export const getOverlays = () => window.localStorage.getItem(OverlaysKey) !== 'off';
+
+export const setOverlays = (enabled) => {
+    if (enabled) {
+        window.localStorage.removeItem(OverlaysKey);
+    } else {
+        window.localStorage.setItem(OverlaysKey, 'off');
+    }
+
+    overlayListeners.forEach((listener) => listener());
+};
+
+const subscribeToOverlays = (listener) => {
+    overlayListeners.add(listener);
+
+    return () => overlayListeners.delete(listener);
+};
+
+export const useOverlays = () => useSyncExternalStore(subscribeToOverlays, getOverlays);

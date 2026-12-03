@@ -3,6 +3,7 @@ import {
     faChevronRight,
     faDownLeftAndUpRightToCenter,
     faFlag,
+    faFlagCheckered,
     faRightFromBracket,
     faUpRightAndDownLeftFromCenter,
     faUsers,
@@ -22,10 +23,12 @@ import {
     useBoardNavbar
 } from '../../../boardLayoutStore';
 import { canFullscreen, toggleFullscreen, useFullscreen } from '../../../fullscreen';
+import { useOverlays } from '../../../hud';
 import { gameSendMessage } from '../../../redux/socketActions';
 import Icon from '../../Icon';
 import { useGameExit } from '../../Navigation/GameContextMenu';
 import { hidesNavbar } from './adaptiveScale';
+import { replayEndOverlay } from './BoardOverlays';
 import { SpectatorDialog, useSpectatorPreview } from './SpectatorList';
 
 const MenuText = ({ label, description, className }) => (
@@ -53,6 +56,7 @@ const GameMenu = ({ items: given, after }) => {
     const spectatorNames = useSpectatorPreview(spectators);
     const muted = !!currentGame?.muteSpectators;
     const manualMode = !!currentGame?.manualMode;
+    const overlays = useOverlays();
 
     useEffect(() => {
         boardNavbarStore.set('gameMenu', menuOpen);
@@ -137,6 +141,8 @@ const GameMenu = ({ items: given, after }) => {
             concede();
         } else if (key === 'leave') {
             requestLeave();
+        } else if (key === 'result') {
+            replayEndOverlay();
         } else {
             items.find((item) => item.key === key)?.run();
         }
@@ -231,6 +237,9 @@ const GameMenu = ({ items: given, after }) => {
                         <Separator />
                         <Dropdown.Section>
                             {[
+                                currentGame?.winner &&
+                                    overlays &&
+                                    menuItem('result', t('Show the result'), faFlagCheckered),
                                 !spectating &&
                                     !currentGame?.winner &&
                                     menuItem('concede', t('Concede'), faFlag),

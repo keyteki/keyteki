@@ -1641,41 +1641,118 @@ pre {
 
 .player-stats {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
+    justify-content: space-between;
+    height: 2.5rem;
+    padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
 }
-.player-stats.panel {
-    margin: 0;
-    border-radius: 0;
-    padding: 5px;
-    position: initial;
-}
-
-.inactive-player {
-    opacity: 0.2;
-}
-
-.inactive-player:before {
-    content: '▶';
-    color: rgba(0, 0, 0, 0.85);
-}
-
-.player-info {
+.bar-stats {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 100%;
+    height: 100%;
+    min-width: 0;
 }
-
-.player-name {
+.bar-stats > * {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 1.875rem;
+    padding-inline: 0.45rem;
+    border-right: 1px solid var(--color-gold-hair);
+}
+.bar-stats > :last-child {
+    border-right: none;
+}
+.bar-player {
+    gap: 0.45rem;
+    padding-left: 0;
+}
+.bar-avatar {
+    position: relative;
+    display: flex;
+    border-radius: 9999px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), 0 0 0 1px var(--color-ink-faint);
+    transition: box-shadow 160ms;
+}
+.player-stats.active .bar-avatar {
+    box-shadow: 0 0 0 2px var(--color-gold),
+        0 0 10px color-mix(in oklab, var(--color-gold) 60%, transparent);
+}
+.bar-name {
+    max-width: 8rem;
+    overflow: hidden;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-ink-dim);
+}
+.player-stats.active .bar-name {
+    color: var(--color-ink);
+}
+[data-board-layout='narrow'] .bar-name {
+    display: none;
+}
+.bar-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+}
+.bar-stat.stepping {
+    gap: 0.3rem;
+}
+.bar-stat-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    height: 100%;
+    padding-inline: 0.2rem;
+    border-radius: 0.25rem;
+    border-bottom: 1px dashed var(--color-gold-line);
+}
+.bar-stat-trigger[data-pressed='true'] {
+    background: var(--color-quiet);
+}
+.stat-step {
     display: inline-flex;
     align-items: center;
-    line-height: 1;
-    font-weight: 700;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 9999px;
+    background: var(--color-quiet);
+    color: var(--color-ink);
+    font-size: 0.625rem;
 }
-
+.stat-step:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+}
+.bar-houses {
+    gap: 0.2rem;
+}
+.bar-houses img {
+    height: 1.625rem;
+    width: auto;
+    opacity: 0.25;
+    transition: opacity 160ms;
+}
+.bar-houses img.active {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--color-gold) 70%, transparent));
+}
+.bar-houses button img:hover {
+    opacity: 0.7;
+}
+.bar-stats .state {
+    border-right: none;
+    padding-inline: 0.45rem;
+}
+.bar-stats [data-keys] img {
+    height: 1.625rem;
+    cursor: default;
+}
 .state {
     height: 30px;
     padding-left: 7px;
@@ -1728,22 +1805,6 @@ pre {
     height: 100%;
     display: block;
 }
-.state.first-player {
-    margin: 0px 5px;
-    padding: 5px;
-    text-align: center;
-    background: color-mix(in oklab, var(--brand) 14%, var(--surface));
-    border-radius: 0.25rem;
-    border: 1px solid color-mix(in oklab, var(--brand) 34%, var(--border));
-}
-.state .gravatar {
-    margin-left: 0;
-}
-.state.player-identity {
-    padding-left: 4px;
-    padding-right: 8px;
-}
-
 .stat-image {
     background-repeat: no-repeat;
     margin-left: 2px;
@@ -1784,50 +1845,9 @@ span.stat-digit {
     @apply inline-flex items-center justify-center w-[0.55em] p-0;
 }
 
-.btn-stat {
-    @apply inline-flex items-center justify-center w-5.5 h-5.5 p-0 rounded-full text-black text-xs leading-none shadow-sm bg-[oklch(0.9_0.004_286)] border-[1.5px] border-solid border-(--table-header-border);
-}
-.btn-stat svg {
-    @apply text-black! fill-black! stroke-black!;
-    stroke-width: 40 !important;
-}
-.btn-stat.btn-stat--plus:hover {
-    @apply bg-[#ffc107];
-}
-.btn-stat.btn-stat--minus:hover {
-    @apply bg-[#dc3545];
-}
-
-.active-player .state svg {
-    color: var(--foreground);
-}
-
-.active-player:before {
-    content: '▶';
-    color: #009648;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    margin-right: 2px;
-}
-
-.inactive-player:before {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    margin-right: 2px;
-}
-
 .chat-status {
     position: absolute;
     right: 10px;
-}
-
-.inactive-house {
-    opacity: 0.2;
-    filter: alpha(opacity=20);
 }
 
 .unforged-key {
@@ -1959,6 +1979,48 @@ span.stat-digit {
 }
 .card-row > .card-wrapper:hover {
     z-index: 30;
+}
+.card-row > .pending-attachment {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: max(0.5rem, calc(-1 * var(--row-overlap, 0px)));
+    border-radius: calc(var(--fit, 1) * 6px);
+    outline: 2px dashed var(--color-gold);
+    outline-offset: 3px;
+    animation: pending-attachment 1.6s ease-in-out infinite;
+}
+.card-row > .pending-attachment > .card-wrapper {
+    margin: 0;
+}
+.pending-attachment-label {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 18%;
+    z-index: 40;
+    padding: 0.1rem 0.25rem;
+    overflow: hidden;
+    background: color-mix(in oklab, var(--color-panel) 92%, transparent);
+    border: 1px solid var(--color-gold-line);
+    color: var(--color-gold);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@keyframes pending-attachment {
+    50% {
+        outline-color: color-mix(in oklab, var(--color-gold) 35%, transparent);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .card-row > .pending-attachment {
+        animation: none;
+    }
 }
 .movable-panel,
 .card-zoom {
@@ -2897,4 +2959,50 @@ span.stat-digit {
     background: none;
     padding: 0;
     box-shadow: none;
+}
+
+.overlay-root {
+    animation: overlay-fade 250ms ease-out backwards;
+}
+.overlay-dim {
+    animation: overlay-fade 300ms ease-out both;
+}
+.overlay-stamp {
+    animation: overlay-stamp 520ms cubic-bezier(0.3, 1.8, 0.5, 1) 450ms both;
+}
+.overlay-after {
+    animation: overlay-after 420ms ease-out var(--after-delay, 600ms) both;
+}
+@keyframes overlay-fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes overlay-stamp {
+    from {
+        opacity: 0;
+        scale: 2.4;
+    }
+}
+@keyframes overlay-after {
+    from {
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+}
+@keyframes overlay-timer {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+[data-motion='off'] :is(.overlay-root, .overlay-dim, .overlay-stamp, .overlay-after) {
+    animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.overlay-root, .overlay-dim, .overlay-stamp, .overlay-after) {
+        animation: none;
+    }
 }

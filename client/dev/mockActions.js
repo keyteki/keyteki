@@ -256,6 +256,8 @@ const setPrompt = (player, prompt) =>
 
 const endGame = (game, winner) => {
     game.winner = winner;
+    game.winReason = 'keys';
+    game.finishedAt = new Date().toISOString();
     for (const player of Object.values(game.players)) {
         setPrompt(player, {
             menuTitle: { text: '{{player}} has won the game!', values: { player: winner } },
@@ -310,6 +312,15 @@ export const mockActions = {
                 log(game, who(name), ` chooses ${player.activeHouse} as their active house`);
             }
         },
+        start: {
+            label: 'Start the game',
+            apply: (game) => {
+                game.id = crypto.randomUUID();
+                game.currentPhase = 'setup';
+                game.startedAt = new Date(Date.now() - 1000).toISOString();
+                Object.values(game.players).forEach((player) => (player.phase = 'setup'));
+            }
+        },
         win: { label: 'Win', apply: (game, name) => endGame(game, name) },
         lose: { label: 'Lose', apply: (game, name) => endGame(game, opponentOf(game, name)) },
         chat: {
@@ -336,9 +347,22 @@ export const mockActions = {
             label: 'Play an action',
             apply: (game, name) => playCard(game, name, fromHand(game, name, 'action'))
         },
+        attaching: {
+            label: 'Start attaching an upgrade',
+            apply: (game, name) => {
+                const card = fromHand(game, name, 'upgrade');
+                pileOf(game, name, 'hand').push({ ...card, beingAttached: true });
+            }
+        },
         upgrade: {
             label: 'Play an upgrade',
-            apply: (game, name) => playCard(game, name, fromHand(game, name, 'upgrade'))
+            apply: (game, name) => {
+                const waiting = take(game, name, 'hand', (one) => one.beingAttached);
+                const card = waiting
+                    ? { ...waiting, beingAttached: false }
+                    : fromHand(game, name, 'upgrade');
+                playCard(game, name, card);
+            }
         },
         discard: {
             label: 'Discard a card',
@@ -536,6 +560,21 @@ export const applyMessage = (game, name, message, args) => {
         } else {
             return false;
         }
+        return true;
+    }
+    if (message === 'changeStat' && game.manualMode) {
+        const [stat, by] = args;
+        const stats = game.players[name].stats;
+        stats[stat] = Math.max(0, (stats[stat] ?? 0) + by);
+        return true;
+    }
+    if (message === 'changeActiveHouse' && game.manualMode) {
+        game.players[name].activeHouse = args[0];
+        return true;
+    }
+    if (message === 'modifyKey' && game.manualMode) {
+        const [colour, forged] = args;
+        game.players[name].stats.keys = { ...game.players[name].stats.keys, [colour]: !forged };
         return true;
     }
     if (message === 'menuButton' && game.winner) {

@@ -107,6 +107,7 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.pendingAttachments = new Set();
         this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {
@@ -1727,6 +1728,7 @@ class Game extends EventEmitter {
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,
                 currentPhase: this.currentPhase,
+                finishedAt: this.finishedAt,
                 forcePassAvailable: this.forcePassAvailable,
                 gameFormat: this.gameFormat,
                 gamePrivate: this.gamePrivate,
@@ -1751,8 +1753,10 @@ class Game extends EventEmitter {
                     };
                 }),
                 started: this.started,
+                startedAt: this.startedAt,
                 swap: this.swap,
                 useGameTimeLimit: this.useGameTimeLimit,
+                winReason: this.winReason,
                 winner: this.winner ? this.winner.name : undefined
             };
         }

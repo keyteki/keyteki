@@ -563,6 +563,7 @@ class GameServer {
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
         socket.registerEvent('resync', this.onResync.bind(this));
+        ioSocket.on('clock', (reply) => typeof reply === 'function' && reply(Date.now()));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
 

@@ -64,7 +64,11 @@ class PlayUpgradeAction extends BasePlayAction {
             !context.playedByCardEffect &&
             context.player.getAdditionalCosts(context).length === 0;
         this.targets[0].properties.buttons = canCancel ? [{ text: 'Cancel', arg: 'cancel' }] : [];
-        return super.resolveTargets(context);
+        const pending = context.game.pendingAttachments;
+        pending.add(context.source);
+        const results = super.resolveTargets(context);
+        context.game.queueSimpleStep(() => pending.delete(context.source));
+        return results;
     }
 
     meetsRequirements(context = this.createContext(), ignoredRequirements) {

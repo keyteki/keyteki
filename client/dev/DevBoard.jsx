@@ -36,7 +36,8 @@ const toggles = [
     ['manual', 'Manual'],
     ['spectate', 'Spectate'],
     ['long', 'Long text'],
-    ['alone', 'No opponent']
+    ['alone', 'No opponent'],
+    ['limit', 'Time limit']
 ];
 
 const queryValue = (name) => new URLSearchParams(window.location.search).get(name);
@@ -81,9 +82,18 @@ const withoutOpponent = (game) => ({
     ...game,
     players: Object.fromEntries(Object.entries(game.players).filter(([name]) => name === viewer))
 });
+const limitStartedAt = new Date(Date.now() - 36 * 60000);
+const withTimeLimit = (game) => ({
+    ...game,
+    useGameTimeLimit: true,
+    gameTimeLimitTime: 40,
+    gameTimeLimitStarted: true,
+    gameTimeLimitStartedAt: limitStartedAt
+});
 const shownState = () => {
-    const { long, spectate, alone } = server.options;
+    const { long, spectate, alone, limit } = server.options;
     let game = server.truth.manualMode ? withMenus(server.truth) : server.truth;
+    game = limit ? withTimeLimit(game) : game;
     game = long ? withLongText(game) : game;
     game = alone ? withoutOpponent(game) : game;
     return spectate ? asSpectator(game) : game;
@@ -290,7 +300,7 @@ const ConnectionToggle = () => {
 };
 
 // Development only: the real game board against a mock server. Choices are kept in the address:
-// ?fixture=crowded&manual=1&spectate=1&long=1&alone=1&lag=300|1000|5000, and &panel=0 hides the controls.
+// ?fixture=crowded&manual=1&spectate=1&long=1&alone=1&limit=1&lag=300|1000|5000, and &panel=0 hides the controls.
 const DevBoard = () => {
     const siteUser = useSelector((state) => state.account.user);
     const [options, setOptions] = useState(() => server.options);

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { motionOff } from '../../../flip';
 import Icon from '../../Icon';
+import { cardHoverStore } from '../cardHoverStore';
 import Messages from '../Messages';
 import { logTiming } from './useLogFeed';
 
@@ -73,7 +74,11 @@ const LogText = ({ entry, hurry, onHold }) => {
     return (
         <div ref={boxRef} className='log-fade min-w-0 flex-1 overflow-hidden'>
             <div ref={textRef} className='log-text mx-auto w-max whitespace-nowrap'>
-                <Messages messages={[entry.message]} />
+                <Messages
+                    messages={[entry.message]}
+                    onCardMouseOver={cardHoverStore.show}
+                    onCardMouseOut={cardHoverStore.clear}
+                />
             </div>
         </div>
     );

@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Card from './Card';
 import Droppable from './Droppable';
@@ -43,9 +44,15 @@ const useRowOverlap = (rowRef, count) => {
     }, [rowRef, count]);
 };
 
-const CardRow = ({ name, cards, props }) => {
+const CardRow = ({ name, cards, props, waiting }) => {
+    const { t } = useTranslation();
     const rowRef = useRef(null);
-    useRowOverlap(rowRef, cards.map((card) => `${card.uuid}:${!!card.exhausted}`).join());
+    useRowOverlap(
+        rowRef,
+        [...cards, ...(waiting ? [waiting] : [])]
+            .map((card) => `${card.uuid}:${!!card.exhausted}`)
+            .join()
+    );
 
     return (
         <div ref={rowRef} className={`card-row ${name}`} data-row={name}>
@@ -68,6 +75,26 @@ const CardRow = ({ name, cards, props }) => {
                     source='play area'
                 />
             ))}
+            {waiting && (
+                <div
+                    className='pending-attachment'
+                    data-pending-attachment=''
+                    title={t('Being attached')}
+                >
+                    <Card
+                        card={waiting}
+                        cardBack={props.cardBack}
+                        disableMouseOver={false}
+                        halfSize={props.user.settings.optionSettings.useHalfSizedCards}
+                        isSpectating
+                        onMouseOut={props.onMouseOut}
+                        onMouseOver={props.onMouseOver}
+                        size={props.user.settings.cardSize}
+                        source='play area'
+                    />
+                    <span className='pending-attachment-label'>{t('Attaching')}</span>
+                </div>
+            )}
         </div>
     );
 };
@@ -106,7 +133,13 @@ const PlayerBoard = (props) => {
         <div className={className} data-flip-owner={props.owner}>
             <Droppable source='play area'>
                 {rows.map((row) => (
-                    <CardRow key={row.name} name={row.name} cards={row.cards} props={props} />
+                    <CardRow
+                        key={row.name}
+                        name={row.name}
+                        cards={row.cards}
+                        props={props}
+                        waiting={row.name === 'creatures' ? props.pendingAttachment : undefined}
+                    />
                 ))}
             </Droppable>
         </div>
@@ -125,6 +158,7 @@ PlayerBoard.propTypes = {
     onMouseOut: PropTypes.func,
     onMouseOver: PropTypes.func,
     owner: PropTypes.string,
+    pendingAttachment: PropTypes.object,
     rowDirection: PropTypes.oneOf(['default', 'reverse']),
     tide: PropTypes.string,
     user: PropTypes.object

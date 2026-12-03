@@ -1581,6 +1581,7 @@ class Card extends EffectSource {
             cardPrintedAmber: tokenCardOrThis.cardPrintedAmber,
             powerPrinted: tokenCardOrThis.powerPrinted,
             armorPrinted: tokenCardOrThis.armorPrinted,
+            beingAttached: this.game.pendingAttachments.has(this),
             modifiedPower: this.power,
             stunned: this.stunned,
             taunt: this.getType() === 'creature' && !!this.getKeywordValue('taunt'),

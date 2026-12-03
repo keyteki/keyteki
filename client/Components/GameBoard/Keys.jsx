@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { gameSendMessage } from '../../redux/socketActions';
 import { motionOff } from '../../flip';
 
-const KeyImages = {};
+export const KeyImages = {};
 const KeyColours = ['red', 'blue', 'yellow'];
 for (const colour of KeyColours) {
     KeyImages[colour] = {

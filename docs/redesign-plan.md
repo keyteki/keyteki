@@ -217,8 +217,9 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
         `type: 'chat'`.
 -   [x] Fabric card canvases (cards, card backs, identity) draw at the size they show times the
         pixel ratio, and again when that size changes: the browser blurs a canvas it shrinks.
--   [ ] Each player's bar: avatar, Æmber with the gem, keys, key cost, chains. A +/- stepper in
-        manual mode.
+-   [x] Each player's bar: avatar (ringed in gold on their turn), name, keys, Æmber, chains, key
+        cost, houses and deck. In manual mode Æmber and chains get a +/- stepper, which on phones
+        opens from the stat in a popover.
 -   [x] The tide, prophecies and token cards stay with their players (chosen from mock-ups, option
         A): prophecies 2×2 in their owner's strip beside the identity, opening over that side on
         phones; the token card peeking from behind the identity; the tide on the midline, a card
@@ -228,12 +229,17 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [x] House choice as large house chips, for the turn's house (buttons with house icons) and
         abilities' (`house-select`), compact when there are more than six. Card and trait lookups
         sit in the dock's options line, in the column's More panel, and inline in the panel.
--   [ ] Start and end overlays (`BoardOverlays`): the players at the start, the winner and standings
-        at the end, with Continue and Rematch. The server sends the result, why it ended, and when
-        the game started and finished. An overlays setting turns them off.
--   [ ] Clocks restyled (chess clock and time limit), kept in step with the server's time
-        (`clockSync.js`).
--   [ ] An upgrade being attached is marked while its creature is chosen, face up to the opponent.
+-   [x] Start and end overlays (`BoardOverlays`): the players and their decks at the start, the
+        winner, why they won, keys, Æmber and time played at the end, with the Continue and Rematch
+        choices. The server sends `winReason`, `startedAt` and `finishedAt`. Seen overlays are kept
+        for the session, the game menu shows the result again, and a setting turns them off. Dev
+        board action "Start the game".
+-   [x] The time limit clock, restyled at the end of the opponent's bar, and the time played when
+        there is no limit. Kept in step with the server's time (`clockSync.js`, a `clock` ping that
+        also gives the response time again). Keyteki offers no chess clock. Dev board toggle `limit`.
+-   [x] An upgrade being attached is shown face up to both players beside its player's creatures,
+        marked "Attaching", while its creature is chosen (`game.pendingAttachments`). Dev board
+        action "Start attaching an upgrade".
 
 ### Phase 7: sheets, menu and phone chat
 

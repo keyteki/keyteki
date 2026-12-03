@@ -12,6 +12,7 @@ import CarriedCard from './CarriedCard';
 import ConnectionLost from './ConnectionLost';
 import DropZoneTracker from './DropZoneTracker';
 import Droppable from './Droppable';
+import BoardOverlays from './Adaptive/BoardOverlays';
 import FitRow from './Adaptive/FitRow';
 import HandFan from './Adaptive/HandFan';
 import { showsTide } from './Adaptive/adaptiveScale';
@@ -34,6 +35,7 @@ import { canShowDeckName, getMatchRecord, isSpectating, normalizePlayer } from '
 import GameChat from './GameChat';
 import GameConfigurationModal from './GameConfigurationModal';
 import PlayerBoard from './PlayerBoard';
+import { findPendingAttachment, withoutPendingAttachment } from './pendingAttachment';
 import { PopupHostContext } from './PopupContainer';
 import PlayerStats from './PlayerStats';
 import SquishableCardPanel from './SquishableCardPanel';
@@ -43,7 +45,7 @@ import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../fl
 import { playAmber } from './amberFlight';
 import { useMotionEnabled } from '../../motion';
 import { forgetShuffles, playShuffles } from '../../shuffle';
-import TimeLimitClock from './TimeLimitClock';
+import GameClock from './GameClock';
 
 const hasDenseRow = (player) => {
     const cardsInPlay = player?.cardPiles?.cardsInPlay || [];
@@ -448,18 +450,9 @@ const Board = ({ cards, currentGame, user }) => {
         sendGameMessage('toggleManualMode');
     };
 
-    const timeLimitClock = currentGame.useGameTimeLimit ? (
-        <TimeLimitClock
-            timeLimitStarted={currentGame.gameTimeLimitStarted}
-            timeLimitStartedAt={currentGame.gameTimeLimitStartedAt}
-            timeLimit={currentGame.gameTimeLimitTime}
-            paused={!!currentGame.winner && thisPlayer.promptTitle === 'Game Won'}
-        />
-    ) : null;
-
     const sortedHand = useMemo(
         () =>
-            [...(thisPlayer.cardPiles.hand || [])].sort((a, b) =>
+            [...(withoutPendingAttachment(thisPlayer.cardPiles.hand) || [])].sort((a, b) =>
                 (a.printedHouse || '').localeCompare(b.printedHouse || '')
             ),
         [thisPlayer.cardPiles.hand]
@@ -540,7 +533,7 @@ const Board = ({ cards, currentGame, user }) => {
                 )}
                 {absent ? null : !isMe ? (
                     <HandFan
-                        cards={player.cardPiles.hand || []}
+                        cards={withoutPendingAttachment(player.cardPiles.hand) || []}
                         playerName={name}
                         cardBack={cardBack}
                         size={cardSize}
@@ -589,6 +582,7 @@ const Board = ({ cards, currentGame, user }) => {
                     onMouseOut={cardHoverStore.clear}
                     onMouseOver={cardHoverStore.show}
                     owner={name}
+                    pendingAttachment={findPendingAttachment(player.cardPiles.hand)}
                     rowDirection={side === 'top' ? 'reverse' : 'default'}
                     tide={player.stats?.tide}
                     user={user}
@@ -624,7 +618,7 @@ const Board = ({ cards, currentGame, user }) => {
 
     const topBar = (
         <FitRow className='board-bar top'>
-            <PlayerStats {...statsProps(otherPlayer, false)} />
+            <PlayerStats {...statsProps(otherPlayer, false)} aside={<GameClock />} />
         </FitRow>
     );
 
@@ -675,9 +669,7 @@ const Board = ({ cards, currentGame, user }) => {
             onMouseOver={cardHoverStore.show}
             onMouseOut={cardHoverStore.clear}
             showLog={!showMessages}
-        >
-            {timeLimitClock}
-        </PromptBar>
+        />
     );
 
     const chat = (
@@ -711,6 +703,14 @@ const Board = ({ cards, currentGame, user }) => {
                         data-tide={tideShown ? '' : undefined}
                         style={boardStyle}
                     >
+                        <BoardOverlays
+                            thisPlayer={thisPlayer}
+                            otherPlayer={otherPlayer}
+                            spectating={spectating}
+                            onButtonClick={(button) =>
+                                onCommand(button.command, button.arg, button.uuid, button.method)
+                            }
+                        />
                         {showModal && (
                             <GameConfigurationModal
                                 optionSettings={thisPlayer.optionSettings}

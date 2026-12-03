@@ -21,8 +21,10 @@ import {
     InterfaceSizes,
     setAnimations,
     setInterfaceSize,
+    setOverlays,
     useAnimations,
-    useInterfaceSize
+    useInterfaceSize,
+    useOverlays
 } from '../../hud';
 import { useBrowserReducedMotion } from '../../motion';
 
@@ -43,6 +45,7 @@ const AppearanceSettings = ({ user, formProps }) => {
     const theme = useSyncExternalStore(subscribeToTheme, getThemePreference);
     const interfaceSize = useInterfaceSize();
     const animations = useAnimations();
+    const overlays = useOverlays();
     const reducedMotion = useBrowserReducedMotion();
     const fileInput = useRef();
     const [isPreparing, setIsPreparing] = useState(false);
@@ -176,6 +179,14 @@ const AppearanceSettings = ({ user, formProps }) => {
                     isSelected={animations && !reducedMotion}
                     isDisabled={reducedMotion}
                     onValueChange={setAnimations}
+                />
+                <SettingSwitch
+                    label={t('Show the start and end of a game')}
+                    hint={t(
+                        'The players over the board as a game begins, and the result when it ends. Changes straight away, on this device.'
+                    )}
+                    isSelected={overlays}
+                    onValueChange={setOverlays}
                 />
             </Group>
             <Group title={t('Cards')} className='flex flex-col gap-3'>

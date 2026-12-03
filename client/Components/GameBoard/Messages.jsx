@@ -234,11 +234,13 @@ const Messages = ({ messages, onCardMouseOver, onCardMouseOut }) => {
                     <span
                         key={index++}
                         className='cursor-pointer text-gold hover:text-ink'
-                        onMouseOver={onCardMouseOver.bind(this, {
-                            image: <CardImage card={{ ...fragment, location: 'zoom' }} />,
-                            size: 'normal',
-                            zoomClass: 'from-chat'
-                        })}
+                        onMouseOver={() =>
+                            onCardMouseOver?.({
+                                image: <CardImage card={{ ...fragment, location: 'zoom' }} />,
+                                size: 'normal',
+                                zoomClass: 'from-chat'
+                            })
+                        }
                         onMouseOut={onCardMouseOut}
                     >
                         {cardLabel}

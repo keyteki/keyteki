@@ -8,7 +8,7 @@ import {
     faPlus,
     faWrench
 } from '@fortawesome/free-solid-svg-icons';
-import { toast } from '@heroui/react';
+import { Popover, toast } from '@heroui/react';
 import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,10 +17,11 @@ import { gameSendMessage } from '../../redux/socketActions';
 import Icon from '../Icon';
 
 import { Constants } from '../../constants';
-import Avatar from '../Site/Avatar';
+import UserAvatar from '../Site/UserAvatar';
 
 import { boardZoom } from './boardZoom';
 import GameMenu from './Adaptive/GameMenu';
+import { useLayoutMode } from './Adaptive/useBoardLayout';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
 import { useCountMotion } from './useCountMotion';
@@ -41,8 +42,24 @@ const StatValue = ({ id, value, showsChange }) => {
     );
 };
 
+const StepButton = ({ label, icon, onPress }) => (
+    <button
+        type='button'
+        title={label}
+        aria-label={label}
+        className='stat-step'
+        onClick={(event) => {
+            event.preventDefault();
+            onPress();
+        }}
+    >
+        <Icon icon={icon} />
+    </button>
+);
+
 const PlayerStats = ({
     activeHouse,
+    aside,
     activePlayer,
     deck,
     houses,
@@ -64,89 +81,71 @@ const PlayerStats = ({
 }) => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
+    const compact = useLayoutMode() !== 'wide';
+    const edge = showMessages ? 'bottom' : 'top';
+    const name = user?.username;
 
-    const getStatValueOrDefault = (stat) => {
-        if (!stats) {
-            return 0;
-        }
+    const valueOf = (stat) => stats?.[stat] || 0;
+    const change = (stat, by) => dispatch(gameSendMessage('changeStat', stat, by));
 
-        return stats[stat] || 0;
-    };
-
-    const getHouse = (house) => {
-        let houseTitle = t(house);
-        return houseTitle[0].toUpperCase() + houseTitle.slice(1);
-    };
-
-    const getButton = (stat, name, statToSet = stat) => {
-        return (
-            <div className='state' title={t(name)}>
-                {showControls ? (
-                    <a
-                        href='#'
-                        className='btn-stat btn-stat--minus'
-                        onClick={() => {
-                            dispatch(gameSendMessage('changeStat', statToSet, -1));
-                        }}
-                    >
-                        <Icon icon={faMinus} title='-' />
-                    </a>
-                ) : null}
-                <StatValue
-                    id={`${user?.username}:${stat}`}
-                    value={getStatValueOrDefault(stat)}
-                    showsChange
-                />{' '}
-                <div className={`stat-image ${stat}`} />
-                {showControls ? (
-                    <a
-                        href='#'
-                        className='btn-stat btn-stat--plus'
-                        onClick={() => {
-                            dispatch(gameSendMessage('changeStat', statToSet, 1));
-                        }}
-                    >
-                        <Icon icon={faPlus} title='+' />
-                    </a>
-                ) : null}
-            </div>
+    const stat = (code, label, { changes = false, showsChange = true } = {}) => {
+        const shown = (
+            <>
+                <StatValue id={`${name}:${code}`} value={valueOf(code)} showsChange={showsChange} />
+                <div className={`stat-image ${code}`} />
+            </>
         );
-    };
-
-    const getKeyCost = () => {
-        return (
-            <div className='state' title={t('Current Key Cost')}>
-                <StatValue
-                    id={`${user?.username}:keyCost`}
-                    value={getStatValueOrDefault('keyCost')}
+        const stepper = (
+            <>
+                <StepButton
+                    label={t('Lower {{stat}}', { stat: label })}
+                    icon={faMinus}
+                    onPress={() => change(code, -1)}
                 />
-                <div className='stat-image keyCost' />
+                {shown}
+                <StepButton
+                    label={t('Raise {{stat}}', { stat: label })}
+                    icon={faPlus}
+                    onPress={() => change(code, 1)}
+                />
+            </>
+        );
+        const steps = changes && showControls;
+        return (
+            <div
+                className={classNames('bar-stat', { stepping: steps && !compact })}
+                title={label}
+                aria-label={`${label}: ${valueOf(code)}`}
+                data-stat={code}
+            >
+                {steps && compact ? (
+                    <Popover>
+                        <Popover.Trigger className='bar-stat-trigger'>{shown}</Popover.Trigger>
+                        <Popover.Content
+                            placement={edge === 'top' ? 'bottom' : 'top'}
+                            offset={6}
+                            className='rounded-none border border-gold-line bg-panel/95'
+                        >
+                            <Popover.Dialog
+                                aria-label={label}
+                                className={classNames(boardZoom, 'bar-stat stepping px-3 py-2')}
+                            >
+                                {stepper}
+                            </Popover.Dialog>
+                        </Popover.Content>
+                    </Popover>
+                ) : steps ? (
+                    stepper
+                ) : (
+                    shown
+                )}
             </div>
         );
     };
 
-    const getHouses = () => {
-        if (deck.uuid) {
-            return (
-                <div className='state'>
-                    {houses.map((house) => (
-                        <img
-                            key={house}
-                            onClick={() => {
-                                if (showControls) {
-                                    dispatch(gameSendMessage('changeActiveHouse', house));
-                                }
-                            }}
-                            className={`block h-auto max-w-full ${
-                                activeHouse === house ? 'active' : 'inactive'
-                            }-house`}
-                            src={Constants.IdBackHousePaths[house]}
-                            title={getHouse(house)}
-                        />
-                    ))}
-                </div>
-            );
-        }
+    const houseOf = (house) => {
+        const title = t(house);
+        return title[0].toUpperCase() + title.slice(1);
     };
 
     const writeChatToClipboard = (event) => {
@@ -167,37 +166,77 @@ const PlayerStats = ({
             .catch((err) => toast.danger(`Could not copy game chat: ${err}`));
     };
 
-    let playerAvatar = (
-        <div className='state player-identity'>
-            <div
-                className={`pr-1 player-info ${activePlayer ? 'active-player' : 'inactive-player'}`}
-            >
-                <Avatar imgPath={user?.avatar} />
-                <span className='player-name'>{user?.username || t('Noone')}</span>
-            </div>
-        </div>
-    );
-
-    let statsClass = classNames('panel player-stats', boardZoom);
-
     return (
-        <div className={statsClass} data-flip-owner={user?.username}>
-            <div className='state'>
-                {playerAvatar}
-                <Keys keys={stats.keys} manualMode={manualMode} />
-                {getButton('amber', t('Amber'))}
-                {getButton('chains', t('Chains'))}
-                {getKeyCost()}
-
-                {houses ? getHouses() : null}
-                <IdentityCard
-                    deck={deck}
-                    showDeckName={showDeckName}
-                    onMouseOut={onMouseOut}
-                    onMouseOver={onMouseOver}
-                />
+        <div
+            className={classNames('player-stats', boardZoom, { active: activePlayer })}
+            data-flip-owner={name}
+            data-stats-bar={name}
+        >
+            <div className='bar-stats'>
+                <div
+                    className='bar-player'
+                    title={
+                        activePlayer ? t('{{player}} is taking their turn', { player: name }) : name
+                    }
+                >
+                    <span className='bar-avatar'>
+                        <UserAvatar
+                            username={name}
+                            avatar={user?.avatar}
+                            className='h-7 w-7 text-xs'
+                        />
+                    </span>
+                    <span className='bar-name'>{name || t('Noone')}</span>
+                </div>
+                {stats && (
+                    <>
+                        <Keys keys={stats.keys} manualMode={manualMode} />
+                        {stat('amber', t('Amber'), { changes: true })}
+                        {stat('chains', t('Chains'), { changes: true })}
+                        {stat('keyCost', t('Current Key Cost'), { showsChange: false })}
+                    </>
+                )}
+                {deck?.uuid && houses && (
+                    <div className='bar-houses'>
+                        {houses.map((house) => {
+                            const label = houseOf(house);
+                            const image = (
+                                <img
+                                    src={Constants.IdBackHousePaths[house]}
+                                    alt={label}
+                                    className={activeHouse === house ? 'active' : undefined}
+                                />
+                            );
+                            return showControls ? (
+                                <button
+                                    key={house}
+                                    type='button'
+                                    title={label}
+                                    onClick={() =>
+                                        dispatch(gameSendMessage('changeActiveHouse', house))
+                                    }
+                                >
+                                    {image}
+                                </button>
+                            ) : (
+                                <span key={house} title={label}>
+                                    {image}
+                                </span>
+                            );
+                        })}
+                    </div>
+                )}
+                {deck && (
+                    <IdentityCard
+                        deck={deck}
+                        showDeckName={showDeckName}
+                        onMouseOut={onMouseOut}
+                        onMouseOver={onMouseOver}
+                    />
+                )}
             </div>
 
+            {aside}
             {showMessages && (
                 <GameMenu
                     items={[
