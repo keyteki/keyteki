@@ -30,6 +30,24 @@ describe('UserService', function () {
         expect(user.settings.optionSettings.emailUpdates).toBe(true);
     });
 
+    it('should save the board settings, and keep them when a save has none', async function () {
+        const user = await userService.getUserById(added.id);
+        const details = user.getDetails();
+        details.settings.hud = { cards: 1.2, keyboardShortcuts: false };
+        await userService.update(details);
+        expect((await userService.getUserById(added.id)).getDetails().settings.hud).toEqual({
+            cards: 1.2,
+            keyboardShortcuts: false
+        });
+
+        delete details.settings.hud;
+        await userService.update(details);
+        expect((await userService.getUserById(added.id)).getDetails().settings.hud).toEqual({
+            cards: 1.2,
+            keyboardShortcuts: false
+        });
+    });
+
     it('should report the username and email as taken', async function () {
         expect(await userService.doesUserExist('PLAYER')).toBe(true);
         expect(await userService.doesEmailExist('player@example.com')).toBe(true);

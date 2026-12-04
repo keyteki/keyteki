@@ -46,7 +46,7 @@ describe('card clicks from a closed prompt', function () {
 
     it('ignores a drop from a prompt that has closed', function () {
         this.game.manualMode = true;
-        this.game.drop(this.player1Object.name, this.troll.uuid, 'hand', 'discard', 'closed');
+        this.game.drop(this.player1Object.name, this.troll.uuid, 'hand', 'discard', null, 'closed');
 
         expect(this.troll.location).toBe('hand');
     });

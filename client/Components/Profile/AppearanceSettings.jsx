@@ -14,26 +14,9 @@ import {
     prepareBackground
 } from './prepareBackground';
 import { BuiltInBackgrounds, DefaultBackground } from '../../backgrounds';
-import { Constants } from '../../constants';
 import { useRemoveBackgroundMutation, useUploadBackgroundMutation } from '../../redux/api';
 import { getThemePreference, setThemePreference, subscribeToTheme } from '../../theme';
-import {
-    InterfaceSizes,
-    setAnimations,
-    setInterfaceSize,
-    setOverlays,
-    useAnimations,
-    useInterfaceSize,
-    useOverlays
-} from '../../hud';
-import { useBrowserReducedMotion } from '../../motion';
-
-const CardSizes = [
-    { name: 'small', label: 'small', width: 'w-6' },
-    { name: 'normal', label: 'normal', width: 'w-10' },
-    { name: 'large', label: 'large', width: 'w-14' },
-    { name: 'x-large', label: 'extra-large', width: 'w-20' }
-];
+import HudSettings from './HudSettings';
 
 const previewClassName = 'mb-1 aspect-video w-full rounded-sm border border-edge object-cover';
 
@@ -43,10 +26,6 @@ const AppearanceSettings = ({ user, formProps }) => {
     const { t } = useTranslation();
     const { values, setFieldValue } = formProps;
     const theme = useSyncExternalStore(subscribeToTheme, getThemePreference);
-    const interfaceSize = useInterfaceSize();
-    const animations = useAnimations();
-    const overlays = useOverlays();
-    const reducedMotion = useBrowserReducedMotion();
     const fileInput = useRef();
     const [isPreparing, setIsPreparing] = useState(false);
     const [uploadBackground, { isLoading: isUploading }] = useUploadBackgroundMutation();
@@ -149,73 +128,8 @@ const AppearanceSettings = ({ user, formProps }) => {
                     ]}
                 />
             </Group>
-            <Group
-                title={t('Interface size')}
-                description={t(
-                    'The prompt, player bars and chat on the game board. Changes straight away, on this device.'
-                )}
-            >
-                <RadioField
-                    aria-label={t('Interface size')}
-                    orientation='horizontal'
-                    value={interfaceSize}
-                    onChange={setInterfaceSize}
-                    options={Object.keys(InterfaceSizes).map((size) => ({
-                        value: size,
-                        label: capitalise(t(size))
-                    }))}
-                />
-            </Group>
-            <Group title={t('Animation')}>
-                <SettingSwitch
-                    label={t('Animate the game board')}
-                    hint={
-                        reducedMotion
-                            ? t('Your device asks for reduced motion, so the board stays still.')
-                            : t(
-                                  'Cards move between places instead of jumping. Changes straight away, on this device.'
-                              )
-                    }
-                    isSelected={animations && !reducedMotion}
-                    isDisabled={reducedMotion}
-                    onValueChange={setAnimations}
-                />
-                <SettingSwitch
-                    label={t('Show the start and end of a game')}
-                    hint={t(
-                        'The players over the board as a game begins, and the result when it ends. Changes straight away, on this device.'
-                    )}
-                    isSelected={overlays}
-                    onValueChange={setOverlays}
-                />
-            </Group>
+            <HudSettings value={values.hud} onChange={(hud) => setFieldValue('hud', hud)} />
             <Group title={t('Cards')} className='flex flex-col gap-3'>
-                <RadioField
-                    aria-label={t('Card Image Size')}
-                    value={values.cardSize}
-                    onChange={(value) => setFieldValue('cardSize', value)}
-                    optionsClassName='grid grid-cols-2 gap-2 sm:grid-cols-4'
-                >
-                    {CardSizes.map((size) => (
-                        <RadioOption
-                            key={size.name}
-                            value={size.name}
-                            className={tileClassName}
-                            contentClassName='w-full items-start'
-                        >
-                            <span className='flex min-w-0 flex-1 flex-col gap-1'>
-                                <span className='flex h-32 items-end justify-center rounded-sm bg-well pb-2'>
-                                    <img
-                                        src={Constants.DefaultCard}
-                                        alt=''
-                                        className={`${size.width} aspect-5/7 h-auto rounded-sm object-cover shadow-md`}
-                                    />
-                                </span>
-                                {capitalise(t(size.label))}
-                            </span>
-                        </RadioOption>
-                    ))}
-                </RadioField>
                 <div>
                     <SettingSwitch
                         label={t('Use half sized card images')}

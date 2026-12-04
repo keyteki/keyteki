@@ -521,12 +521,18 @@ class Game extends EventEmitter {
      * @param {String} cardId - uuid of card
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
+     * @param {String} [parentId] - uuid of the card in play it was put under, when target is 'under'
      * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
-    drop(playerName, cardId, source, target, promptId) {
+    drop(playerName, cardId, source, target, parentId, promptId) {
         let player = this.getPlayerByName(playerName);
 
         if (!player || player.isStalePrompt(promptId)) {
+            return;
+        }
+
+        if (target === 'under') {
+            player.dropUnder(cardId, source, this.findAnyCardInPlayByUuid(parentId));
             return;
         }
 

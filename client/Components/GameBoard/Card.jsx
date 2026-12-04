@@ -11,6 +11,7 @@ import SquishableCardPanel from './SquishableCardPanel';
 import { canDrag as canDragCard } from './dropTargets';
 import { useIsCarried } from './dragStore';
 import { pulseCard, turnCard } from '../../flip';
+import { useRenderCount } from '../../perf';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -58,6 +59,7 @@ const CardView = ({
     style,
     wrapped = true
 }) => {
+    useRenderCount('Card');
     const { i18n } = useTranslation();
 
     const sizeClass = {

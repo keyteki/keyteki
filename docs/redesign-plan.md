@@ -266,16 +266,16 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 
 ### Phase 8: polish
 
--   [ ] Work through the fixes in throneteki's #3846, #3847 and #3848 for anything that applies.
--   [ ] Darken cards that can't be used, opponents' too (needs a server change).
--   [ ] Keyboard shortcuts (#3810), with a setting to turn them off.
--   [ ] Hold a carried card over a card in play to put it underneath (`underHold.js`, a server
+-   [x] Work through the fixes in throneteki's #3846, #3847 and #3848 for anything that applies.
+-   [x] Darken cards that can't be used, opponents' too (needs a server change).
+-   [x] Keyboard shortcuts (#3810), with a setting to turn them off.
+-   [x] Hold a carried card over a card in play to put it underneath (`underHold.js`, a server
         drop change).
--   [ ] Board settings (animations, overlays) saved to the account, as throneteki's `hudSettings`.
--   [ ] Card and interface size sliders, as throneteki's `HudSettings`, with a live preview and a
+-   [x] Board settings (animations, overlays) saved to the account, as throneteki's `hudSettings`.
+-   [x] Card and interface size sliders, as throneteki's `HudSettings`, with a live preview and a
         warning when the board won't fit, in place of the card size tiles and the three interface
         sizes.
--   [ ] `?perf` render counts (`perf.js`).
+-   [x] `?perf` render counts (`perf.js`).
 
 ## Checks each phase
 

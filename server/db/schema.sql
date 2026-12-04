@@ -640,7 +640,8 @@ CREATE TABLE public."Users" (
     "ActivationTokenExpiry" timestamp without time zone,
     "RegisterIp" text,
     "Settings_ShowAccolades" boolean DEFAULT true,
-    "Settings_EmailUpdates" boolean DEFAULT true NOT NULL
+    "Settings_EmailUpdates" boolean DEFAULT true NOT NULL,
+    "Settings_Hud" jsonb
 );
 
 --

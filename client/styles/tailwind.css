@@ -1980,6 +1980,11 @@ span.stat-digit {
 .card-row > .card-wrapper:hover {
     z-index: 30;
 }
+[data-under-target] > .card-frame {
+    border-radius: calc(var(--fit, 1) * 6px);
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+}
 .card-row > .pending-attachment {
     position: relative;
     display: flex;
@@ -2699,6 +2704,30 @@ span.stat-digit {
 .prompt-bar.panel .prompt-chip {
     height: 2.125rem;
     font-size: 0.875rem;
+}
+.prompt-key {
+    display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+    .prompt-chip:has(.prompt-key) {
+        padding-inline: 1.375rem;
+    }
+    .prompt-key {
+        position: absolute;
+        top: 50%;
+        left: 0.5rem;
+        display: block;
+        translate: 0 -50%;
+        font-family: var(--font-sans);
+        font-size: 0.625rem;
+        line-height: 1;
+        opacity: 0.6;
+        pointer-events: none;
+    }
+    .prompt-house .prompt-key {
+        top: 0.5rem;
+        translate: none;
+    }
 }
 .prompt-chip.full {
     width: 100%;

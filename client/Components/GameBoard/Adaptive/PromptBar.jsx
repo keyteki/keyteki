@@ -17,6 +17,7 @@ import { useWaitingForServer } from '../serverWait';
 import WaitingChip from '../WaitingChip';
 import { TrackOrLog } from './LogFeed';
 import { useLogFeed } from './useLogFeed';
+import { useRenderCount } from '../../../perf';
 
 const keyIcons = Object.fromEntries(
     ['blue', 'red', 'yellow'].flatMap((color) => [
@@ -70,6 +71,9 @@ const ButtonIcon = ({ icon }) =>
         <span className={`h-5 w-5 shrink-0 bg-cover bg-center bg-no-repeat icon-${icon}`} />
     );
 
+const ShortcutKey = ({ shortcut }) =>
+    shortcut ? <kbd className='prompt-key'>{shortcut}</kbd> : null;
+
 const Chip = ({ button, full, onPress, onMouseOver, onMouseOut }) => (
     <button
         type='button'
@@ -94,6 +98,7 @@ const Chip = ({ button, full, onPress, onMouseOver, onMouseOut }) => (
         }
         onMouseOut={button.card ? onMouseOut : undefined}
     >
+        <ShortcutKey shortcut={button.shortcut} />
         {button.icon && <ButtonIcon icon={button.icon} />}
         <span className='truncate'>{button.text}</span>
         {button.pending && (
@@ -129,6 +134,7 @@ const HouseChips = ({ buttons, onPress }) => {
                         data-disabled={button.disabled || undefined}
                         onClick={(event) => onPress(button, event)}
                     >
+                        <ShortcutKey shortcut={button.shortcut} />
                         <img src={Constants.HouseIconPaths[house]} alt='' />
                         <span>{t(house)}</span>
                         {button.pending && (
@@ -341,6 +347,7 @@ const PromptBar = ({
     showLog = true,
     children
 }) => {
+    useRenderCount('PromptBar');
     const { t } = useTranslation();
     const messages = useSelector((state) => state.lobby.currentGame?.messages);
     const feed = useLogFeed(messages, { enabled: showLog });

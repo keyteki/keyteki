@@ -39,13 +39,13 @@ const apply = (values) => {
     }
 };
 
-export const useBoardLayout = ({ containerRef, fitRef, players, cardSize, halfSize }) => {
+export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfSize }) => {
     const [mode, setMode] = useState(null);
     const widestRow = widestRowUnits(players, halfSize);
     const contentRef = useRef(null);
     const stripExtra = stripExtraUnits(players);
     const tide = showsTide(players);
-    contentRef.current = { widestRow, cardSize, halfSize, stripExtra, tide };
+    contentRef.current = { widestRow, cardScale, halfSize, stripExtra, tide };
     const updateRef = useRef(null);
 
     useLayoutEffect(() => {
@@ -139,7 +139,7 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardSize, halfSi
 
     useLayoutEffect(() => {
         updateRef.current?.();
-    }, [widestRow, cardSize, halfSize, stripExtra, tide]);
+    }, [widestRow, cardScale, halfSize, stripExtra, tide]);
 
     return mode ?? 'wide';
 };

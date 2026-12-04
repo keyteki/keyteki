@@ -521,8 +521,21 @@ export const mockActions = {
 
 export const applyMessage = (game, name, message, args) => {
     if (message === 'drop') {
-        const [uuid, source, target] = args;
-        if (game.manualMode) {
+        const [uuid, source, target, parentUuid] = args;
+        if (game.manualMode && target === 'under') {
+            const parent = Object.values(game.players)
+                .flatMap((player) => player.cardPiles.cardsInPlay ?? [])
+                .find((card) => card.uuid === parentUuid);
+            const card = parent && take(game, name, source, (one) => one.uuid === uuid);
+            if (card) {
+                const hidden = ['hand', 'deck', 'archives'].includes(source);
+                parent.childCards = [
+                    ...(parent.childCards ?? []),
+                    { ...(hidden ? facedown(card.uuid, name) : card), location: 'under' }
+                ];
+                log(game, who(name), ' places ', hidden ? 'a card' : card, ' under ', parent);
+            }
+        } else if (game.manualMode) {
             moveCard(game, name, uuid, source, target);
         } else if (source === 'hand') {
             playDropped(game, name, uuid, target);

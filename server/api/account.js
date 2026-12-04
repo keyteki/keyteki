@@ -15,6 +15,7 @@ const BanlistService = require('../services/BanlistService');
 const PatreonService = require('../services/PatreonService');
 const util = require('../util.js');
 const FailureLimiter = require('../FailureLimiter.js');
+const { sanitizeHud } = require('../hudSettings.js');
 const { buildPngPath, removePng, sanitizePathSegment } = require('../imageFiles.js');
 const {
     accountTokenLimiter,
@@ -905,6 +906,7 @@ module.exports.init = function (server, options) {
             user.settings = userToSet.settings;
             user.settings.avatar = oldAvatar;
             user.settings.customBackground = oldCustomBg;
+            user.settings.hud = sanitizeHud(userToSet.settings?.hud);
 
             if (userToSet.password && userToSet.password !== '') {
                 user.password = await bcrypt.hash(userToSet.password, 10);

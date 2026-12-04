@@ -6,6 +6,7 @@ const Deck = require('./deck');
 const ClockSelector = require('./Clocks/ClockSelector');
 const PlayableLocation = require('./playablelocation');
 const PlayerPromptState = require('./playerpromptstate');
+const PlaceUnderAction = require('./GameActions/PlaceUnderAction');
 const { EVENTS } = require('./Events/types');
 
 class Player extends GameObject {
@@ -468,6 +469,42 @@ class Player extends GameObject {
         } else {
             this.moveCard(card, target);
         }
+    }
+
+    /**
+     * Puts a card under one in play, in manual mode. Cards from hidden piles go facedown.
+     */
+    dropUnder(cardId, source, parent) {
+        const list = this.getSourceList(source);
+        const card = Array.isArray(list) ? list.find((card) => card.uuid === cardId) : undefined;
+        if (
+            !this.game.manualMode ||
+            !card ||
+            !parent ||
+            card === parent ||
+            card.location !== source ||
+            parent.location !== 'play area'
+        ) {
+            return;
+        }
+
+        const facedown = ['hand', 'deck', 'archives'].includes(source);
+        const placeUnder = new PlaceUnderAction({ parent, facedown });
+        const context = this.game.getFrameworkContext(this);
+        context.source = parent;
+        if (!placeUnder.canAffect(card, context)) {
+            return;
+        }
+
+        this.game.addAlert(
+            'danger',
+            '{0} manually places {1} {2} under {3}',
+            this,
+            facedown ? 'a card' : card,
+            facedown ? 'facedown' : 'faceup',
+            parent
+        );
+        placeUnder.resolve(card, context);
     }
 
     /**

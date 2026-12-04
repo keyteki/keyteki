@@ -178,7 +178,8 @@ class UserService extends EventEmitter {
         const query =
             'UPDATE "Users" SET "Username" = $1, "Email" = $2, "Verified" = $3, "Disabled" = $4, "Settings_Avatar" = $5, ' +
             '"Settings_CardSize" = $6, "Settings_Background" = $7, "Settings_OrderAbilities" = $8, "Settings_ConfirmOneClick" = $9, "Settings_UseHalfSizedCards" = $10, ' +
-            '"Settings_ShowAccolades" = $11, "Settings_CustomBackground" = $12, "Settings_EmailUpdates" = COALESCE($13, "Settings_EmailUpdates") WHERE "Id" = $14';
+            '"Settings_ShowAccolades" = $11, "Settings_CustomBackground" = $12, "Settings_EmailUpdates" = COALESCE($13, "Settings_EmailUpdates"), ' +
+            '"Settings_Hud" = COALESCE($15, "Settings_Hud") WHERE "Id" = $14';
 
         try {
             await db.transaction(async (client) => {
@@ -202,7 +203,8 @@ class UserService extends EventEmitter {
                     typeof user.settings.optionSettings.emailUpdates === 'boolean'
                         ? user.settings.optionSettings.emailUpdates
                         : null,
-                    user.id
+                    user.id,
+                    user.settings.hud ? JSON.stringify(user.settings.hud) : null
                 ]);
 
                 if (user.challonge) {
@@ -659,6 +661,7 @@ class UserService extends EventEmitter {
                 cardSize: dbUser.Settings_CardSize,
                 customBackground: dbUser.Settings_CustomBackground,
                 customBackgroundUrl: customBackgroundUrl(dbUser),
+                hud: dbUser.Settings_Hud || undefined,
                 optionSettings: {
                     orderForcedAbilities: dbUser.Settings_OrderAbilities,
                     confirmOneClick: dbUser.Settings_ConfirmOneClick,

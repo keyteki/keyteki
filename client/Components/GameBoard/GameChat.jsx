@@ -233,9 +233,12 @@ const GameChat = (props) => {
                     variant='tertiary'
                     className='w-full [&_[data-slot="input-wrapper"]]:!bg-surface [&_[data-slot="input-wrapper"]]:!border [&_[data-slot="input-wrapper"]]:!border-border/75 [&_[data-slot="input-wrapper"]]:!shadow-none [&_[data-slot="input-wrapper"]]:data-[hover=true]:!border-border [&_[data-slot="input-wrapper"]]:data-[focus=true]:!border-border [&_[data-slot="input"]]:!text-foreground [&_[data-slot="input"]]:placeholder:!text-foreground/55'
                     placeholder={placeholder}
+                    data-game-chat-input=''
                     onKeyDown={(event) => {
                         if (event.key === 'Enter') {
                             onSubmit(event);
+                        } else if (event.key === 'Escape') {
+                            event.currentTarget.blur();
                         }
                     }}
                     onChange={(event) =>

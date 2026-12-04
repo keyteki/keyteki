@@ -1,79 +1,70 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
-const StorageKey = 'keyteki-interface-size';
-const listeners = new Set();
-
-export const InterfaceSizes = { small: 0.85, normal: 1, large: 1.2 };
-
-export const interfaceScaleOf = (size) => InterfaceSizes[size] ?? 1;
-
-export const getInterfaceSize = () => {
-    const stored = window.localStorage.getItem(StorageKey);
-
-    return Object.hasOwn(InterfaceSizes, stored) ? stored : 'normal';
+export const hudRanges = {
+    cards: { min: 0.5, max: 2 },
+    interface: { min: 0.7, max: 1.6 }
 };
 
-export const setInterfaceSize = (size) => {
-    if (size === 'normal' || !Object.hasOwn(InterfaceSizes, size)) {
-        window.localStorage.removeItem(StorageKey);
-    } else {
-        window.localStorage.setItem(StorageKey, size);
+export const defaultHud = {
+    cards: 1,
+    interface: 1,
+    animations: true,
+    overlays: true,
+    keyboardShortcuts: true
+};
+
+const oldCardSizes = { small: 0.8, normal: 1, large: 1.2, 'x-large': 1.4 };
+const oldInterfaceSizes = { small: 0.85, normal: 1, large: 1.2 };
+
+const stored = (key) => {
+    try {
+        return window.localStorage.getItem(key);
+    } catch {
+        return null;
     }
-
-    listeners.forEach((listener) => listener());
 };
 
-export const subscribeToInterfaceSize = (listener) => {
-    listeners.add(listener);
-
-    return () => listeners.delete(listener);
-};
-
-export const useInterfaceSize = () =>
-    useSyncExternalStore(subscribeToInterfaceSize, getInterfaceSize);
-
-const AnimationsKey = 'keyteki-animations';
-const animationListeners = new Set();
-
-export const getAnimations = () => window.localStorage.getItem(AnimationsKey) !== 'off';
-
-export const setAnimations = (enabled) => {
-    if (enabled) {
-        window.localStorage.removeItem(AnimationsKey);
-    } else {
-        window.localStorage.setItem(AnimationsKey, 'off');
+// What this device was set to before the board settings were kept on the account
+const fromBefore = (settings) => {
+    const before = {};
+    const cards = oldCardSizes[settings?.cardSize];
+    if (cards) {
+        before.cards = cards;
     }
-
-    animationListeners.forEach((listener) => listener());
-};
-
-const subscribeToAnimations = (listener) => {
-    animationListeners.add(listener);
-
-    return () => animationListeners.delete(listener);
-};
-
-export const useAnimations = () => useSyncExternalStore(subscribeToAnimations, getAnimations);
-
-const OverlaysKey = 'keyteki-overlays';
-const overlayListeners = new Set();
-
-export const getOverlays = () => window.localStorage.getItem(OverlaysKey) !== 'off';
-
-export const setOverlays = (enabled) => {
-    if (enabled) {
-        window.localStorage.removeItem(OverlaysKey);
-    } else {
-        window.localStorage.setItem(OverlaysKey, 'off');
+    const size = oldInterfaceSizes[stored('keyteki-interface-size')];
+    if (size) {
+        before.interface = size;
     }
-
-    overlayListeners.forEach((listener) => listener());
+    if (stored('keyteki-animations') === 'off') {
+        before.animations = false;
+    }
+    if (stored('keyteki-overlays') === 'off') {
+        before.overlays = false;
+    }
+    return before;
 };
 
-const subscribeToOverlays = (listener) => {
-    overlayListeners.add(listener);
+const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
 
-    return () => overlayListeners.delete(listener);
+export const normalizeHud = (settings) => {
+    const hud = { ...defaultHud, ...fromBefore(settings) };
+    const saved = settings?.hud ?? {};
+    for (const key of Object.keys(defaultHud)) {
+        const value = saved[key];
+        if (hudRanges[key] && typeof value === 'number' && Number.isFinite(value)) {
+            hud[key] = clamp(value, hudRanges[key]);
+        } else if (!hudRanges[key] && typeof value === 'boolean') {
+            hud[key] = value;
+        }
+    }
+    return hud;
 };
 
-export const useOverlays = () => useSyncExternalStore(subscribeToOverlays, getOverlays);
+export const useHud = () => {
+    const settings = useSelector((state) => state.account.user?.settings);
+    return useMemo(() => normalizeHud(settings), [settings]);
+};
+
+export const useAnimations = () => useHud().animations;
+export const useOverlays = () => useHud().overlays;

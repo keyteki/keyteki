@@ -9,6 +9,7 @@ import { useCountMotion } from './useCountMotion';
 import { registerPile } from '../../flip';
 import { sheetStore } from './Adaptive/sheetStore';
 import { usePopupHost } from './PopupContainer';
+import { useRenderCount } from '../../perf';
 
 const CardPileLink = ({
     cardBack,
@@ -39,6 +40,7 @@ const CardPileLink = ({
     title,
     variant = 'link'
 }) => {
+    useRenderCount('CardPileLink');
     const [showPopup, setShowPopup] = useState(false);
     const pileRef = useRef(null);
     useLayoutEffect(

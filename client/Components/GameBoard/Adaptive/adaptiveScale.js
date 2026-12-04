@@ -71,8 +71,6 @@ export const stripExtraUnits = (players) => {
 
 export const showsTide = (players) => (players || []).some((player) => player?.stats?.tideRequired);
 
-export const cardSizes = { small: 0.8, normal: 1, large: 1.2, 'x-large': 1.4 };
-
 // Per mode, fitted to the board's card area: rows (card heights at each scale), strip (card widths along a strip at
 // pile scale) and fixed (px at any scale: the rows' padding and gaps). Keep these in step with BoardLayout's spacing,
 // as too little room makes the board scroll.
@@ -120,7 +118,7 @@ export const computeScales = ({
     width,
     height,
     widestRow = 0,
-    cardSize = 'normal',
+    cardScale = 1,
     halfSize = false,
     stripExtra = 0,
     tide = false,
@@ -128,7 +126,7 @@ export const computeScales = ({
 }) => {
     const budget = budgets[mode] || budgets.wide;
     const unit = halfSize ? halfCard : card;
-    const size = cardSizes[cardSize] ?? 1;
+    const size = cardScale;
     const freeWidth = width - 16;
     // The tide is a pill across the midline in portrait, and a card beside the rows elsewhere
     const tidePill = tide && mode === 'narrow';
@@ -157,7 +155,8 @@ export const computeScales = ({
     return {
         card: scale,
         pile: toStep(Math.max(pileFit, absoluteMin)),
-        hand: toStep(Math.max(scale * budget.handRatio, absoluteMin))
+        hand: toStep(Math.max(scale * budget.handRatio, absoluteMin)),
+        overflows: scale > heightFit + step
     };
 };
 

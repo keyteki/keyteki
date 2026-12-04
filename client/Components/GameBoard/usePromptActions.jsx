@@ -2,8 +2,17 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Constants } from '../../constants';
+import { useHud } from '../../hud';
 import AbilityTargeting from './AbilityTargeting';
 import CardNameLookup from './CardNameLookup';
+import {
+    endsTurn,
+    isDone,
+    isPromptShortcutKey,
+    isShortcutEvent,
+    promptButtonIndex,
+    shortcutLabels
+} from './keyboardShortcuts';
 import TraitNameLookup from './TraitNameLookup';
 
 const pressDelay = 300;
@@ -85,6 +94,7 @@ export const usePromptActions = ({
 }) => {
     const { t } = useTranslation();
     const localized = useLocalizedText();
+    const { keyboardShortcuts } = useHud();
     const source = controls?.[0]?.source ?? null;
     const titleText = textOf(promptTitle);
 
@@ -130,9 +140,37 @@ export const usePromptActions = ({
             text,
             tooltip: tooltip && tooltip !== text ? tooltip : undefined,
             cancel: isCancel(button, text),
+            endsTurn: endsTurn(button),
+            done: isDone(button),
             disabled: button.disabled || gameWonHeld
         };
     });
+    if (keyboardShortcuts) {
+        shortcutLabels(shownButtons).forEach((shortcut, index) => {
+            shownButtons[index].shortcut = shortcut;
+        });
+    }
+
+    const latest = useRef();
+    latest.current = { buttons: shownButtons, press };
+    useEffect(() => {
+        if (!keyboardShortcuts) {
+            return;
+        }
+        const onKeyDown = (event) => {
+            const { buttons: current, press: pressButton } = latest.current;
+            if (current.length === 0 || !isPromptShortcutKey(event) || !isShortcutEvent(event)) {
+                return;
+            }
+            event.preventDefault();
+            const button = current[promptButtonIndex(event, current)];
+            if (button && !button.disabled) {
+                pressButton(button);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [keyboardShortcuts]);
 
     const promptValues = typeof promptText === 'object' ? promptText?.values : undefined;
     const lines = String(textOf(promptText) || '')

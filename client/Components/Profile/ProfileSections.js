@@ -29,7 +29,7 @@ export const ProfileSections = [
         key: 'appearance',
         label: 'Appearance',
         description: 'The theme, your cards and the game board.',
-        fields: ['cardSize', 'useHalfSizedCards', 'showAccolades', 'background']
+        fields: ['cardSize', 'hud', 'useHalfSizedCards', 'showAccolades', 'background']
     }
 ];
 

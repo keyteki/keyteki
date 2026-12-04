@@ -23,6 +23,7 @@ import GameplaySettings from '../Components/Profile/GameplaySettings';
 import AppearanceSettings from '../Components/Profile/AppearanceSettings';
 import { useSaveProfileMutation, useVerifyAuthenticationMutation } from '../redux/api';
 import { setAuthTokens } from '../redux/slices/authSlice';
+import { normalizeHud } from '../hud';
 import { toBase64 } from '../util.jsx';
 
 const sectionComponents = {
@@ -35,7 +36,9 @@ const sectionComponents = {
 const MaxAvatarBytes = 100 * 1024;
 
 const changedFields = (values, initialValues) =>
-    Object.keys(values).filter((field) => values[field] !== initialValues[field]);
+    Object.keys(values).filter(
+        (field) => JSON.stringify(values[field]) !== JSON.stringify(initialValues[field])
+    );
 
 const initialValuesFor = (user) => {
     const settings = user.settings || {};
@@ -56,6 +59,7 @@ const initialValuesFor = (user) => {
         useHalfSizedCards: !!options.useHalfSizedCards,
         showAccolades: options.showAccolades !== false,
         cardSize: settings.cardSize || 'normal',
+        hud: normalizeHud(settings),
         background:
             settings.background === 'custom' && !settings.customBackgroundUrl
                 ? 'Brobnar'
@@ -171,6 +175,7 @@ const Profile = () => {
                     settings: {
                         background: values.background,
                         cardSize: values.cardSize,
+                        hud: values.hud,
                         optionSettings: {
                             ...settings.optionSettings,
                             orderForcedAbilities: values.orderForcedAbilities,

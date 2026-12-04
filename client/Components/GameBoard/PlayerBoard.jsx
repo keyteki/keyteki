@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Card from './Card';
 import Droppable from './Droppable';
 import { boardRescaleEvent } from './Adaptive/useBoardLayout';
+import { useRenderCount } from '../../perf';
 
 const maxOverlap = 0.6;
 
@@ -100,6 +101,7 @@ const CardRow = ({ name, cards, props, waiting }) => {
 };
 
 const PlayerBoard = (props) => {
+    useRenderCount('PlayerBoard');
     const rows = useMemo(() => {
         const groupedCards = (props.cardsInPlay || []).reduce((group, card) => {
             (group[card.type] = group[card.type] || []).push(card);

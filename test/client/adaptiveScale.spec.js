@@ -117,7 +117,7 @@ describe('computeScales', function () {
 
     it('applies the card size setting', function () {
         const normal = computeScales({ ...phone, widestRow: 3 });
-        const large = computeScales({ ...phone, widestRow: 3, cardSize: 'large' });
+        const large = computeScales({ ...phone, widestRow: 3, cardScale: 1.2 });
         expect(large.card).toBeGreaterThan(normal.card);
     });
 

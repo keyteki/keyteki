@@ -4,6 +4,7 @@ import {
     faCopy,
     faEye,
     faEyeSlash,
+    faKeyboard,
     faMinus,
     faPlus,
     faWrench
@@ -70,6 +71,7 @@ const PlayerStats = ({
     onMessagesClick,
     onMuteClick,
     onSettingsClick,
+    onShortcutsClick,
     showControls,
     onMouseOut,
     onMouseOver,
@@ -271,6 +273,13 @@ const PlayerStats = ({
                             label: t('Settings'),
                             named: true,
                             run: onSettingsClick
+                        },
+                        onShortcutsClick && {
+                            key: 'shortcuts',
+                            priority: 6,
+                            icon: faKeyboard,
+                            label: t('Keyboard shortcuts'),
+                            run: onShortcutsClick
                         }
                     ].filter(Boolean)}
                     after={

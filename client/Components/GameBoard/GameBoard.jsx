@@ -39,13 +39,17 @@ import { findPendingAttachment, withoutPendingAttachment } from './pendingAttach
 import { PopupHostContext } from './PopupContainer';
 import PlayerStats from './PlayerStats';
 import SquishableCardPanel from './SquishableCardPanel';
-import { interfaceScaleOf, useInterfaceSize } from '../../hud';
+import { useHud } from '../../hud';
 import { forgetBoard, showBoard } from '../../counterMemory';
 import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../flip';
 import { playAmber } from './amberFlight';
 import { useMotionEnabled } from '../../motion';
 import { forgetShuffles, playShuffles } from '../../shuffle';
 import GameClock from './GameClock';
+import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
+import { isShortcutEvent } from './keyboardShortcuts';
+import { cardInPlayAt, createUnderHold, markUnderTarget } from './underHold';
+import { useRenderCount } from '../../perf';
 
 const hasDenseRow = (player) => {
     const cardsInPlay = player?.cardPiles?.cardsInPlay || [];
@@ -91,6 +95,7 @@ const waitWhereDropped = (uuid, source) => {
 };
 
 export const GameBoard = () => {
+    useRenderCount('GameBoard');
     const navigate = useNavigate();
     const cards = useSelector((state) => state.cards.cards);
     const currentGame = useSelector((state) => state.lobby.currentGame);
@@ -143,11 +148,8 @@ const Board = ({ cards, currentGame, user }) => {
     carriedRef.current = carried;
     const dropTimer = useRef(null);
     const motionEnabled = useMotionEnabled();
-    const interfaceSize = useInterfaceSize();
-    const boardStyle = useMemo(
-        () => ({ '--ui-scale': interfaceScaleOf(interfaceSize) }),
-        [interfaceSize]
-    );
+    const hud = useHud();
+    const boardStyle = useMemo(() => ({ '--ui-scale': hud.interface }), [hud.interface]);
 
     const currentMessageCount = currentGame ? currentGame.messages.length : 0;
     const spectating = isSpectating(currentGame, user);
@@ -234,7 +236,7 @@ const Board = ({ cards, currentGame, user }) => {
         containerRef: rootRef,
         fitRef,
         players: [thisPlayer, otherPlayer],
-        cardSize,
+        cardScale: hud.cards,
         halfSize
     });
     const phone = mode !== 'wide';
@@ -316,13 +318,41 @@ const Board = ({ cards, currentGame, user }) => {
             }
         });
         dragStore.start(data.card.uuid);
+        draggedRef.current = data;
     }, []);
+
+    const draggedRef = useRef(null);
+    const underRef = useRef(null);
+    const underHold = useMemo(
+        () =>
+            createUnderHold({
+                onArm: (uuid) => {
+                    underRef.current = uuid;
+                    markUnderTarget(uuid);
+                }
+            }),
+        []
+    );
+    const carrying = !!carried;
+    useEffect(() => {
+        if (!carrying || !draggedRef.current?.manualMode) {
+            return;
+        }
+        const onPointerMove = (event) => {
+            const point = { x: event.clientX, y: event.clientY };
+            underHold.track(point, cardInPlayAt(point, draggedRef.current?.card.uuid));
+        };
+        window.addEventListener('pointermove', onPointerMove);
+        return () => window.removeEventListener('pointermove', onPointerMove);
+    }, [carrying, underHold]);
 
     const finishCarrying = useCallback(() => {
         clearTimeout(dropTimer.current);
         setCarried(null);
         dragStore.finish();
-    }, []);
+        draggedRef.current = null;
+        underHold.reset();
+    }, [underHold]);
 
     const putBack = useCallback(() => {
         captureCards();
@@ -339,15 +369,22 @@ const Board = ({ cards, currentGame, user }) => {
                 return;
             }
 
+            const under = data.manualMode ? underRef.current : null;
             waitWhereDropped(data.card.uuid, data.source);
-            if (!canDrop({ ...data, target })) {
+            if (!under && !canDrop({ ...data, target })) {
                 putBack();
                 return;
             }
 
             setCarried((current) => current && { ...current, dropped: true });
             dropTimer.current = setTimeout(putBack, dropWait);
-            sendGameMessage('drop', data.card.uuid, data.source, target);
+            sendGameMessage(
+                'drop',
+                data.card.uuid,
+                data.source,
+                under ? 'under' : target,
+                under ?? null
+            );
         },
         [finishCarrying, putBack, sendGameMessage]
     );
@@ -444,6 +481,38 @@ const Board = ({ cards, currentGame, user }) => {
             setLastMessageCount(currentGame.messages.length);
         }
     };
+
+    const [showShortcuts, setShowShortcuts] = useState(false);
+    const [chatFocusAsked, setChatFocusAsked] = useState(0);
+    const messageCount = useRef(0);
+    messageCount.current = currentMessageCount;
+    useEffect(() => {
+        if (!hud.keyboardShortcuts) {
+            return;
+        }
+        const onKeyDown = (event) => {
+            if (!isShortcutEvent(event)) {
+                return;
+            }
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                setShowMessages(true);
+                setNewMessages(0);
+                setLastMessageCount(messageCount.current);
+                setChatFocusAsked((asked) => asked + 1);
+            } else if (event.key === '?') {
+                event.preventDefault();
+                setShowShortcuts(true);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [hud.keyboardShortcuts]);
+    useEffect(() => {
+        if (chatFocusAsked) {
+            document.querySelector('[data-game-chat-input]')?.focus({ preventScroll: true });
+        }
+    }, [chatFocusAsked]);
 
     const onManualModeClick = (event) => {
         event?.preventDefault();
@@ -633,6 +702,7 @@ const Board = ({ cards, currentGame, user }) => {
                 onMessagesClick={onMessagesClick}
                 onMuteClick={onMuteClick}
                 onSettingsClick={onSettingsClick}
+                onShortcutsClick={hud.keyboardShortcuts ? () => setShowShortcuts(true) : undefined}
                 showControls={!spectating && manualMode}
                 showManualMode={!spectating}
                 showMessages
@@ -797,6 +867,10 @@ const Board = ({ cards, currentGame, user }) => {
             </PopupHostContext.Provider>
             {carried && <CarriedCard key={carried.uuid} {...carried} />}
             <ConnectionLost />
+            <KeyboardShortcutsDialog
+                isOpen={showShortcuts}
+                onClose={() => setShowShortcuts(false)}
+            />
         </DndContext>
     );
 };

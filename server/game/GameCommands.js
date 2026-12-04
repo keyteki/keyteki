@@ -60,8 +60,8 @@ class GameCommands {
         return this.game.concede(playerName);
     }
 
-    drop(playerName, cardId, source, target, promptId) {
-        return this.game.drop(playerName, cardId, source, target, promptId);
+    drop(playerName, cardId, source, target, parentId, promptId) {
+        return this.game.drop(playerName, cardId, source, target, parentId, promptId);
     }
 
     forcePass(playerName) {
