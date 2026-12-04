@@ -27,6 +27,8 @@ class MockSocket {
     }
 }
 
+vi.mock('../../client/flip.js', () => ({ captureCards: () => {} }));
+
 vi.mock('socket.io-client', () => ({
     io: (url, options) => {
         const socket = new MockSocket(url, options);
