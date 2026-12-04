@@ -27,7 +27,7 @@ class CardVisibility {
     isPublicRule(card) {
         return (
             (OpenInformationLocations.includes(card.location) ||
-                this.game.pendingAttachments.has(card)) &&
+                this.game.pendingAttachments.get(card)?.revealed) &&
             !card.facedown
         );
     }

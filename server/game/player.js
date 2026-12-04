@@ -471,9 +471,6 @@ class Player extends GameObject {
         }
     }
 
-    /**
-     * Puts a card under one in play, in manual mode. Cards from hidden piles go facedown.
-     */
     dropUnder(cardId, source, parent) {
         const list = this.getSourceList(source);
         const card = Array.isArray(list) ? list.find((card) => card.uuid === cardId) : undefined;
@@ -1546,7 +1543,6 @@ class Player extends GameObject {
             user: {
                 id: this.user.id,
                 username: this.user.username,
-                settings: this.user.settings,
                 role: this.user.role,
                 avatar: this.user.avatar
             },

@@ -173,13 +173,14 @@ class UserService extends EventEmitter {
     }
 
     // Roles are only changed when permissions is passed, and must then be the complete set.
-    // The patreon token is deliberately not saved here, use setPatreonToken so a stale copy can't overwrite a refreshed token
+    // The patreon token and custom background are deliberately not saved here, so a stale copy can't overwrite what
+    // setPatreonToken or the background endpoints wrote since
     async update(user, permissions) {
         const query =
             'UPDATE "Users" SET "Username" = $1, "Email" = $2, "Verified" = $3, "Disabled" = $4, "Settings_Avatar" = $5, ' +
             '"Settings_CardSize" = $6, "Settings_Background" = $7, "Settings_OrderAbilities" = $8, "Settings_ConfirmOneClick" = $9, "Settings_UseHalfSizedCards" = $10, ' +
-            '"Settings_ShowAccolades" = $11, "Settings_CustomBackground" = $12, "Settings_EmailUpdates" = COALESCE($13, "Settings_EmailUpdates"), ' +
-            '"Settings_Hud" = COALESCE($15, "Settings_Hud") WHERE "Id" = $14';
+            '"Settings_ShowAccolades" = $11, "Settings_EmailUpdates" = COALESCE($12, "Settings_EmailUpdates"), ' +
+            '"Settings_Hud" = COALESCE($14, "Settings_Hud") WHERE "Id" = $13';
 
         try {
             await db.transaction(async (client) => {
@@ -197,7 +198,6 @@ class UserService extends EventEmitter {
                     user.settings.optionSettings.showAccolades !== undefined
                         ? user.settings.optionSettings.showAccolades
                         : true,
-                    user.settings.customBackground,
                     // Left as it is unless given, so a profile saved from a page loaded before the player
                     // unsubscribed doesn't turn their emails back on
                     typeof user.settings.optionSettings.emailUpdates === 'boolean'

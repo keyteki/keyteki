@@ -65,7 +65,8 @@ class PlayUpgradeAction extends BasePlayAction {
             context.player.getAdditionalCosts(context).length === 0;
         this.targets[0].properties.buttons = canCancel ? [{ text: 'Cancel', arg: 'cancel' }] : [];
         const pending = context.game.pendingAttachments;
-        pending.add(context.source);
+        // A play that can still be cancelled would show the opponent a card that goes back to hand
+        pending.set(context.source, { revealed: !canCancel });
         const results = super.resolveTargets(context);
         context.game.queueSimpleStep(() => pending.delete(context.source));
         return results;

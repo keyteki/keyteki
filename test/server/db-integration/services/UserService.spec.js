@@ -113,6 +113,20 @@ describe('UserService', function () {
             expect(user.settings.customBackgroundUrl).toBe(`/api/backgrounds/${token}`);
         });
 
+        it('should not bring back an old background from a profile saved during an upload', async function () {
+            await db.query('UPDATE "Users" SET "Settings_CustomBackground" = $1 WHERE "Id" = $2', [
+                'player-old',
+                added.id
+            ]);
+            const stale = (await userService.getUserById(added.id)).getDetails();
+
+            await userService.setCustomBackground(added, { contentType: 'image/png', image });
+            await userService.update(stale);
+
+            const user = /** @type {any} */ (await userService.getUserByUsername('Player'));
+            expect(user.settings.customBackground).toBeNull();
+        });
+
         it('should remove the background and move a saved custom choice back to the default', async function () {
             const token = await userService.setCustomBackground(added, {
                 contentType: 'image/png',

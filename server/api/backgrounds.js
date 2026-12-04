@@ -4,7 +4,7 @@ const ConfigService = require('../services/ConfigService');
 const UserService = require('../services/UserService');
 const { readImageInfo } = require('../imageInfo');
 const { removePng } = require('../imageFiles');
-const { backgroundUploadLimiter } = require('../rateLimits');
+const { backgroundUploadLimiter, storedImageLimiter } = require('../rateLimits');
 const { ImageTokenPattern, readImageBody, sendStoredImage } = require('../storedImages');
 const { wrapAsync } = require('../util');
 
@@ -91,6 +91,7 @@ module.exports.init = function (server, options = {}) {
     // Public so the board can use it as a CSS background, which can't send credentials
     server.get(
         '/api/backgrounds/:token',
+        storedImageLimiter,
         wrapAsync(async (req, res) => {
             const background = ImageTokenPattern.test(req.params.token)
                 ? await userService.getCustomBackground(req.params.token)

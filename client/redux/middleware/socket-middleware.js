@@ -19,6 +19,7 @@ import {
 import { api } from '../api';
 import { setAuthTokens } from '../slices/authSlice';
 import { createGameChannel } from './gameChannel';
+import { createSocketAuth } from '../refreshAuthToken';
 import { addClockSample, dropClockSamples, resetClockSync } from '../../clockSync';
 
 let lobbySocket;
@@ -73,15 +74,21 @@ export const socketMiddleware = (store) => (next) => (action) => {
             return result;
         }
 
+        const sendAuth = createSocketAuth(store, {
+            version: import.meta.env.VITE_VERSION || 'Local build'
+        });
+        let sentToken;
+
         lobbySocket = io(window.location.origin, {
             reconnection: true,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             reconnectionAttempts: Infinity,
-            auth: {
-                token: state.auth.token || undefined,
-                version: import.meta.env.VITE_VERSION || 'Local build'
-            }
+            auth: (send) =>
+                sendAuth((auth) => {
+                    sentToken = auth.token;
+                    send(auth);
+                })
         });
 
         store.dispatch(lobbyActions.connecting({ socket: lobbySocket }));
@@ -92,6 +99,12 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
         lobbySocket.on('connect', () => {
             store.dispatch(lobbyActions.connected());
+
+            // The token can be renewed while connecting, when there is no connection to send it on
+            const { token } = store.getState().auth;
+            if (token && token !== sentToken) {
+                lobbySocket.emit('authenticate', token);
+            }
         });
 
         lobbySocket.on('disconnect', () => {
@@ -128,21 +141,36 @@ export const socketMiddleware = (store) => (next) => (action) => {
                     ? `//${handoff.address}`
                     : `//${window.location.hostname}`;
 
-            store.dispatch(gamesActions.handoffReceived(handoff));
-
             if (handoff.port && !standardPorts.includes(handoff.port)) {
                 url += `:${handoff.port}`;
             }
 
+            const { auth, games } = store.getState();
+            store.dispatch(gamesActions.handoffReceived(handoff));
             store.dispatch(
                 setAuthTokens({
                     token: handoff.authToken,
-                    refreshToken: state.auth.refreshToken,
+                    refreshToken: auth.refreshToken,
                     user: handoff.user
                 })
             );
 
-            if (gameSocket && state.games.gameId !== handoff.gameId) {
+            // The lobby hands a player's game off again whenever it authenticates them
+            const sameGame =
+                !!gameSocket &&
+                games.gameId === handoff.gameId &&
+                games.gameHost === `${url}/${handoff.name}`;
+            if (sameGame && games.lost) {
+                if (!games.lost.trying) {
+                    store.dispatch(gamesActions.reconnectNow());
+                }
+                return;
+            }
+            if (sameGame && (games.connected || games.connecting)) {
+                return;
+            }
+
+            if (gameSocket && games.gameId !== handoff.gameId) {
                 store.dispatch(gameCloseRequested());
             }
 
@@ -204,7 +232,11 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
     if (gameConnectRequested.match(action)) {
         const { url, name } = action.payload;
-        const currentState = store.getState();
+        const replaced = gameSocket;
+        if (replaced && !replaced.gameClosing) {
+            replaced.gameClosing = true;
+            setTimeout(() => replaced.close(), 0);
+        }
         gameState = undefined;
         resyncing = false;
         gameChannel = createGameChannel({
@@ -216,19 +248,23 @@ export const socketMiddleware = (store) => (next) => (action) => {
             reconnection: true,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 10000,
-            auth: {
-                token: currentState.auth.token || undefined
-            }
+            auth: createSocketAuth(store)
         });
 
         // socket.io picks each retry's delay from its backoff without saying what it is, so it is caught here
         // to count down to the next try
         const socket = gameSocket;
+        // A socket replaced by a handoff to another game or node closes in its own time, unheard
+        const current = () => gameSocket === socket;
+        const on = (target, event, handler) =>
+            target.on(event, (...args) => current() && handler(...args));
         const backoff = socket.io.backoff;
         const delayOf = backoff.duration.bind(backoff);
         backoff.duration = () => {
             const delay = delayOf();
-            store.dispatch(gamesActions.socketRetryScheduled(Date.now() + delay));
+            if (current()) {
+                store.dispatch(gamesActions.socketRetryScheduled(Date.now() + delay));
+            }
             return delay;
         };
 
@@ -257,7 +293,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
         clearInterval(clockTimer);
         clockTimer = setInterval(pingClock, clockEvery);
 
-        gameSocket.on('connect', () => {
+        on(socket, 'connect', () => {
             gameChannel.reset();
             // The node may have restarted, or be a different one, so a few quick pings find its time
             dropClockSamples();
@@ -265,14 +301,14 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(gamesActions.socketConnected({ socket: gameSocket }));
         });
 
-        gameSocket.on('connect_error', (error) => {
+        on(socket, 'connect_error', (error) => {
             if (lobbySocket) {
                 lobbySocket.emit('connectfailed');
             }
             store.dispatch(gamesActions.socketConnectError(error?.message));
         });
 
-        gameSocket.on('disconnect', (reason) => {
+        on(socket, 'disconnect', (reason) => {
             gameState = undefined;
             resyncing = false;
             gameChannel.reset();
@@ -283,15 +319,15 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(gamesActions.socketDisconnected(closed ? undefined : reason));
         });
 
-        gameSocket.io.on('reconnect_attempt', () => {
+        on(socket.io, 'reconnect_attempt', () => {
             store.dispatch(gamesActions.socketReconnecting());
         });
 
-        gameSocket.io.on('reconnect', () => {
+        on(socket.io, 'reconnect', () => {
             store.dispatch(gamesActions.socketReconnected());
         });
 
-        gameSocket.io.on('reconnect_failed', () => {
+        on(socket.io, 'reconnect_failed', () => {
             store.dispatch(gamesActions.socketConnectFailed());
         });
 
@@ -308,12 +344,12 @@ export const socketMiddleware = (store) => (next) => (action) => {
             }
         };
 
-        gameSocket.on('gamestate', (board) => {
+        on(socket, 'gamestate', (board) => {
             resyncing = false;
             receiveGameState(board);
         });
 
-        gameSocket.on('gamestatediff', (delta) => {
+        on(socket, 'gamestatediff', (delta) => {
             if (!gameState) {
                 requestResync();
                 return;
@@ -332,7 +368,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
             receiveGameState(patched);
         });
 
-        gameSocket.on('cleargamestate', () => {
+        on(socket, 'cleargamestate', () => {
             const currentState = store.getState();
             // The game socket's `cleargamestate` for a finished game can arrive
             // *after* the lobby socket has already published a new pending

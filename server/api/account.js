@@ -901,11 +901,9 @@ module.exports.init = function (server, options) {
             user.username = userToSet.username;
             user.email = userToSet.email;
             let oldAvatar = user.settings.avatar;
-            let oldCustomBg = user.settings.customBackground;
 
             user.settings = userToSet.settings;
             user.settings.avatar = oldAvatar;
-            user.settings.customBackground = oldCustomBg;
             user.settings.hud = sanitizeHud(userToSet.settings?.hud);
 
             if (userToSet.password && userToSet.password !== '') {

@@ -52,7 +52,7 @@ describe('sending game state', function () {
             commands: { cardClicked: () => {} },
             notePlayerEvent: () => {},
             continue: () => {},
-            getPlayersAndSpectators: () => ({ player1 }),
+            getPlayersAndSpectators: () => game.playersAndSpectators,
             getState: () => ({
                 ...JSON.parse(JSON.stringify(board)),
                 messages: game.gameChat.messages
@@ -130,6 +130,21 @@ describe('sending game state', function () {
             expect(client.handledMessages).toBe(1);
         });
 
+        it('answers a message that is not a game command to its sender alone', function () {
+            const other = [];
+            game.playersAndSpectators.player2 = {
+                name: 'player2',
+                socket: {
+                    user: { username: 'player2' },
+                    send: (sentMessage) => other.push(sentMessage)
+                }
+            };
+            send();
+            message('notACommand');
+
+            expect(other).toEqual(['gamestate']);
+        });
+
         it('starts again from none on a new socket', function () {
             send();
             message('cardClicked', 'a');
@@ -140,6 +155,39 @@ describe('sending game state', function () {
             send();
 
             expect(client.handledMessages).toBe(0);
+        });
+    });
+
+    describe('a resync', function () {
+        beforeEach(function () {
+            vi.useFakeTimers();
+            server.games = { game };
+            this.socket = game.playersAndSpectators.player1.socket;
+            send();
+            sent = [];
+        });
+
+        afterEach(function () {
+            vi.useRealTimers();
+        });
+
+        it('sends the whole state again', function () {
+            server.onResync(this.socket);
+            vi.advanceTimersByTime(0);
+
+            expect(sent).toEqual(['gamestate']);
+        });
+
+        it('is sent once a second at most, without losing a request', function () {
+            server.onResync(this.socket);
+            vi.advanceTimersByTime(0);
+            server.onResync(this.socket);
+            server.onResync(this.socket);
+            vi.advanceTimersByTime(999);
+            expect(sent).toEqual(['gamestate']);
+
+            vi.advanceTimersByTime(1);
+            expect(sent).toEqual(['gamestate', 'gamestate']);
         });
     });
 });

@@ -18,6 +18,7 @@ const appendDelta = (start, items) => ({
     ...Object.fromEntries(items.map((item, index) => [start + index, [item]]))
 });
 const logger = require('../log');
+const resyncEvery = 1000;
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
 const GameCommands = require('../game/GameCommands');
@@ -306,11 +307,16 @@ class GameServer {
     /**
      * @param {import("../game/game")} game
      */
-    sendGameState(game) {
+    sendGameState(game, onlyTo) {
         const messages = game.gameChat.messages;
 
         for (const player of Object.values(game.getPlayersAndSpectators())) {
-            if (player.left || player.disconnectedAt || !player.socket) {
+            if (
+                player.left ||
+                player.disconnectedAt ||
+                !player.socket ||
+                (onlyTo && player.name !== onlyTo)
+            ) {
                 continue;
             }
 
@@ -528,6 +534,7 @@ class GameServer {
         let game = this.findGameForUser(ioSocket.request.user.username);
         if (!game) {
             logger.info(`No game for ${ioSocket.request.user.username} disconnecting`);
+            ioSocket.emit('cleargamestate');
             ioSocket.disconnect();
             return;
         }
@@ -568,6 +575,7 @@ class GameServer {
     }
 
     onSocketDisconnected(socket, reason) {
+        clearTimeout(socket.resyncTimer);
         let game = this.findGameForUser(socket.user.username);
         if (!game) {
             return;
@@ -602,14 +610,24 @@ class GameServer {
         this.sendGameState(game);
     }
 
+    // A full state is costly to build, so a socket gets one a second at most, the rest put off rather than lost
     onResync(socket) {
-        const game = this.findGameForUser(socket.user.username);
-        if (!game) {
+        if (socket.resyncTimer) {
             return;
         }
 
-        game.jsonForUsers[socket.user.username] = undefined;
-        this.sendGameState(game);
+        const wait = Math.max(0, (socket.resyncedAt ?? 0) + resyncEvery - Date.now());
+        socket.resyncTimer = setTimeout(() => {
+            socket.resyncTimer = undefined;
+            socket.resyncedAt = Date.now();
+            const game = this.findGameForUser(socket.user.username);
+            if (!game) {
+                return;
+            }
+
+            game.jsonForUsers[socket.user.username] = undefined;
+            this.sendGameState(game, socket.user.username);
+        }, wait);
     }
 
     onLeaveGame(socket) {
@@ -665,8 +683,9 @@ class GameServer {
             return this.onLeaveGame(socket);
         }
 
+        // Only the sender is answered, so its handled message count still catches up
         if (!GameCommands.isCommand(command)) {
-            this.sendGameState(game);
+            this.sendGameState(game, socket.user.username);
             return;
         }
 

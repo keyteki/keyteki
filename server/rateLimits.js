@@ -28,5 +28,6 @@ module.exports = {
     accountTokenLimiter: createLimiter(FifteenMinutes, 10),
     lookupLimiter: createLimiter(FifteenMinutes, 60),
     refreshLimiter: createLimiter(FifteenMinutes, 120),
+    storedImageLimiter: createLimiter(FifteenMinutes, 120),
     backgroundUploadLimiter: createLimiter(OneHour, 20, (req) => `user:${req.user?.username}`)
 };

@@ -107,7 +107,7 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
-        this.pendingAttachments = new Set();
+        this.pendingAttachments = new Map();
         this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {

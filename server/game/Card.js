@@ -1527,6 +1527,7 @@ class Card extends EffectSource {
                 facedown: true,
                 uuid: this.uuid,
                 tokens: this.tokens,
+                beingAttached: this.game.pendingAttachments.has(this) || undefined,
                 ...selectionState
             };
         }
