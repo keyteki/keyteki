@@ -1245,5 +1245,9 @@
     "Enter": "Eingabe",
     "Esc": "Esc",
     "{{from}} to {{to}}": "{{from}} bis {{to}}",
-    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Tastenkürzel werden beim Tippen ignoriert. Du kannst sie in deinem Profil ausschalten."
+    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Tastenkürzel werden beim Tippen ignoriert. Du kannst sie in deinem Profil ausschalten.",
+    "Game log copied": "Spielprotokoll kopiert",
+    "The game log could not be copied": "Das Spielprotokoll konnte nicht kopiert werden",
+    "Spectators can’t chat in this game": "Zuschauer können in diesem Spiel nicht chatten",
+    "Hide chat": "Chat ausblenden"
 }

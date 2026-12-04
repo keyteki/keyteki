@@ -1263,5 +1263,9 @@
     "Enter": "Invio",
     "Esc": "Esc",
     "{{from}} to {{to}}": "da {{from}} a {{to}}",
-    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Le scorciatoie vengono ignorate mentre scrivi. Puoi disattivarle nel tuo profilo."
+    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Le scorciatoie vengono ignorate mentre scrivi. Puoi disattivarle nel tuo profilo.",
+    "Game log copied": "Registro della partita copiato",
+    "The game log could not be copied": "Impossibile copiare il registro della partita",
+    "Spectators can’t chat in this game": "Gli spettatori non possono chattare in questa partita",
+    "Hide chat": "Nascondi chat"
 }

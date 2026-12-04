@@ -108,6 +108,8 @@ class Game extends EventEmitter {
 
         this.cardVisibility = new CardVisibility(this);
         this.pendingAttachments = new Map();
+        this.fightCount = 0;
+        this.recentFights = [];
         this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {
@@ -1715,6 +1717,19 @@ class Game extends EventEmitter {
         };
     }
 
+    /**
+     * Kept so the board can show who fought whom
+     * @param {import('./Card')} attacker
+     * @param {import('./Card')} defender
+     */
+    recordFight(attacker, defender) {
+        this.fightCount++;
+        this.recentFights = [
+            ...this.recentFights,
+            { id: this.fightCount, attacker: attacker.uuid, defender: defender.uuid }
+        ].slice(-3);
+    }
+
     /*
      * This information is sent to the client
      */
@@ -1735,6 +1750,7 @@ class Game extends EventEmitter {
                 challonge: this.challonge,
                 currentPhase: this.currentPhase,
                 finishedAt: this.finishedAt,
+                fights: this.recentFights,
                 forcePassAvailable: this.forcePassAvailable,
                 gameFormat: this.gameFormat,
                 gamePrivate: this.gamePrivate,

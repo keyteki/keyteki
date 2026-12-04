@@ -1245,5 +1245,9 @@
     "Enter": "回车",
     "Esc": "Esc",
     "{{from}} to {{to}}": "{{from}} 到 {{to}}",
-    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "输入时快捷键不会生效。可以在个人资料中关闭它们。"
+    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "输入时快捷键不会生效。可以在个人资料中关闭它们。",
+    "Game log copied": "已复制游戏记录",
+    "The game log could not be copied": "无法复制游戏记录",
+    "Spectators can’t chat in this game": "本局游戏中观众不能聊天",
+    "Hide chat": "隐藏聊天"
 }

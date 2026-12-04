@@ -41,6 +41,7 @@ describe('GameWonPrompt', function () {
             const buttons = this.player2.currentButtons;
             expect(buttons).toContain('Yes');
             expect(buttons).toContain('No');
+            expect(this.player2.currentPrompt().promptTitle).toBe('Game over');
         });
 
         it('shows the requester a Back button while waiting', function () {

@@ -1245,5 +1245,9 @@
     "Enter": "Enter",
     "Esc": "Esc",
     "{{from}} to {{to}}": "{{from}} đến {{to}}",
-    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Phím tắt bị bỏ qua khi bạn đang gõ. Bạn có thể tắt chúng trong hồ sơ của mình."
+    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Phím tắt bị bỏ qua khi bạn đang gõ. Bạn có thể tắt chúng trong hồ sơ của mình.",
+    "Game log copied": "Đã sao chép nhật ký ván",
+    "The game log could not be copied": "Không thể sao chép nhật ký ván",
+    "Spectators can’t chat in this game": "Khán giả không thể trò chuyện trong ván này",
+    "Hide chat": "Ẩn trò chuyện"
 }

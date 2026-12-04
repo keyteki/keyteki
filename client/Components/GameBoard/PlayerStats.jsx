@@ -152,8 +152,7 @@ const PlayerStats = ({
 
     const writeChatToClipboard = (event) => {
         event?.preventDefault();
-        const messagePanel =
-            document.querySelector('.chat-scroll .messages') || document.querySelector('.messages');
+        const messagePanel = document.querySelector('.game-log');
         if (!messagePanel) {
             toast.danger('Could not find game chat to copy.');
             return;

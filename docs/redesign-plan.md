@@ -15,17 +15,17 @@ was made.
 
 ## Decisions
 
-| Date       | Decision                                                                                                                                                                                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | The look is "Æmber v2": Æmber on deep blue-black, gem corners, section names on a rail. No hanging flags or banners.                                                                                                                                        |
-| 2026-12-03 | Dark and light themes both ship.                                                                                                                                                                                                                            |
-| 2026-12-03 | Every new string is translated into every locale in `client/locales/`.                                                                                                                                                                                      |
-| 2026-12-03 | One branch for the whole port.                                                                                                                                                                                                                              |
-| 2026-12-03 | Replace react-dnd 16.0.1 (last published 2022) with `@dnd-kit/core` 6.x, as throneteki uses, so its drag code ports.                                                                                                                                        |
-| 2026-12-03 | Port only throneteki's adaptive board. Its classic board is gone, and no `Classic/` folder is made here.                                                                                                                                                    |
-| 2026-12-03 | No melee: seat order, follow-the-action and the two-row table are not ported.                                                                                                                                                                               |
-| 2026-12-03 | The creature line never wraps (flank order matters): it shrinks, then overlaps, then scrolls sideways.                                                                                                                                                      |
-| 2026-12-03 | The prompt sits where throneteki's ended up: docked under our bar (narrow), a column (short), a panel (wide). Not the midline. On `wide` the panel stays on the right, where players know it, at the foot of our play area; the chat keeps the side column. |
+| Date       | Decision                                                                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-03 | The look is "Æmber v2": Æmber on deep blue-black, gem corners, section names on a rail. No hanging flags or banners.                                                                                                                                         |
+| 2026-12-03 | Dark and light themes both ship.                                                                                                                                                                                                                             |
+| 2026-12-03 | Every new string is translated into every locale in `client/locales/`.                                                                                                                                                                                       |
+| 2026-12-03 | One branch for the whole port.                                                                                                                                                                                                                               |
+| 2026-12-03 | Replace react-dnd 16.0.1 (last published 2022) with `@dnd-kit/core` 6.x, as throneteki uses, so its drag code ports.                                                                                                                                         |
+| 2026-12-03 | Port only throneteki's adaptive board. Its classic board is gone, and no `Classic/` folder is made here.                                                                                                                                                     |
+| 2026-12-03 | No melee: seat order, follow-the-action and the two-row table are not ported.                                                                                                                                                                                |
+| 2026-12-03 | The creature line never wraps (flank order matters): it shrinks, then overlaps, then scrolls sideways.                                                                                                                                                       |
+| 2026-12-03 | The prompt sits where throneteki's ended up: docked under our bar (narrow), a column (short), a panel (wide). Not the midline. On `wide` the panel stays on the right, where players know it, at the foot of our play area; the chat is throneteki's drawer. |
 
 ## Differences from throneteki
 
@@ -254,8 +254,8 @@ Keyteki-only parts that need adaptive versions: `HouseSelect`, `Keys`, `Identity
 -   [x] `GameMenu`: settings, mute, manual mode, copy the log, full screen, concede, leave. Tools
         that fit stay in our bar; the rest go in ☰, which marks manual mode and new spectators.
         Keyboard shortcuts come with phase 8.
--   [x] Phone chat drops down from the top as far as the midline, and stays above the keyboard
-        (`PhoneChat`). Its handle, or a swipe up on it, closes it.
+-   [x] The chat is throneteki's drawer on every layout: beside the board on `wide`, and over the
+        whole board on phones, above the keyboard. Its close button, or a swipe, closes it.
 -   [x] Spectators watch without acting: only chat is sent, and their bar has no settings or manual
         mode. A spectator list from the menu, with a search from 10 watchers.
 -   [x] New log lines shown briefly over the turn track while the chat is closed, with a skip and a

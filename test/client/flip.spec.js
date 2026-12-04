@@ -182,6 +182,12 @@ describe('scheduleFlip', function () {
         expect(item).toMatchObject({ delay: 0, duration: flipConfig.duration });
     });
 
+    it('takes longer over a card going into a pile', function () {
+        const [item] = scheduleFlip([{ ...traveller('a', 0), type: 'ghost', toSource: 'discard' }]);
+
+        expect(item.duration).toBe(flipConfig.pileDuration);
+    });
+
     it('sends travellers one after another, left to right', function () {
         const scheduled = scheduleFlip([traveller('b', 200), traveller('a', 0)]);
 

@@ -1,8 +1,9 @@
-import { liftFrames, slapConfig, slapFrames, slapsInto } from './tableFeel';
+import { liftFrames, slapFor, slapFrames, slapsInto } from './tableFeel';
 
 export const flipConfig = {
     duration: 380,
     exitDuration: 200,
+    pileDuration: 600,
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     shuffleGap: 600,
     sequenceDuration: 320,
@@ -273,7 +274,12 @@ export const scheduleFlip = (plan, config = flipConfig) => {
         }
         if (item.travel) {
             const wait = item.sequential ? hold : 0;
-            return { ...item, delay: delays[travellers.indexOf(item)] + wait, duration };
+            return {
+                ...item,
+                delay: delays[travellers.indexOf(item)] + wait,
+                // A card going into a discard or archives shrinks into it, which reads as too quick at a draw's pace
+                duration: item.type === 'ghost' ? config.pileDuration : duration
+            };
         }
         return { ...item, delay: 0, duration: config.duration };
     });
@@ -470,8 +476,8 @@ const flyAbove = (el) => {
     };
 };
 
-const slapTotal = slapConfig.move + slapConfig.settle;
-const slapShare = slapConfig.move / slapTotal;
+const slapTotal = (toSource) => slapFor(toSource).move + slapFor(toSource).settle;
+const slapShare = (toSource) => slapFor(toSource).move / slapTotal(toSource);
 
 const animateSurface = (el, frames, options) => surfaceOf(el)?.animate(frames, options);
 
@@ -500,9 +506,9 @@ const slapKeyframes = (item) => {
     const end = frames[frames.length - 1];
     const lead = frames.slice(0, -1).map((frame) => ({ ...frame }));
     lead[0].offset = 0;
-    lead[lead.length - 1].easing = slapConfig.easing;
+    lead[lead.length - 1].easing = slapFor(item.toSource).easing;
 
-    return [...lead, { ...end, offset: slapShare }, { ...end, offset: 1 }];
+    return [...lead, { ...end, offset: slapShare(item.toSource) }, { ...end, offset: 1 }];
 };
 
 const builtGhost = (faceNode) => {
@@ -641,7 +647,7 @@ export const playPendingFlip = (root = document) => {
 
         const flies = item.type === 'move' && item.travel;
         const slap = flies && slapsInto(item.toSource);
-        const duration = slap ? slapTotal : item.duration;
+        const duration = slap ? slapTotal(item.toSource) : item.duration;
         const easing = slap ? 'linear' : flipConfig.easing;
         const { target, settle } = flies
             ? flyAbove(item.el)
@@ -668,7 +674,7 @@ export const playPendingFlip = (root = document) => {
             }
         }
 
-        const landing = landingFrames(item, slap ? slapShare * 0.85 : undefined);
+        const landing = landingFrames(item, slap ? slapShare(item.toSource) * 0.85 : undefined);
         if (landing && target === item.el) {
             target.animate(landing, {
                 id: 'flip',

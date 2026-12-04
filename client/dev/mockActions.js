@@ -443,6 +443,11 @@ export const mockActions = {
                     card.exhausted = true;
                     card.tokens = { ...card.tokens, damage: (card.tokens.damage ?? 0) + 1 };
                     target.tokens = { ...target.tokens, damage: (target.tokens.damage ?? 0) + 2 };
+                    const id = (game.fights?.at(-1)?.id ?? 0) + 1;
+                    game.fights = [
+                        ...(game.fights ?? []),
+                        { id, attacker: card.uuid, defender: target.uuid }
+                    ].slice(-3);
                     log(game, card, ' fights ', target);
                 }
             }

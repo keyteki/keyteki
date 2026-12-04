@@ -5,6 +5,7 @@ import {
     restingAngle,
     seededAngle,
     slapConfig,
+    slapFor,
     slapFrames,
     slapsInto
 } from '../../client/tableFeel.js';
@@ -60,6 +61,13 @@ describe('slapsInto', function () {
         expect(slapsInto('discard')).toBe(true);
         expect(slapsInto('archives')).toBe(true);
         expect(slapsInto(undefined)).toBe(false);
+    });
+});
+
+describe('slapFor', function () {
+    it('takes longer to carry a card onto a pile than into play', function () {
+        expect(slapFor('discard').move).toBeGreaterThan(slapFor('play area').move);
+        expect(slapFor('archives').move).toBe(slapFor('discard').move);
     });
 });
 

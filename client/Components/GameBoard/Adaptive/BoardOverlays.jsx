@@ -16,6 +16,7 @@ import { KeyImages } from '../Keys';
 import { useLayoutMode } from './useBoardLayout';
 
 const fadeTime = 250;
+const endPrompts = ['Game Won', 'Game over'];
 const startSeconds = 8;
 
 const replayListeners = new Set();
@@ -265,7 +266,7 @@ const ForgedKeys = ({ keys }) => (
     </div>
 );
 
-const Over = ({ players, me, portrait, game, buttons, onButtonClick, onClose }) => {
+const Over = ({ players, me, portrait, game, question, buttons, onButtonClick, onClose }) => {
     const { t } = useTranslation();
     const { requestLeave, confirmDialog } = useGameExit();
     const winner = players.find((player) => nameOf(player) === game.winner);
@@ -344,6 +345,11 @@ const Over = ({ players, me, portrait, game, buttons, onButtonClick, onClose }) 
                     </Seat>
                 ))}
             </div>
+            {question && (
+                <div className='overlay-after text-base font-semibold text-ink [text-shadow:0_1px_4px_#000]'>
+                    {t(question.text ?? question, question.values)}
+                </div>
+            )}
             <div
                 className='overlay-after flex flex-wrap justify-center gap-2'
                 style={after(landed + 400)}
@@ -401,7 +407,10 @@ const BoardOverlays = ({ thisPlayer, otherPlayer, spectating, onButtonClick }) =
         return null;
     }
     const me = spectating ? null : thisPlayer;
-    const buttons = me && thisPlayer.promptTitle === 'Game Won' ? thisPlayer.buttons ?? [] : [];
+    const prompt = me ? thisPlayer.promptTitle : undefined;
+    // 'Game over' is a rematch or continue request waiting on an answer
+    const buttons = endPrompts.includes(prompt) ? thisPlayer.buttons ?? [] : [];
+    const question = prompt === 'Game over' ? thisPlayer.menuTitle : null;
 
     return createPortal(
         <div
@@ -432,6 +441,7 @@ const BoardOverlays = ({ thisPlayer, otherPlayer, spectating, onButtonClick }) =
                         me={me}
                         portrait={portrait}
                         game={game}
+                        question={question}
                         buttons={buttons}
                         onButtonClick={onButtonClick}
                         onClose={close}

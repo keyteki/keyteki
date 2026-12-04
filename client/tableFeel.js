@@ -63,6 +63,11 @@ export const liftFrames = ({ uuid, toSource, fromSource }) => {
 
 export const slapConfig = { move: 230, settle: 300, easing: 'cubic-bezier(0.55, 0, 0.9, 0.45)' };
 
+// A card going onto a discard or archives crosses the board, so it needs longer than one played beside it
+const pileSlap = { ...slapConfig, move: 480 };
+
+export const slapFor = (toSource) => (toSource === 'play area' ? slapConfig : pileSlap);
+
 export const slapsInto = (toSource) =>
     toSource !== undefined && toSource !== null && toSource !== 'hand';
 
@@ -71,7 +76,7 @@ const slapTilt = (uuid) => {
     return Math.abs(angle) >= 1.5 ? angle : angle < 0 ? -1.5 : 1.5;
 };
 
-export const slapFrames = ({ uuid, toSource, fromSource, config = slapConfig }) => {
+export const slapFrames = ({ uuid, toSource, fromSource, config = slapFor(toSource) }) => {
     const total = config.move + config.settle;
     const at = (share) => (config.move + share * config.settle) / total;
     const tilt = slapTilt(uuid);

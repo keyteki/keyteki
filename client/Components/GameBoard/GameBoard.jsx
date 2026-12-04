@@ -20,7 +20,6 @@ import IdentityStack from './Adaptive/IdentityStack';
 import PromptBar from './Adaptive/PromptBar';
 import ProphecyStack from './Adaptive/ProphecyStack';
 import TideMarker from './Adaptive/TideMarker';
-import PhoneChat from './Adaptive/PhoneChat';
 import PileCluster from './Adaptive/PileCluster';
 import SheetHost from './Adaptive/SheetHost';
 import { useAdaptivePage } from './Adaptive/useAdaptivePage';
@@ -43,6 +42,7 @@ import { useHud } from '../../hud';
 import { forgetBoard, showBoard } from '../../counterMemory';
 import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../flip';
 import { playAmber } from './amberFlight';
+import { forgetFights, playFights } from './fightFlight';
 import { useMotionEnabled } from '../../motion';
 import { forgetShuffles, playShuffles } from '../../shuffle';
 import GameClock from './GameClock';
@@ -138,9 +138,9 @@ export const GameBoard = () => {
 const Board = ({ cards, currentGame, user }) => {
     const dispatch = useDispatch();
     const { t } = useTranslation();
-    const [showMessages, setShowMessages] = useState(true);
-    const [lastMessageCount, setLastMessageCount] = useState(0);
+    const [showMessages, setShowMessages] = useState(() => window.innerWidth > 768);
     const [newMessages, setNewMessages] = useState(0);
+    const chatInputRef = useRef(null);
     const [showModal, setShowModal] = useState(false);
     const [carried, setCarried] = useState(null);
     const [settles, setSettles] = useState(0);
@@ -151,7 +151,6 @@ const Board = ({ cards, currentGame, user }) => {
     const hud = useHud();
     const boardStyle = useMemo(() => ({ '--ui-scale': hud.interface }), [hud.interface]);
 
-    const currentMessageCount = currentGame ? currentGame.messages.length : 0;
     const spectating = isSpectating(currentGame, user);
     const sendGameMessage = useMemo(
         () =>
@@ -160,18 +159,6 @@ const Board = ({ cards, currentGame, user }) => {
                 dispatch(gameSendMessage(message, ...args)),
         [dispatch, spectating]
     );
-
-    useEffect(() => {
-        if (!currentGame) {
-            return;
-        }
-        if (showMessages) {
-            setLastMessageCount(currentMessageCount);
-            setNewMessages(0);
-        } else {
-            setNewMessages(currentMessageCount - lastMessageCount);
-        }
-    }, [currentGame, currentMessageCount, lastMessageCount, showMessages]);
 
     // Track the chat panel's left edge so the from-chat zoomed card can be
     // positioned just to the left of the chat instead of covering it. We use
@@ -408,6 +395,7 @@ const Board = ({ cards, currentGame, user }) => {
             clearTimeout(dropTimer.current);
             forgetBoard();
             forgetShuffles();
+            forgetFights();
         };
     }, []);
 
@@ -420,11 +408,14 @@ const Board = ({ cards, currentGame, user }) => {
 
     const players = currentGame.players;
     const playersBefore = useRef(players);
+    const fights = useRef(null);
+    fights.current = currentGame.fights;
     useLayoutEffect(() => {
         if (carriedRef.current?.dropped) {
             finishCarrying();
         }
         playAmber(playersBefore.current, players);
+        playFights(playersBefore.current, players, fights.current);
         playersBefore.current = players;
         playPendingFlip();
         playShuffles(players);
@@ -473,19 +464,13 @@ const Board = ({ cards, currentGame, user }) => {
         setShowModal(true);
     };
 
-    const onMessagesClick = () => {
-        const showState = !showMessages;
-        setShowMessages(showState);
-        if (showState) {
-            setNewMessages(0);
-            setLastMessageCount(currentGame.messages.length);
-        }
-    };
+    const onMessagesClick = useCallback((event) => {
+        event?.preventDefault?.();
+        setShowMessages((show) => !show);
+    }, []);
 
     const [showShortcuts, setShowShortcuts] = useState(false);
     const [chatFocusAsked, setChatFocusAsked] = useState(0);
-    const messageCount = useRef(0);
-    messageCount.current = currentMessageCount;
     useEffect(() => {
         if (!hud.keyboardShortcuts) {
             return;
@@ -497,8 +482,6 @@ const Board = ({ cards, currentGame, user }) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
                 setShowMessages(true);
-                setNewMessages(0);
-                setLastMessageCount(messageCount.current);
                 setChatFocusAsked((asked) => asked + 1);
             } else if (event.key === '?') {
                 event.preventDefault();
@@ -510,7 +493,7 @@ const Board = ({ cards, currentGame, user }) => {
     }, [hud.keyboardShortcuts]);
     useEffect(() => {
         if (chatFocusAsked) {
-            document.querySelector('[data-game-chat-input]')?.focus({ preventScroll: true });
+            chatInputRef.current?.focus({ preventScroll: true });
         }
     }, [chatFocusAsked]);
 
@@ -745,11 +728,17 @@ const Board = ({ cards, currentGame, user }) => {
     const chat = (
         <GameChat
             key='gamechat'
+            isOpen={showMessages}
+            onToggle={onMessagesClick}
             messages={currentGame.messages}
             onCardMouseOut={cardHoverStore.clearOnceMoved}
             onCardMouseOver={cardHoverStore.show}
             onSendChat={sendChatMessage}
             muted={spectating && currentGame.muteSpectators}
+            inputRef={chatInputRef}
+            onUnreadChange={setNewMessages}
+            drawerRef={setChatScrollEl}
+            animate
         />
     );
 
@@ -841,27 +830,9 @@ const Board = ({ cards, currentGame, user }) => {
                                 <div className={`${boardZoom} board-dock`}>{prompt('dock')}</div>
                             )}
                         </div>
-                        {!phone && showMessages && (
-                            <div className='right-side'>
-                                <div ref={setChatScrollEl} className={`${boardZoom} chat-scroll`}>
-                                    <div className='relative box-border flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-                                        {chat}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        {chat}
                         {popupHost === 'sheet' && <SheetHost />}
                         <CardZoom />
-                        {phone && (
-                            <PhoneChat open={showMessages} onClose={onMessagesClick}>
-                                <div
-                                    ref={setChatScrollEl}
-                                    className={`${boardZoom} board-phone-chat-zoom`}
-                                >
-                                    {chat}
-                                </div>
-                            </PhoneChat>
-                        )}
                     </div>
                 </LayoutProvider>
             </PopupHostContext.Provider>

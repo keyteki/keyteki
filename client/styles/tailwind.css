@@ -43,8 +43,6 @@
         --chat-row-bg: oklch(0.978 0.004 98);
         --chat-row-alt: oklch(0.942 0.005 100);
         --chat-row-deleted: color-mix(in oklab, var(--chat-row-alt) 86%, var(--border));
-        --chat-bubble-bg: oklch(0.936 0.005 98);
-        --chat-bubble-border: oklch(0.74 0.005 96 / 0.9);
         --nav-light-bg: oklch(0.892 0.008 252 / 0.95);
         --table-header-bg: oklch(0.948 0.004 96);
         --table-header-text: oklch(0.27 0.008 252);
@@ -79,8 +77,6 @@
         --chat-row-bg: oklch(0.275 0.007 286);
         --chat-row-alt: oklch(0.31 0.007 286);
         --chat-row-deleted: oklch(0.33 0.008 286);
-        --chat-bubble-bg: oklch(0.36 0.01 286 / 0.9);
-        --chat-bubble-border: oklch(0.62 0.01 286 / 0.4);
         --table-header-bg: oklch(0.35 0.007 286);
         --table-header-text: oklch(0.86 0.004 286);
         --table-header-border: oklch(0.5 0.006 286);
@@ -1225,29 +1221,6 @@ pre {
     );
 }
 
-.right-side {
-    position: relative;
-    flex-shrink: 0;
-    width: calc(20rem * var(--ui-scale, 1));
-    display: flex;
-    flex-direction: row;
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.chat-scroll {
-    flex: 1;
-    min-height: 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    border-left: 1px solid color-mix(in oklab, var(--border) 88%, transparent);
-    background-color: color-mix(in oklab, var(--surface) 94%, transparent);
-}
-
 .player-board .drop-target {
     flex: 1;
     display: flex;
@@ -1300,10 +1273,6 @@ pre {
     border-bottom: none;
 }
 
-.right-side-top {
-    height: 50%;
-}
-
 .game-board.high-density .board-high-tide {
     background-image: linear-gradient(to top, rgba(255, 0, 0, 0) 50%, rgba(87, 218, 212, 0.33));
 }
@@ -1320,11 +1289,6 @@ pre {
     background-image: linear-gradient(to bottom, rgba(255, 0, 0, 0) 50%, rgba(255, 143, 42, 0.33));
 }
 
-@media (max-height: 975px) {
-    .right-side-top {
-        height: 0 !important;
-    }
-}
 .icon-brobnar {
     background-image: url('assets/img/house/brobnar.png');
 }
@@ -1393,168 +1357,8 @@ pre {
     z-index: 999;
 }
 
-.separator {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    overflow-wrap: anywhere;
-}
-.separator hr {
-    border-color: color-mix(in oklab, var(--accent) 32%, transparent);
-    margin: 0.25rem 0;
-}
-
 .username {
     font-weight: bold;
-}
-
-.message {
-    word-wrap: break-word;
-    line-height: 1.2;
-    max-width: 290px;
-    padding: 0 0.4rem 0.4rem 0.4rem !important;
-}
-
-.message.startofturn-row {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-}
-
-.message .separator {
-    display: block;
-    max-width: 100%;
-    overflow: visible;
-    white-space: normal;
-    height: auto;
-    line-height: 1.3;
-    background: transparent;
-}
-
-.message .separator .message-fragment {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    white-space: normal;
-}
-
-.message.mb-1.this-player {
-    background: color-mix(in oklab, var(--link) 24%, transparent);
-}
-
-.message.mb-1.other-player {
-    background: color-mix(in oklab, var(--accent) 20%, transparent);
-}
-
-.message-chat b {
-    color: var(--foreground);
-}
-
-.chat-bubble .message-chat {
-    background: var(--chat-bubble-bg);
-    border: 1px solid var(--chat-bubble-border);
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    padding: 5px;
-}
-.chat-bubble .message-chat .gravatar {
-    width: 14px;
-    height: 14px;
-    margin-top: -3px;
-}
-
-.chat-bubble .message-fragment + .message-fragment {
-    background: var(--chat-bubble-bg);
-    border: 1px solid var(--chat-bubble-border);
-    border-top: 0;
-    border-radius: 0 0 5px 5px;
-    padding: 0 5px 5px 5px;
-    position: relative;
-    margin-bottom: 8px;
-    display: block;
-}
-
-.chat-bubble .message-fragment + .message-fragment:after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 10%;
-    width: 0;
-    height: 0;
-    border: 10px solid transparent;
-    border-top-color: var(--chat-bubble-bg);
-    border-bottom: 0;
-    border-left: 0;
-    margin-left: -10px;
-    margin-bottom: -10px;
-}
-
-.messages {
-    height: 100%;
-    overflow: auto;
-    margin: 0;
-    font-size: 12px;
-    overflow-y: auto;
-    flex: 1;
-    display: flex;
-}
-.messages .alert {
-    margin-bottom: 0;
-    padding: 5px;
-}
-
-.messages .mb-1 {
-    margin-bottom: 0 !important;
-    padding-bottom: 0.25rem;
-}
-
-.messages .mt-2 {
-    margin-top: 0 !important;
-    margin-bottom: 0.45rem;
-}
-
-.endofturn {
-    font-size: 0.9rem;
-    margin: 0.35rem 0;
-    filter: saturate(0.88);
-}
-
-.startofturn {
-    display: block;
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
-    font-size: 1.05rem;
-    background: rgba(220, 38, 38, 0.08);
-    border-top: 1px solid color-mix(in oklab, var(--accent) 32%, transparent);
-    border-bottom: 1px solid color-mix(in oklab, var(--accent) 32%, transparent);
-    text-transform: uppercase;
-    font-family: PoppinsMedium, 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif;
-    font-weight: 300 !important;
-    padding: 0.35rem 0.5rem;
-    margin: 0.45rem 0 0.3rem;
-    line-height: 1.2;
-}
-
-.startofturn.past-turn {
-    filter: saturate(0.78);
-    opacity: 0.86;
-}
-
-.separator.phasestart {
-    margin: 0.45rem 0 0.35rem;
-    filter: saturate(0.84);
-    opacity: 0.9;
-    background: transparent;
-    background-color: transparent !important;
-}
-
-.startofturn.current-turn {
-    filter: saturate(1);
-    opacity: 1;
-}
-
-.startofturn .username {
-    text-transform: none;
-    font-weight: 300 !important;
 }
 
 .chat-house-icon {
@@ -1562,11 +1366,6 @@ pre {
     height: 12px;
     width: 12px;
     vertical-align: text-bottom;
-}
-
-.message .message-fragment,
-.message .message-fragment img {
-    display: inline;
 }
 
 .alert .user-role {
@@ -1821,6 +1620,32 @@ pre {
     z-index: 1000;
     pointer-events: none;
     filter: drop-shadow(0 2px 3px #000a);
+}
+.fight-token,
+.fight-impact,
+.fight-damage {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+}
+.fight-token {
+    filter: drop-shadow(0 2px 4px #000c);
+}
+.fight-impact {
+    border-radius: 9999px;
+    border: 3px solid var(--color-danger-solid);
+    box-shadow: 0 0 18px var(--color-danger-solid);
+}
+.fight-damage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Bombardier, serif;
+    font-size: 2rem;
+    line-height: 1;
+    color: #fff;
+    -webkit-text-stroke: 1px #000;
+    text-shadow: 0 0 6px var(--color-danger-solid), 0 2px 4px #000;
 }
 .stat-image.amber {
     background-image: url('assets/img/amber.png');
@@ -2800,57 +2625,91 @@ span.stat-digit {
     overflow-y: auto;
     padding: 0.5rem;
 }
-.board-phone-chat {
-    position: fixed;
-    inset-inline: 0;
-    top: 0;
-    z-index: 1400;
-    display: flex;
-    flex-direction: column;
-    border-bottom: 1px solid var(--color-gold-line);
-    background: var(--color-panel);
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-    box-shadow: 0 8px 24px #0008;
-    clip-path: inset(0 0 -2rem 0);
-    transition-property: translate, clip-path, visibility;
-    transition-duration: 300ms;
-    transition-timing-function: ease-out;
+:root {
+    --chat-scrim: rgb(0 0 0 / 0.6);
 }
-.board-phone-chat:not(.open) {
-    translate: 0 -0.75rem;
-    clip-path: inset(0 0 100% 0);
-    visibility: hidden;
-}
-[data-motion='off'] .board-phone-chat {
-    transition: none;
-}
-.board-phone-chat-body {
+.chat-drawer {
     position: relative;
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
-}
-.board-phone-chat-handle {
     flex-shrink: 0;
-    padding-block: 0.375rem 0.5rem;
-    touch-action: none;
+    width: 0;
+    transition-property: width;
+    transition-duration: 500ms;
 }
-.board-phone-chat-handle span {
-    display: block;
-    margin-inline: auto;
-    width: 2.5rem;
-    height: 0.25rem;
-    border-radius: 9999px;
-    background: var(--color-ink-faint);
+.chat-drawer.chat-open {
+    width: calc(var(--ui-scale, 1) * 24rem);
 }
-.board-phone-chat-zoom {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
+.chat-drawer-body {
+    min-width: 24rem;
+    zoom: var(--ui-scale, 1);
+}
+.chat-scrim {
+    display: none;
+}
+.chat-close {
+    display: none;
+}
+.chat-arrive {
+    animation: chat-arrive 250ms ease-out;
+}
+@keyframes chat-arrive {
+    from {
+        opacity: 0;
+    }
+}
+[data-motion='off'] .chat-arrive {
+    animation: none;
+}
+@media (max-width: 767px) {
+    .chat-scrim {
+        display: block;
+    }
+}
+/* On phones the chat covers the whole board, down to the top of the keyboard */
+[data-board-layout='narrow'],
+[data-board-layout='short'] {
+    .chat-drawer {
+        position: absolute;
+        z-index: 360;
+        left: 0;
+        right: 0;
+        top: var(--visual-top, 0px);
+        width: auto;
+        height: var(--visual-height, 100%);
+        clip-path: inset(0);
+        transition-property: translate, clip-path;
+        transition-duration: 300ms;
+    }
+    .chat-drawer:not(.chat-open) {
+        translate: 0 -0.75rem;
+        clip-path: inset(0 0 100% 0);
+        visibility: hidden;
+        transition-property: translate, clip-path, visibility;
+        transition-delay: 0s, 0s, 300ms;
+    }
+    .chat-drawer-edge {
+        top: auto;
+        right: 0;
+        height: 1px;
+        width: auto;
+    }
+    .chat-drawer-frame {
+        background: color-mix(in oklab, var(--color-panel) 95%, transparent);
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+            env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+    .chat-drawer-body {
+        min-width: 0;
+    }
+    .chat-drawer-textarea {
+        /* iOS zooms the page in on a field whose text is under 16px */
+        font-size: calc(1rem / var(--ui-scale, 1)) !important;
+    }
+    .chat-close {
+        display: inline-flex;
+    }
+}
+[data-motion='off'] .chat-drawer {
+    transition: none;
 }
 .board-root.spectating .game-card,
 .board-root.spectating .card-pile {

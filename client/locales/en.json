@@ -1245,5 +1245,9 @@
     "Enter": "Enter",
     "Esc": "Esc",
     "{{from}} to {{to}}": "{{from}} to {{to}}",
-    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Shortcuts are ignored while you are typing. They can be turned off in your profile."
+    "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Shortcuts are ignored while you are typing. They can be turned off in your profile.",
+    "Game log copied": "Game log copied",
+    "The game log could not be copied": "The game log could not be copied",
+    "Spectators can’t chat in this game": "Spectators can’t chat in this game",
+    "Hide chat": "Hide chat"
 }
