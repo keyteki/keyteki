@@ -376,7 +376,7 @@ const DeckList = ({
             {!standaloneDecks ? (
                 <div className='flex flex-wrap items-end gap-2'>
                     <Field
-                        className='min-w-[min(100%,14rem)] flex-1'
+                        className='min-w-[min(100%,14rem)] flex-1 max-sm:[&>label]:sr-only'
                         label={t('Name')}
                         name='name'
                         placeholder={t('Filter by name')}

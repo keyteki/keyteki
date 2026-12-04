@@ -1,4 +1,4 @@
-import { faCommentSlash, faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faCopy } from '@fortawesome/free-solid-svg-icons';
 import { Tabs, toast } from '@heroui/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -58,7 +58,8 @@ const useSwipeToClose = (isOpen, onClose) => {
     };
 };
 
-// The visual viewport is what the keyboard leaves of the screen, and the browser may pan it to show the text box
+// The visual viewport is what the keyboard leaves of the screen, and the browser may pan it to show the text box.
+// On a phone the chat stops above the bar with its button, so that button opens and closes it.
 const useVisualViewport = (drawer) => {
     useLayoutEffect(() => {
         const element = drawer.current;
@@ -66,12 +67,19 @@ const useVisualViewport = (drawer) => {
         if (!element || !visual) {
             return;
         }
+        const anchor = document.querySelector('[data-chat-anchor]');
         const fit = () => {
             const base = element.offsetParent?.getBoundingClientRect().top ?? 0;
             const top = Math.max(0, visual.offsetTop - base);
+            const visualBottom = visual.offsetTop + visual.height - base;
+            const bottom = anchor
+                ? Math.min(visualBottom, anchor.getBoundingClientRect().top - base)
+                : visualBottom;
             element.style.setProperty('--visual-top', `${top}px`);
-            element.style.setProperty('--visual-height', `${visual.height - Math.min(0, base)}px`);
+            element.style.setProperty('--chat-height', `${Math.max(0, bottom - top)}px`);
         };
+        const moves = new ResizeObserver(fit);
+        [...(anchor?.parentElement?.children ?? [])].forEach((child) => moves.observe(child));
         let settling = 0;
         // The keyboard settles after the focus moves, and not every browser reports each step of it
         const fitWhileSettling = () => {
@@ -91,6 +99,7 @@ const useVisualViewport = (drawer) => {
         document.addEventListener('focusin', fitWhileSettling);
         document.addEventListener('focusout', fitWhileSettling);
         return () => {
+            moves.disconnect();
             cancelAnimationFrame(settling);
             visual.removeEventListener('resize', fit);
             visual.removeEventListener('scroll', fit);
@@ -237,16 +246,6 @@ const GameChat = ({
                                     </Tabs.List>
                                 </Tabs.ListContainer>
                             </Tabs>
-                            <Button
-                                aria-label={t('Hide chat')}
-                                title={t('Hide chat')}
-                                isIconOnly
-                                variant='ghost'
-                                className='chat-close h-10 w-10 min-w-10 text-lg text-ink-dim'
-                                onPress={onToggle}
-                            >
-                                <Icon icon={faCommentSlash} />
-                            </Button>
                         </div>
                         <ChatArea
                             ref={messagePanel}

@@ -2645,9 +2645,6 @@ span.stat-digit {
 .chat-scrim {
     display: none;
 }
-.chat-close {
-    display: none;
-}
 .chat-arrive {
     animation: chat-arrive 250ms ease-out;
 }
@@ -2664,9 +2661,11 @@ span.stat-digit {
         display: block;
     }
 }
-/* On phones the chat covers the whole board, down to the top of the keyboard */
 [data-board-layout='narrow'],
 [data-board-layout='short'] {
+    .chat-scrim {
+        display: none;
+    }
     .chat-drawer {
         position: absolute;
         z-index: 360;
@@ -2674,7 +2673,7 @@ span.stat-digit {
         right: 0;
         top: var(--visual-top, 0px);
         width: auto;
-        height: var(--visual-height, 100%);
+        height: var(--chat-height, 100%);
         clip-path: inset(0);
         transition-property: translate, clip-path;
         transition-duration: 300ms;
@@ -2694,8 +2693,8 @@ span.stat-digit {
     }
     .chat-drawer-frame {
         background: color-mix(in oklab, var(--color-panel) 95%, transparent);
-        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-            env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+            env(safe-area-inset-left, 0px);
     }
     .chat-drawer-body {
         min-width: 0;
@@ -2703,9 +2702,6 @@ span.stat-digit {
     .chat-drawer-textarea {
         /* iOS zooms the page in on a field whose text is under 16px */
         font-size: calc(1rem / var(--ui-scale, 1)) !important;
-    }
-    .chat-close {
-        display: inline-flex;
     }
 }
 [data-motion='off'] .chat-drawer {

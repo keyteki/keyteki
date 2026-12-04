@@ -70,7 +70,9 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
 
     return (
         <div>
-            {label && <span className='mb-1 block text-sm text-ink-dim'>{label}</span>}
+            {label && (
+                <span className='mb-1 block text-sm text-ink-dim max-sm:sr-only'>{label}</span>
+            )}
             <Popover
                 id={panelId}
                 isOpen={isOpen}
@@ -78,7 +80,7 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
                 shouldFlip
                 onOpenChange={setIsOpen}
             >
-                <Popover.Trigger>
+                <Popover.Trigger className='w-full'>
                     <Button
                         ref={triggerRef}
                         aria-controls={panelId}

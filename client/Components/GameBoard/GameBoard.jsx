@@ -675,7 +675,7 @@ const Board = ({ cards, currentGame, user }) => {
     );
 
     const bottomBar = (
-        <FitRow className='board-bar bottom'>
+        <FitRow className='board-bar bottom' data-chat-anchor=''>
             <PlayerStats
                 {...statsProps(thisPlayer, !spectating)}
                 matchRecord={getMatchRecord(thisPlayer, otherPlayer)}

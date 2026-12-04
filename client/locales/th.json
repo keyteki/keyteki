@@ -1248,6 +1248,5 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "แป้นพิมพ์ลัดจะถูกละเว้นขณะที่คุณพิมพ์ คุณปิดได้ในโปรไฟล์ของคุณ",
     "Game log copied": "คัดลอกบันทึกเกมแล้ว",
     "The game log could not be copied": "ไม่สามารถคัดลอกบันทึกเกมได้",
-    "Spectators can’t chat in this game": "ผู้ชมไม่สามารถแชทในเกมนี้ได้",
-    "Hide chat": "ซ่อนแชท"
+    "Spectators can’t chat in this game": "ผู้ชมไม่สามารถแชทในเกมนี้ได้"
 }

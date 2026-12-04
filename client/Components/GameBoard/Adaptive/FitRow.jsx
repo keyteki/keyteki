@@ -6,7 +6,7 @@ import { boardRescaleEvent } from './useBoardLayout';
 const minFit = 0.5;
 
 // Shrinks what it holds, by its interface scale, until it fits the width it is given
-const FitRow = ({ className, children }) => {
+const FitRow = ({ className, children, ...props }) => {
     const outerRef = useRef(null);
     const innerRef = useRef(null);
     const shownRef = useRef({ ui: null, fit: 1 });
@@ -54,7 +54,11 @@ const FitRow = ({ className, children }) => {
     });
 
     return (
-        <div ref={outerRef} className={classNames('flex min-w-0 overflow-hidden', className)}>
+        <div
+            ref={outerRef}
+            className={classNames('flex min-w-0 overflow-hidden', className)}
+            {...props}
+        >
             <div
                 ref={innerRef}
                 className='w-max shrink-0 grow'

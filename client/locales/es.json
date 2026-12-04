@@ -1248,6 +1248,5 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Los atajos se ignoran mientras escribes. Puedes desactivarlos en tu perfil.",
     "Game log copied": "Registro de la partida copiado",
     "The game log could not be copied": "No se pudo copiar el registro de la partida",
-    "Spectators can’t chat in this game": "Los espectadores no pueden chatear en esta partida",
-    "Hide chat": "Ocultar chat"
+    "Spectators can’t chat in this game": "Los espectadores no pueden chatear en esta partida"
 }

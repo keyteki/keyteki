@@ -22,7 +22,7 @@ const SelectDeckModal = ({
             onOpenChange={(open) => !open && onClose()}
             title={t('Choose a deck')}
             size='lg'
-            className='sm:max-w-5xl'
+            className='max-sm:px-0 sm:max-w-5xl'
             bodyClassName='flex flex-col gap-6 pb-6'
         >
             <DeckList
