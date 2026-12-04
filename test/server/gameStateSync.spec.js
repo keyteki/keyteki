@@ -3,7 +3,7 @@ const jsondiffpatch = require('jsondiffpatch').create({
     objectHash: (obj, index) => obj.uuid || obj.name || obj.id || obj._id || '$$index:' + index
 });
 
-const GameServer = require('../../server/gamenode/GameServer.js');
+const GameServer = require('../../server/gamenode/gameserver.js');
 
 describe('sending game state', function () {
     let board;
