@@ -5,6 +5,8 @@ const { EVENTS } = require('../Events/types');
 
 class RemoveStun extends BaseAbility {
     constructor(card) {
+        // Costs.use is a game cost, not the React use hook.
+        // eslint-disable-next-line react-hooks/rules-of-hooks
         super({ cost: [Costs.use(), Costs.exhaust()] });
         this.card = card;
         this.abilityType = 'action';

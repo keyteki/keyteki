@@ -45,6 +45,8 @@ class CardAction extends CardAbility {
         this.reap = properties.reap;
         this.fight = properties.fight;
         this.omni = !!properties.omni;
+        // Costs.use is a game cost, not the React use hook.
+        // eslint-disable-next-line react-hooks/rules-of-hooks
         this.cost = this.cost.concat(Costs.exhaust(), Costs.use());
     }
 

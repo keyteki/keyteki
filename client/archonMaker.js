@@ -3,6 +3,10 @@ import QRCode from 'qrcode';
 
 const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
 
+// Fabric 7 positions objects from their center unless origin is set.
+fabricModule.BaseFabricObject.ownDefaults.originX = 'left';
+fabricModule.BaseFabricObject.ownDefaults.originY = 'top';
+
 import { Constants } from './constants';
 
 const imageAssets = import.meta.glob('./assets/img/**/*.{png,jpg,jpeg,svg}', {
@@ -35,6 +39,8 @@ let cachePromise;
 let Rarities = {};
 
 const imgOptions = {
+    originX: 'left',
+    originY: 'top',
     selectable: false,
     hasControls: false,
     hasBorders: false,
@@ -43,6 +49,8 @@ const imgOptions = {
     objectCaching: true
 };
 const fontProps = {
+    originX: 'left',
+    originY: 'top',
     fontWeight: 600,
     fontFamily: 'PoppinsMedium',
     textAlign: 'left',
@@ -121,32 +129,28 @@ export const houselessCards = [
     ...skybeasts
 ];
 
-export const loadImage = (url) => {
-    return new Promise((resolve) => {
-        if (!url) {
-            resolve(new fabric.Image());
-            return;
-        }
-        fabric.util.loadImage(url, async (image) => {
-            if (image) {
-                resolve(new fabric.Image(image, imgOptions));
-                return;
-            }
+const loadFabricImage = async (imageUrl) => {
+    try {
+        return await fabric.util.loadImage(imageUrl);
+    } catch {
+        return null;
+    }
+};
 
-            const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
-            if (locale) {
-                fabric.util.loadImage(url.replace(`/${locale}/`, '/'), (image) => {
-                    if (image) {
-                        resolve(new fabric.Image(image, imgOptions));
-                        return;
-                    }
-                    resolve(new fabric.Image());
-                });
-                return;
-            }
-            resolve(new fabric.Image());
-        });
-    });
+export const loadImage = async (url) => {
+    if (!url) {
+        return new fabric.Image();
+    }
+
+    let image = await loadFabricImage(url);
+    if (!image) {
+        const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
+        if (locale) {
+            image = await loadFabricImage(url.replace(`/${locale}/`, '/'));
+        }
+    }
+
+    return image ? new fabric.Image(image, imgOptions) : new fabric.Image();
 };
 
 const initCanvas = (canvas) => {
@@ -382,6 +386,8 @@ export const buildDeckList = async (
     const order = ['action', 'artifact', 'creature', 'upgrade'];
 
     const fontProps = {
+        originX: 'left',
+        originY: 'top',
         fontWeight: 800,
         fontFamily: 'PoppinsMedium',
         textAlign: 'left',
@@ -484,6 +490,8 @@ export const buildDeckList = async (
             width: 380,
             left: 60,
             top: 29,
+            originX: 'left',
+            originY: 'top',
             textAlign: 'center',
             fontFamily: 'PoppinsMedium',
             fontSize: 20,
