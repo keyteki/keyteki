@@ -1,9 +1,11 @@
-import * as fabricModule from 'fabric';
+import { FabricImage, FabricObject, FabricText, Line, Shadow, StaticCanvas, util } from 'fabric';
 import QRCode from 'qrcode';
 
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
-
 import { Constants } from './constants';
+
+// Fabric 7 places objects by their centre by default; every layout here is measured from the top left
+FabricObject.ownDefaults.originX = 'left';
+FabricObject.ownDefaults.originY = 'top';
 
 const imageAssets = import.meta.glob('./assets/img/**/*.{png,jpg,jpeg,svg}', {
     eager: true,
@@ -19,49 +21,26 @@ const IdBackDecals = {};
 const IdBackBlanksIcons = {};
 const SetIcons = {};
 const DeckCards = { halfSize: {}, cards: {} };
-const MaverickHouseImages = {};
-const MaverickHouseAmberImages = {};
 const EnhancementPipImages = {};
-const AccoladeImages = {};
 let AnomalyIcon;
 let DeckListIcon;
 let MaverickIcon;
 let TCOIcon;
 let DefaultCard;
-let MaverickCornerImage;
 let Tokens = {};
 let cacheLoaded = false;
 let cachePromise;
 let Rarities = {};
 
-const imgOptions = {
-    selectable: false,
-    hasControls: false,
-    hasBorders: false,
-    hasRotatingPoint: false,
-    noScaleCache: false,
-    objectCaching: true
-};
 const fontProps = {
     fontWeight: 600,
     fontFamily: 'PoppinsMedium',
-    textAlign: 'left',
-    fontSize: 10,
-    enableRetinaScaling: true,
-    objectCaching: true,
-    noScaleCache: false,
-    selectable: false,
-    hasControls: false,
-    hasBorders: false,
-    hasRotatingPoint: false
+    fontSize: 10
 };
-const shadowProps = {
-    color: 'Black',
-    offsetX: 3,
-    offsetY: 3,
-    blur: 4
-};
-const defaultCardWidth = 65;
+const shadow = new Shadow({ color: 'Black', offsetX: 3, offsetY: 3, blur: 4 });
+const smallShadow = new Shadow({ color: 'Black', offsetX: 1, offsetY: 1, blur: 1 });
+const tokenShadow = new Shadow({ color: 'rgba(0, 0, 0, 0.55)', offsetX: 0, offsetY: 2, blur: 7 });
+const deckNameShadow = new Shadow({ color: 'rgba(0,0,0,0.3)', offsetX: 5, offsetY: 5, blur: 5 });
 const cardBackDecal = undefined;
 
 const gigantic2s = [
@@ -121,64 +100,80 @@ export const houselessCards = [
     ...skybeasts
 ];
 
-export const cardImageFailed = (url, halfSize) =>
-    !(DeckCards[halfSize ? 'halfSize' : 'cards'][url]?.width > 0);
+export const cardImageFailed = (url, halfSize) => !DeckCards[halfSize ? 'halfSize' : 'cards'][url];
 
-export const loadImage = (url) => {
-    return new Promise((resolve) => {
-        if (!url) {
-            resolve(new fabric.Image());
-            return;
-        }
-        fabric.util.loadImage(url, async (image) => {
-            if (image) {
-                resolve(new fabric.Image(image, imgOptions));
-                return;
-            }
+const fetchImage = (url) => util.loadImage(url).catch(() => null);
 
-            const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
-            if (locale) {
-                fabric.util.loadImage(url.replace(`/${locale}/`, '/'), (image) => {
-                    if (image) {
-                        resolve(new fabric.Image(image, imgOptions));
-                        return;
-                    }
-                    resolve(new fabric.Image());
-                });
-                return;
-            }
-            resolve(new fabric.Image());
-        });
-    });
-};
-
-const initCanvas = (canvas) => {
-    canvas.renderOnAddRemove = false;
-};
-
-// The browser shrinks a large canvas badly, so draw it at the size it is shown; resizing resets the smoothing
-const fitCanvas = (canvas, width, height, shownWidth) => {
-    const scale = shownWidth > 0 ? (shownWidth * (window.devicePixelRatio || 1)) / width : 1;
-    canvas.enableRetinaScaling = false;
-    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
-    canvas.setDimensions(
-        { width: Math.round(width * scale), height: Math.round(height * scale) },
-        { backstoreOnly: true }
-    );
-    canvas.setZoom(scale);
-    const context = canvas.getContext();
-    if (context) {
-        context.imageSmoothingEnabled = true;
-        context.imageSmoothingQuality = 'high';
+const loadImage = async (url) => {
+    if (!url) {
+        return null;
     }
-    return scale;
+    const image = await fetchImage(url);
+    if (image) {
+        return image;
+    }
+    const locale = Constants.Locales.find((x) => url.includes(`/${x}/`));
+    return locale ? fetchImage(url.replace(`/${locale}/`, '/')) : null;
+};
+
+// Holds the promise, so cards drawn at the same time share one request
+const lazyImages = new Map();
+const loadLazyImage = (url) => {
+    if (!lazyImages.has(url)) {
+        lazyImages.set(url, loadImage(url));
+    }
+    return lazyImages.get(url);
+};
+
+let blank;
+const picture = (element, { width, height, ...props } = {}) => {
+    if (!element && !blank) {
+        blank = document.createElement('canvas');
+        blank.width = blank.height = 1;
+    }
+    const image = new FabricImage(element || blank, props);
+    if (width) {
+        image.scaleToWidth(width);
+    }
+    if (height) {
+        image.scaleToHeight(height);
+    }
+    return image;
+};
+
+// The browser shrinks a large canvas badly, so draw at the size it is shown
+const drawingScale = (width, shownWidth) =>
+    shownWidth > 0 ? (shownWidth * (window.devicePixelRatio || 1)) / width : 1;
+
+// One off-screen canvas draws every image and copies it out, so the page's canvases are plain elements
+// that keep their picture after the card leaves the board
+let painter;
+const paint = (target, width, height, scale, objects) => {
+    if (!painter) {
+        painter = new StaticCanvas(undefined, {
+            enableRetinaScaling: false,
+            renderOnAddRemove: false
+        });
+    }
+    const backWidth = Math.round(width * scale);
+    const backHeight = Math.round(height * scale);
+    painter.setDimensions({ width: backWidth, height: backHeight });
+    painter.setViewportTransform([scale, 0, 0, scale, 0, 0]);
+    // Resizing resets the smoothing
+    painter.getContext().imageSmoothingQuality = 'high';
+    painter.add(...objects);
+    painter.renderAll();
+
+    target.width = backWidth;
+    target.height = backHeight;
+    target.getContext('2d').drawImage(painter.getElement(), 0, 0);
+    painter.clear();
 };
 
 // Firefox shrinks an image in one bilinear pass, which shreds card art drawn at a few times smaller than it
 // was made, so halve it until one more halving would undershoot
 const shrunkImages = new Map();
-const shrinkTo = (image, key, targetWidth) => {
-    const source = image.getElement();
+const shrinkTo = (source, key, targetWidth) => {
     let width = source?.naturalWidth || source?.width || 0;
     let halvings = 0;
     while (targetWidth > 0 && width / 2 >= targetWidth) {
@@ -186,7 +181,7 @@ const shrinkTo = (image, key, targetWidth) => {
         halvings++;
     }
     if (halvings === 0) {
-        return image.toCanvasElement();
+        return source;
     }
     const cacheKey = `${key}|${halvings}`;
     if (!shrunkImages.has(cacheKey)) {
@@ -226,6 +221,8 @@ async function cacheImages() {
 
     cachePromise = (async () => {
         await Promise.all([
+            // Fabric caches the width of each character, so measuring before a font arrives fixes the wrong widths
+            ...['PoppinsMedium', 'Bombardier'].map((font) => document.fonts?.load(`20px ${font}`)),
             loadEntries(Object.entries(Constants.HouseIconPaths), HouseIcons),
             loadEntries(Object.entries(Constants.CardTypesPaths), CardTypesIcons),
             loadEntries(Object.entries(Constants.IdBackHousePaths), IdBackHouseIcons),
@@ -294,172 +291,138 @@ const cardData = {
     size: 20,
     start: { x: 56, y: 148 }
 };
+const columnStarts = [cardData.start.x, 312, 568];
+const deckListRight = 800;
 
-const placeCard = (canvas, card, language, x, y) => {
+// Cuts a name short, by what it measures, so it ends before the next column
+const truncatedText = (text, props, maxWidth) => {
+    const object = new FabricText(text, props);
+    const graphemes = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
+    while (object.width > maxWidth && graphemes.length > 1) {
+        graphemes.pop();
+        object.set('text', `${graphemes.join('').trimEnd()}…`);
+    }
+    return object;
+};
+
+// Shrinks a name, by what it measures, so it fits the space left for it
+const fittedText = (text, props, maxWidth) => {
+    const object = new FabricText(text, props);
+    if (object.width > maxWidth) {
+        object.set('fontSize', (object.fontSize * maxWidth) / object.width);
+    }
+    return object;
+};
+
+const placeCard = (card, language, x, y, right) => {
     const name = card.locale && card.locale[language] ? card.locale[language].name : card.name;
-    const maxLength = 22;
-    const truncatedName = name.length > maxLength ? name.substring(0, maxLength - 3) + '...' : name;
+    const icons = [card.is_maverick, card.is_anomaly, card.rarity === 'Token'].filter(
+        Boolean
+    ).length;
 
-    const rarity = new fabric.Image(Rarities[card.rarity].toCanvasElement(), imgOptions);
-    rarity
-        .set({
-            left: x,
-            top: y,
-            shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 })
-        })
-        .scaleToWidth(cardData.size);
-
-    const number = new fabric.Text(card.number.toString(), fontProps).set({
-        left: x + rarity.getScaledWidth() + 2,
-        top: y + 2,
-        fontSize: 14
+    const rarity = picture(Rarities[card.rarity], {
+        left: x,
+        top: y,
+        shadow: smallShadow,
+        width: cardData.size
     });
-
-    const typeIcon = new fabric.Image(CardTypesIcons[card.type].toCanvasElement(), imgOptions);
-    typeIcon
-        .set({
-            left: x + rarity.getScaledWidth() + number.getScaledWidth() + 2,
-            top: y,
-            shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 })
-        })
-        .scaleToWidth(cardData.size);
-
-    const title = new fabric.Text(truncatedName, {
+    const number = new FabricText(card.number.toString(), {
         ...fontProps,
-        fontWeight: 300,
         fontSize: 14,
-        fill: card.enhancements ? '#0081ad' : 'black'
-    }).set({
-        left: x + rarity.getScaledWidth() + 28 + typeIcon.getScaledWidth(),
+        left: x + rarity.getScaledWidth() + 2,
         top: y + 2
     });
-    canvas.add(number, title, rarity, typeIcon);
+    const typeIcon = picture(CardTypesIcons[card.type], {
+        left: x + rarity.getScaledWidth() + number.getScaledWidth() + 2,
+        top: y,
+        shadow: smallShadow,
+        width: cardData.size
+    });
+    const titleLeft = x + rarity.getScaledWidth() + 28 + typeIcon.getScaledWidth();
+    const title = truncatedText(
+        name,
+        {
+            ...fontProps,
+            fontWeight: 300,
+            fontSize: 14,
+            fill: card.enhancements ? '#0081ad' : 'black',
+            left: titleLeft,
+            top: y + 2
+        },
+        right - titleLeft - icons * 20 - (icons ? 6 : 0)
+    );
+    const objects = [number, title, rarity, typeIcon];
+
     let iconX =
         x + rarity.getScaledWidth() + 32 + typeIcon.getScaledWidth() + title.getScaledWidth() + 2;
-
     if (card.is_maverick) {
-        const maverickImage = new fabric.Image(MaverickIcon.toCanvasElement(), imgOptions);
-        maverickImage
-            .set({ left: iconX, top: y, shadow: new fabric.Shadow(shadowProps) })
-            .scaleToHeight(cardData.size);
-        canvas.add(maverickImage);
-        iconX = iconX + 20;
+        objects.push(picture(MaverickIcon, { left: iconX, top: y, shadow, height: cardData.size }));
+        iconX += 20;
     }
-
     if (card.is_anomaly) {
-        const anomalyImage = new fabric.Image(AnomalyIcon.toCanvasElement(), imgOptions);
-        anomalyImage
-            .set({ left: iconX, top: y, shadow: new fabric.Shadow(shadowProps) })
-            .scaleToHeight(cardData.size);
-        canvas.add(anomalyImage);
+        objects.push(picture(AnomalyIcon, { left: iconX, top: y, shadow, height: cardData.size }));
+    }
+    if (card.rarity === 'Token') {
+        objects.push(picture(HouseIcons[card.house], { left: iconX, top: y, shadow, height: 20 }));
     }
 
-    if (card.rarity == 'Token') {
-        const tokenHouseImage = new fabric.Image(
-            HouseIcons[card.house].toCanvasElement(),
-            imgOptions
-        );
-
-        tokenHouseImage
-            .set({
-                left: iconX,
-                top: y,
-                shadow: new fabric.Shadow(shadowProps)
-            })
-            .scaleToWidth(20)
-            .scaleToHeight(20);
-        canvas.add(tokenHouseImage);
-    }
+    return objects;
 };
 
-const placeCardCompact = (canvas, card, language, x, y) => {
-    const name = card.locale && card.locale[language] ? card.locale[language].name : card.name;
-
-    // Truncate name if it's too long
-    const maxLength = 16;
-    const truncatedName = name.length > maxLength ? name.substring(0, maxLength - 3) + '...' : name;
-
-    const rarity = new fabric.Image(Rarities[card.rarity].toCanvasElement(), imgOptions);
-    rarity
-        .set({
-            left: x,
-            top: y,
-            shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 })
-        })
-        .scaleToWidth(cardData.size);
-
-    const number = new fabric.Text(card.number.toString(), fontProps).set({
-        left: x + rarity.getScaledWidth() + 2,
-        top: y + 2,
-        fontSize: 14
-    });
-
-    const typeIcon = new fabric.Image(CardTypesIcons[card.type].toCanvasElement(), imgOptions);
-    typeIcon
-        .set({
-            left: x + rarity.getScaledWidth() + number.getScaledWidth() + 2,
-            top: y,
-            shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 })
-        })
-        .scaleToWidth(cardData.size);
-
-    const title = new fabric.Text(truncatedName, {
-        ...fontProps,
-        fontWeight: 300,
-        fontSize: 14,
-        fill: card.enhancements ? '#0081ad' : 'black'
-    }).set({
-        left: x + rarity.getScaledWidth() + 28 + typeIcon.getScaledWidth(),
-        top: y + 2
-    });
-
-    canvas.add(number, title, rarity, typeIcon);
-};
+const deckListWidth = 840;
+const deckListHeight = 600;
 
 export const buildDeckList = async (
-    canvas,
+    target,
     deck,
     language,
     translate,
-    size,
     showAccolades = true,
     shownWidth = 0,
     isCurrent = () => true
 ) => {
-    if (!cacheLoaded) {
-        await cacheImages();
+    await cacheImages();
+    const width = deckListWidth;
+    const height = deckListHeight;
+    const scale = drawingScale(width, shownWidth);
+
+    if (!deck.houses) {
+        if (isCurrent()) {
+            paint(target, width, height, scale, [picture(DefaultCard, { width })]);
+        }
+        return;
     }
+
+    const accolades =
+        showAccolades && deck.accolades ? deck.accolades.filter((a) => a.shown).slice(0, 4) : [];
+    const [qrCode, accoladeImages] = await Promise.all([
+        QRCode.toCanvas(
+            document.createElement('canvas'),
+            `https://www.keyforgegame.com/deck-details/${deck.uuid}`,
+            { margin: 3 }
+        ),
+        Promise.all(accolades.map(({ image }) => loadLazyImage(image)))
+    ]);
     if (!isCurrent()) {
         return;
     }
-    initCanvas(canvas);
-    const width = 840;
+
     const order = ['action', 'artifact', 'creature', 'upgrade'];
-
-    const fontProps = {
-        fontWeight: 800,
-        fontFamily: 'PoppinsMedium',
-        textAlign: 'left',
-        fillStyle: 'black',
-        fontSize: 20
-    };
+    const houses = [...deck.houses].sort();
+    const headingProps = { fontWeight: 800, fontFamily: 'PoppinsMedium', fontSize: 20 };
     const lineStyle = { fill: 'black', stroke: 'black', strokeWidth: 2 };
+    const houseData = {
+        0: { x: 50, y: 101 },
+        1: { x: 306, y: 101 },
+        2: { x: 562, y: 101 }
+    };
 
-    if (!deck.houses) {
-        canvas.setDimensions({ width: `${width}px`, height: '600px' }, { cssOnly: true });
-        fitCanvas(canvas, width, 600, shownWidth);
-        buildFailImage(canvas, size, width, 600);
-        return;
-    }
-
-    // Process cards first to determine if we have prophecies
     let cardList = [];
     let nonDeckCards = [];
     let prophecyCards = [];
 
     for (const { count, card } of deck.cards) {
         if (!card || card.isNonDeck) {
-            // Skip archon power cards
             if (card && card.type === 'archon power') {
                 continue;
             }
@@ -476,7 +439,6 @@ export const buildDeckList = async (
                 ...card,
                 is_maverick: !!card.maverick,
                 is_anomaly: !!card.anomaly,
-                enhancements: card.enhancements,
                 type: card.type.replace(/\d/g, ''),
                 rarity:
                     card.rarity === 'FIXED' || card.rarity === 'Variant' ? 'Special' : card.rarity
@@ -484,225 +446,104 @@ export const buildDeckList = async (
         }
     }
 
-    const height = 600;
-
-    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
-    fitCanvas(canvas, width, height, shownWidth);
-
-    const houseData = {
-        size: 35,
-        0: { x: 50, y: 101 },
-        1: { x: 306, y: 101 },
-        2: { x: 562, y: 101 }
-    };
-    const qrCode = await QRCode.toCanvas(
-        fabric.util.createCanvasElement(),
-        `https://www.keyforgegame.com/deck-details/${deck.uuid}`,
-        { margin: 3 }
-    );
-    if (!isCurrent()) {
-        return;
-    }
-
-    const QRCodeIcon = new fabric.Image(qrCode, imgOptions);
-    const DeckListBackground = new fabric.Image(DeckListIcon.toCanvasElement(), imgOptions);
-    const expansion = new fabric.Image(SetIcons[deck.expansion].toCanvasElement(), imgOptions);
-    const TCO = new fabric.Image(TCOIcon.toCanvasElement(), imgOptions);
-
-    const line1 = new fabric.Line([80, 136, 288, 136], lineStyle);
-    const line2 = new fabric.Line([336, 136, 544, 136], lineStyle);
-    const line3 = new fabric.Line([592, 136, 800, 136], lineStyle);
-    const text = new fabric.Text('DECK LIST', { ...fontProps, fontWeight: 200 });
-
-    QRCodeIcon.set({ left: 737, top: 13 }).scaleToWidth(90);
-    expansion.set({ left: 185, top: 72 }).scaleToWidth(20);
-    // Position TCO icon at the fixed bottom offset of the identity frame
-    const tcoTop = 567;
-    TCO.set({ left: 757, top: tcoTop }).scaleToWidth(40);
-    text.set({ left: 210, top: 72 });
-    canvas.add(DeckListBackground, line1, line2, line3, QRCodeIcon, expansion, text, TCO);
-
-    const accoladePromises = [];
-    if (showAccolades && deck.accolades?.length > 0) {
-        const shownAccolades = deck.accolades.filter((a) => a.shown);
-        for (const accolade of shownAccolades) {
-            if (!AccoladeImages[accolade.image]) {
-                accoladePromises.push(
-                    loadImage(accolade.image).then((img) => {
-                        AccoladeImages[accolade.image] = img;
-                    })
-                );
-            }
-        }
-    }
-
-    let name;
-    try {
-        name = new fabric.Textbox(deck.name, {
-            width: 380,
-            left: 60,
-            top: 29,
-            textAlign: 'center',
-            fontFamily: 'PoppinsMedium',
-            fontSize: 20,
-            fontWeight: 300,
-            fill: '#fff',
-            shadow: 'rgba(0,0,0,0.3) 5px 5px 5px'
-        });
-    } catch (err) {
-        name = false;
-    }
-    if (name) {
-        canvas.add(name);
-    }
-
-    for (const [index, house] of [...deck.houses].sort().entries()) {
-        const houseImage = new fabric.Image(HouseIcons[house].toCanvasElement(), imgOptions);
-        houseImage
-            .set({
-                left: houseData[index].x,
-                top: houseData[index].y,
-                shadow: new fabric.Shadow(shadowProps)
-            })
-            .scaleToWidth(30)
-            .scaleToHeight(30);
-
-        const houseText = new fabric.Text(
-            translate(house).replace(/^\w/, (c) => c.toUpperCase()),
+    const objects = [
+        picture(DeckListIcon),
+        new Line([80, 136, 288, 136], lineStyle),
+        new Line([336, 136, 544, 136], lineStyle),
+        new Line([592, 136, 800, 136], lineStyle),
+        picture(qrCode, { left: 737, top: 13, width: 90 }),
+        picture(SetIcons[deck.expansion], { left: 185, top: 72, width: 20 }),
+        new FabricText('DECK LIST', { ...headingProps, fontWeight: 200, left: 210, top: 72 }),
+        picture(TCOIcon, { left: 757, top: 567, width: 40 }),
+        fittedText(
+            deck.name,
             {
-                ...fontProps,
-                fontWeight: 800,
-                fontSize: 25
-            }
-        ).set({ left: houseData[index].x + 35, top: houseData[index].y + 5 });
-        canvas.add(houseText).add(houseImage);
-    }
+                originX: 'center',
+                originY: 'center',
+                left: 250,
+                top: 41,
+                fontFamily: 'PoppinsMedium',
+                fontSize: 20,
+                fontWeight: 300,
+                fill: '#fff',
+                shadow: deckNameShadow
+            },
+            370
+        )
+    ];
 
-    // Place prophecies in a single row evenly spaced across the bottom
-    if (prophecyCards.length > 0) {
-        const prophecyY = 538;
-        // Each prophecy card takes approximately 150px width, use 170px spacing between starts
-        const cardSpacing = 190;
-        const startX = 60; // Left-aligned with left margin
-
-        for (const [index, card] of prophecyCards.entries()) {
-            const x = startX + index * cardSpacing;
-            placeCardCompact(canvas, card, language, x, prophecyY);
-        }
-    }
-
-    // Place other non-deck cards after prophecies
-    for (const [index, card] of nonDeckCards.entries()) {
-        const x = cardData.start.x;
-        const y = (prophecyCards.length > 0 ? 566 : 538) + index * 28;
-        placeCard(canvas, card, language, x, y);
-    }
-
-    cardList
-        .sort((a, b) => +a.number - +b.number)
-        .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type))
-        .sort(
-            (a, b) =>
-                [...deck.houses].sort().indexOf(a.house) - [...deck.houses].sort().indexOf(b.house)
+    for (const [index, house] of houses.entries()) {
+        const { x, y } = houseData[index];
+        objects.push(
+            new FabricText(
+                translate(house).replace(/^\w/, (c) => c.toUpperCase()),
+                { ...headingProps, fontSize: 25, left: x + 35, top: y + 5 }
+            ),
+            picture(HouseIcons[house], { left: x, top: y, shadow, height: 30 })
         );
+    }
+
+    // Prophecies sit in one evenly spaced row along the bottom
+    for (const [index, card] of prophecyCards.entries()) {
+        const x = 60 + index * 190;
+        objects.push(...placeCard(card, language, x, 538, Math.min(x + 182, deckListRight)));
+    }
+
+    for (const [index, card] of nonDeckCards.entries()) {
+        const y = (prophecyCards.length > 0 ? 566 : 538) + index * 28;
+        objects.push(...placeCard(card, language, cardData.start.x, y, columnStarts[1] - 8));
+    }
+
+    cardList.sort(
+        (a, b) =>
+            houses.indexOf(a.house) - houses.indexOf(b.house) ||
+            order.indexOf(a.type) - order.indexOf(b.type) ||
+            +a.number - +b.number
+    );
     for (const [index, card] of cardList.entries()) {
-        let x = cardData.start.x,
-            y = cardData.start.y + index * 28;
-
-        if (index > 11) {
-            x = 312;
-            y = cardData.start.y - 336 + index * 28;
-        }
-
-        if (index > 23) {
-            x = 568;
-            y = cardData.start.y - 672 + index * 28;
-        }
-
-        placeCard(canvas, card, language, x, y);
-
-        canvas.renderAll();
+        const column = Math.min(Math.floor(index / 12), 2);
+        const x = columnStarts[column];
+        const y = cardData.start.y + (index - column * 12) * 28;
+        const right = column < 2 ? columnStarts[column + 1] - 8 : deckListRight;
+        objects.push(...placeCard(card, language, x, y, right));
     }
 
-    if (showAccolades && deck.accolades?.length > 0) {
-        const shownAccolades = deck.accolades.filter((a) => a.shown);
-        if (shownAccolades.length === 0) {
-            applyFilters(canvas, size, width);
-            return;
-        }
-
-        const accoladeSize = 50;
-        const accoladesToShow = shownAccolades.slice(0, 4);
-        const spacing = 8;
-        const startX = 450;
-        const accoladeY = 35;
-
-        const promisesToWait = [];
-        for (const accolade of accoladesToShow) {
-            if (!AccoladeImages[accolade.image]) {
-                promisesToWait.push(
-                    loadImage(accolade.image).then((img) => {
-                        AccoladeImages[accolade.image] = img;
-                    })
-                );
-            }
-        }
-
-        if (promisesToWait.length > 0) {
-            await Promise.all(promisesToWait);
-            if (!isCurrent()) {
-                return;
-            }
-        }
-
-        for (const [index, accolade] of accoladesToShow.entries()) {
-            const accoladeImage = new fabric.Image(
-                AccoladeImages[accolade.image].toCanvasElement(),
-                imgOptions
-            );
-            accoladeImage.scaleToWidth(accoladeSize);
-            accoladeImage.scaleToHeight(accoladeSize);
-            accoladeImage.set({
-                left: startX + index * (accoladeSize + spacing),
-                top: accoladeY,
-                shadow: new fabric.Shadow(shadowProps)
-            });
-            canvas.add(accoladeImage);
-        }
+    for (const [index, image] of accoladeImages.entries()) {
+        objects.push(
+            picture(image, {
+                left: 450 + index * 58,
+                top: 35,
+                shadow,
+                height: 50
+            })
+        );
     }
 
-    applyFilters(canvas, size, width);
+    paint(target, width, height, scale, objects);
 };
 
 /**
- * @param canvas
+ * @param {HTMLCanvasElement} target
  * @param {import('./Components/Decks/DeckList').Deck} deck
- * @param size
- * @param showDeckName
+ * @param {boolean} showDeckName
  */
 export const buildCardBack = async (
-    canvas,
+    target,
     deck,
-    size,
     showDeckName,
     shownWidth = 0,
     isCurrent = () => true
 ) => {
-    if (!cacheLoaded) {
-        await cacheImages();
-    }
+    await cacheImages();
     if (!isCurrent()) {
         return;
     }
-    initCanvas(canvas);
     const width = 300;
     const height = 420;
-
-    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
-    fitCanvas(canvas, width, height, shownWidth);
+    const scale = drawingScale(width, shownWidth);
 
     if (!deck.houses) {
-        buildFailImage(canvas, size, width, height);
+        paint(target, width, height, scale, [picture(DefaultCard, { width })]);
         return;
     }
 
@@ -718,63 +559,26 @@ export const buildCardBack = async (
         number = 1;
     }
 
-    const cardback = new fabric.Image(
-        IdBackBlanksIcons[`${number}${evil ? '_evil' : ''}`].toCanvasElement(),
-        imgOptions
-    );
-    const house1 = new fabric.Image(IdBackHouseIcons[deck.houses[0]].toCanvasElement(), imgOptions);
-    const house2 = new fabric.Image(IdBackHouseIcons[deck.houses[1]].toCanvasElement(), imgOptions);
-    const house3 = new fabric.Image(IdBackHouseIcons[deck.houses[2]].toCanvasElement(), imgOptions);
-
-    cardback.scaleToWidth(width);
-    house1.scaleToWidth(75);
-    house2.scaleToWidth(75);
-    house3.scaleToWidth(75);
-    house1.set({ left: 22.5, top: 35 });
-    house2.set({ left: 112.5, top: 10 });
-    house3.set({ left: 202.5, top: 35 });
-    canvas.add(cardback);
-    canvas.add(house1);
-    canvas.add(house2);
-    canvas.add(house3);
+    const objects = [
+        picture(IdBackBlanksIcons[`${number}${evil ? '_evil' : ''}`], { width }),
+        picture(IdBackHouseIcons[deck.houses[0]], { left: 22.5, top: 35, width: 75 }),
+        picture(IdBackHouseIcons[deck.houses[1]], { left: 112.5, top: 10, width: 75 }),
+        picture(IdBackHouseIcons[deck.houses[2]], { left: 202.5, top: 35, width: 75 })
+    ];
 
     if (cardBackDecal) {
-        const decal = new fabric.Image(IdBackDecals[cardBackDecal].toCanvasElement(), imgOptions);
-        decal.scaleToWidth(width);
-        canvas.add(decal);
+        objects.push(picture(IdBackDecals[cardBackDecal], { width }));
     }
 
     if (showDeckName) {
-        let text;
-        try {
-            text = getCircularText(deck.name, width, height, 1400);
-        } catch (err) {
-            text = undefined;
-        }
-        if (text) {
-            text.set({ top: 345 });
-            canvas.add(text);
-        }
+        objects.push(picture(getCircularText(deck.name, width, scale), { top: 345, width }));
     }
 
-    applyFilters(canvas, size, width);
+    paint(target, width, height, scale, objects);
 };
 
-/**
- * @param canvas
- * @param maverick
- * @param anomaly
- * @param enhancements
- * @param image
- * @param url
- * @param size
- * @param halfSize
- * @param modifiedPower
- * @param tokens
- * @param card
- */
 export const buildCard = async (
-    canvas,
+    target,
     {
         maverick,
         anomaly,
@@ -782,19 +586,16 @@ export const buildCard = async (
         enhancements,
         image,
         url,
-        size,
         halfSize,
         modifiedPower,
         tokens = {},
         showAccolades = true,
         shownWidth = 0,
         ...card
-    }
+    },
+    isCurrent = () => true
 ) => {
-    if (!cacheLoaded) {
-        await cacheImages();
-    }
-    initCanvas(canvas);
+    await cacheImages();
     const tokenFontProps = {
         ...fontProps,
         fill: '#fdfbfa',
@@ -806,34 +607,29 @@ export const buildCard = async (
         textAlign: 'center',
         stroke: 'black',
         strokeWidth: 4,
-        paintFirst: 'stroke'
+        paintFirst: 'stroke',
+        shadow
     };
 
+    const cards = DeckCards[halfSize ? 'halfSize' : 'cards'];
     const cacheKey = url || image;
-    if (!DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey]) {
-        DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey] = await loadImage(url);
-    }
+    cards[cacheKey] = await loadLazyImage(url);
 
     const width = 300;
     const height = halfSize ? 262.5 : 420;
+    const scale = drawingScale(width, shownWidth);
+    const gigantic2 = gigantic2s.includes(card.id) && !image.includes('complete');
 
-    const scale = fitCanvas(canvas, width, height, shownWidth);
-
-    const cardImage = new fabric.Image(
-        shrinkTo(
-            DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey],
-            `${halfSize ? 'half' : 'full'}|${cacheKey}`,
-            width * scale
-        ),
-        imgOptions
-    );
-    cardImage.scaleToWidth(width);
-    canvas.add(cardImage);
+    const objects = [
+        picture(
+            shrinkTo(cards[cacheKey], `${halfSize ? 'half' : 'full'}|${cacheKey}`, width * scale),
+            { width }
+        )
+    ];
 
     const amber = card.cardPrintedAmber ? card.cardPrintedAmber : card.amber;
     const bonusIcons = amber > 0 || (enhancements && enhancements.length > 0);
 
-    //house overlay
     if (
         maverick ||
         anomaly ||
@@ -842,15 +638,9 @@ export const buildCard = async (
     ) {
         let house;
         if (maverick) {
-            if (!MaverickCornerImage) {
-                MaverickCornerImage = await loadImage(Constants.MaverickCornerImage);
-            }
-            const maverickCornerImage = new fabric.Image(
-                MaverickCornerImage.toCanvasElement(),
-                imgOptions
+            objects.push(
+                picture(await loadLazyImage(Constants.MaverickCornerImage), { left: 210 })
             );
-            maverickCornerImage.set({ left: 210 });
-            canvas.add(maverickCornerImage);
             house = maverick;
         } else if (anomaly) {
             house = anomaly;
@@ -858,69 +648,38 @@ export const buildCard = async (
             house = card.house || card.printedHouse;
         }
 
-        if (bonusIcons) {
-            if (!MaverickHouseAmberImages[house]) {
-                MaverickHouseAmberImages[house] = await loadImage(
-                    Constants.MaverickHouseAmberImages[house]
-                );
-            }
-            const maverickHouseAmberImage = new fabric.Image(
-                MaverickHouseAmberImages[house].toCanvasElement(),
-                imgOptions
-            );
-            canvas.add(maverickHouseAmberImage);
-        } else {
-            if (!MaverickHouseImages[house]) {
-                MaverickHouseImages[house] = await loadImage(Constants.MaverickHouseImages[house]);
-            }
-            const maverickHouseImage = new fabric.Image(
-                MaverickHouseImages[house].toCanvasElement(),
-                imgOptions
-            );
-            canvas.add(maverickHouseImage);
-        }
+        const overlays = bonusIcons
+            ? Constants.MaverickHouseAmberImages
+            : Constants.MaverickHouseImages;
+        objects.push(picture(await loadLazyImage(overlays[house])));
     }
+
     if (enhancements && enhancements.length > 0 && enhancements[0] !== '') {
-        const baseImage = new fabric.Image(
-            EnhancementBaseImages[enhancements.length].toCanvasElement(),
-            imgOptions
+        const top = 59 + (amber ? amber * 30 : 0);
+        objects.push(
+            picture(
+                EnhancementBaseImages[enhancements.length],
+                gigantic2 ? { left: width - top, top: 14, angle: 90 } : { left: 14, top }
+            )
         );
-        let top = 59 + (amber ? amber * 30 : 0);
-
-        if (gigantic2s.some((x) => x === card.id) && !image.includes('complete')) {
-            baseImage.set({ left: width - top, top: 14, angle: 90 });
-        } else {
-            baseImage.set({ left: 14, top });
-        }
-
-        canvas.add(baseImage);
 
         for (const [index, pip] of enhancements.entries()) {
-            let pipKey = pip.replace(/[ ]/gi, ''); // "star alliance" -> "staralliance"
-            const pipImage = new fabric.Image(
-                EnhancementPipImages[pipKey].toCanvasElement(),
-                imgOptions
+            objects.push(
+                picture(
+                    EnhancementPipImages[pip.replace(/[ ]/gi, '')],
+                    gigantic2
+                        ? { left: width - top - 8 - index * 31, top: 21, angle: 90 }
+                        : { left: 21, top: top + 10 + index * 31 }
+                )
             );
-
-            if (gigantic2s.some((x) => x === card.id) && !image.includes('complete')) {
-                pipImage.set({ left: width - top - 8 - index * 31, top: 21, angle: 90 });
-            } else {
-                pipImage.set({ left: 21, top: top + 10 + index * 31 });
-            }
-
-            canvas.add(pipImage);
         }
     }
-    if (showAccolades && card.accolades?.length > 0 && !halfSize && card.location === 'zoom') {
-        const shownAccolades = card.accolades.filter((a) => a.shown);
-        if (shownAccolades.length === 0) {
-            return canvas;
-        }
 
-        const accoladeSize = 40;
-        const accoladesToShow = shownAccolades.slice(0, 3);
-        const spacing = 55;
-
+    const accolades =
+        showAccolades && !halfSize && card.location === 'zoom' && card.accolades
+            ? card.accolades.filter((a) => a.shown).slice(0, 3)
+            : [];
+    if (accolades.length > 0) {
         let accoladeX = 235;
         let startY = 65;
         if (card.type === 'prophecy') {
@@ -932,94 +691,58 @@ export const buildCard = async (
             startY = 200;
         }
 
-        for (const [index, accolade] of accoladesToShow.entries()) {
-            if (!AccoladeImages[accolade.image]) {
-                AccoladeImages[accolade.image] = await loadImage(accolade.image);
-            }
-            const accoladeImage = new fabric.Image(
-                AccoladeImages[accolade.image].toCanvasElement(),
-                imgOptions
+        for (const [index, { image }] of accolades.entries()) {
+            objects.push(
+                picture(await loadLazyImage(image), {
+                    left: accoladeX,
+                    top: startY + index * 55,
+                    shadow,
+                    width: 40
+                })
             );
-            accoladeImage.scaleToWidth(accoladeSize);
-            accoladeImage.set({
-                left: accoladeX,
-                top: startY + index * spacing,
-                shadow: new fabric.Shadow(shadowProps)
-            });
-            canvas.add(accoladeImage);
         }
     }
+
     if (card.location === 'play area') {
         if (card.type === 'creature') {
-            //dynamic power overlay
-            let totalPower = modifiedPower - (tokens.power ? tokens.power : 0);
+            const statTop = halfSize
+                ? 195
+                : image.includes('-complete')
+                ? 250
+                : card.isToken
+                ? 247
+                : 220;
+            const completeShift = !halfSize && image.includes('-complete') ? 5 : 0;
+
+            const totalPower = modifiedPower - (tokens.power ? tokens.power : 0);
             if (modifiedPower && totalPower !== card.powerPrinted) {
-                const modifiedPowerToken = new fabric.Image(
-                    Tokens.ModifiedPower.toCanvasElement(),
-                    imgOptions
+                const left = 10 - completeShift;
+                objects.push(
+                    picture(Tokens.ModifiedPower, { left, top: statTop, width: 60 }),
+                    new FabricText(totalPower.toString(), {
+                        ...tokenFontProps,
+                        left: left + 30,
+                        top: statTop + 30
+                    })
                 );
-                let left = 10;
-                let top = 220;
-
-                if (halfSize) {
-                    top -= 25;
-                } else if (image.includes('-complete')) {
-                    top += 30;
-                    left -= 5;
-                } else if (card.isToken) {
-                    top += 27;
-                }
-
-                modifiedPowerToken.scaleToWidth(60);
-                modifiedPowerToken.set({ left, top: top });
-                canvas.add(modifiedPowerToken);
-                const powerText = new fabric.Text(totalPower.toString(), tokenFontProps);
-                powerText.set({
-                    left: left + 30,
-                    top: top + 30,
-                    shadow: new fabric.Shadow(shadowProps)
-                });
-                canvas.add(powerText);
             }
-            //armor overlay
+
             if (tokens.armor || card.armorPrinted) {
-                const modifiedArmorToken = new fabric.Image(
-                    Tokens.armor.toCanvasElement(),
-                    imgOptions
+                const left = 230 + completeShift;
+                objects.push(
+                    picture(Tokens.armor, { left, top: statTop, width: 60 }),
+                    new FabricText(tokens.armor ? tokens.armor.toString() : '0', {
+                        ...tokenFontProps,
+                        left: left + 30,
+                        top: statTop + 30
+                    })
                 );
-                let left = 230;
-                let top = 220;
-
-                if (halfSize) {
-                    top -= 25;
-                } else if (image.includes('-complete')) {
-                    top += 30;
-                    left += 5;
-                } else if (card.isToken) {
-                    top += 27;
-                }
-
-                modifiedArmorToken.scaleToWidth(60);
-                modifiedArmorToken.set({ left, top });
-                canvas.add(modifiedArmorToken);
-                const armorText = new fabric.Text(
-                    tokens.armor ? tokens.armor.toString() : '0',
-                    tokenFontProps
-                );
-                armorText.set({
-                    left: left + 30,
-                    top: top + 30,
-                    shadow: new fabric.Shadow(shadowProps)
-                });
-                canvas.add(armorText);
             }
         }
-        //tokens
+
         const printTokens = getCountersForCard({ ...card, tokens });
-        if (tokens && printTokens.length > 0) {
-            // Define the card-art region tokens are allowed to occupy. On full
-            // cards the art sits above the name banner (~y=245); on halfSize
-            // cards the rendered image is just the art.
+        if (printTokens.length > 0) {
+            // Tokens stay inside the card art: above the name banner on a full card, and the whole of a half-size one
             const artTop = 30;
             const artBottom = 200;
             const artLeft = 30;
@@ -1032,12 +755,7 @@ export const buildCard = async (
             const total = printTokens.length;
             const preferredTokenWidth = 90;
 
-            // Choose (cols, rows) that maximizes the token size that fits
-            // inside the art box, capped at preferredTokenWidth. We enumerate
-            // all column counts from 1..total and pick the row count that
-            // covers all tokens, then keep the layout with the largest
-            // resulting token size (ties broken by fewer rows, then fewer
-            // cols for a more compact arrangement).
+            // Take the grid that fits the largest tokens, preferring fewer rows and then fewer columns
             let cols = 1;
             let rows = total;
             let tokenWidth = -Infinity;
@@ -1057,10 +775,6 @@ export const buildCard = async (
             const startY = centerY - ((rows - 1) * tokenWidth) / 2;
 
             for (const [index, { name, count, fade, showValue }] of printTokens.entries()) {
-                if (!Tokens[name]) {
-                    Tokens[name] = await loadImage(imageUrl(`${name}.png`));
-                }
-
                 const row = Math.floor(index / cols);
                 const colIndex = index % cols;
                 const tokensInRow = Math.min(cols, total - row * cols);
@@ -1068,146 +782,71 @@ export const buildCard = async (
                 const left = rowStartX + colIndex * tokenWidth;
                 const top = startY + row * tokenWidth;
 
-                const TokenImage = new fabric.Image(Tokens[name].toCanvasElement(), imgOptions);
-                TokenImage.set({ originX: 'center', originY: 'center', opacity: fade ? 0.6 : 1 });
-                TokenImage.scaleToWidth(tokenWidth);
-                TokenImage.set({
-                    top,
-                    left,
-                    shadow: new fabric.Shadow({
-                        color: 'rgba(0, 0, 0, 0.55)',
-                        blur: 7,
-                        offsetX: 0,
-                        offsetY: 2
-                    })
-                });
-                canvas.add(TokenImage);
-                if (showValue) {
-                    const scale = tokenWidth / 106;
-                    const TokenText = new fabric.Text(count.toString(), {
-                        ...tokenFontProps,
-                        fontSize: 50 * scale
-                    });
-                    TokenText.set({
+                objects.push(
+                    picture(await loadLazyImage(imageUrl(`${name}.png`)), {
+                        originX: 'center',
+                        originY: 'center',
+                        opacity: fade ? 0.6 : 1,
+                        left,
                         top,
-                        left: left + (name === 'power' ? 4 : -1) * scale,
-                        shadow: new fabric.Shadow(shadowProps)
-                    });
-                    canvas.add(TokenText);
+                        shadow: tokenShadow,
+                        width: tokenWidth
+                    })
+                );
+                if (showValue) {
+                    const tokenScale = tokenWidth / 106;
+                    objects.push(
+                        new FabricText(count.toString(), {
+                            ...tokenFontProps,
+                            fontSize: 50 * tokenScale,
+                            top,
+                            left: left + (name === 'power' ? 4 : -1) * tokenScale
+                        })
+                    );
                 }
             }
         }
     }
-    applyFilters(canvas, size, width);
+
+    if (isCurrent()) {
+        paint(target, width, height, scale, objects);
+    }
 };
 
-const buildFailImage = (canvas, size, width) => {
-    const defaultCardImage = new fabric.Image(DefaultCard.toCanvasElement(), imgOptions);
-    defaultCardImage.scaleToWidth(width);
-    canvas.add(defaultCardImage);
-    applyFilters(canvas, size, width);
-};
+// Draws the deck name along the arc of the card back's name plate, shrunk to fit it
+const getCircularText = (text, width, scale) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const radius = 700;
+    const textHeight = 40;
+    const arcRadius = radius - textHeight;
+    const maxWidth = 200;
+    const graphemes = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
 
-const applyFilters = (canvas, size, width) => {
-    canvas.renderAll();
-    const scale = size ? (defaultCardWidth * getCardSizeMultiplier(size)) / width : 1;
-    if (scale <= 1) {
-        return;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(75 * scale);
+    ctx.scale(scale, scale);
+    ctx.font = '18.9px PoppinsMedium';
+    const measured = ctx.measureText(text).width;
+    if (measured > maxWidth) {
+        ctx.font = `${(18.9 * maxWidth) / measured}px PoppinsMedium`;
     }
-    const finalImage = new fabric.Image(canvas.toCanvasElement(), imgOptions);
-    canvas.clear();
-    finalImage.filters.push(
-        new fabric.Image.filters.Resize({
-            resizeType: 'lanczos',
-            lanczosLobes: 3,
-            scaleX: scale,
-            scaleY: scale
-        })
-    );
-    finalImage.applyFilters();
-    finalImage.scaleToWidth(width);
-    canvas.add(finalImage);
-    canvas.renderAll();
-};
-
-const getCardSizeMultiplier = (size) => {
-    switch (size) {
-        case 'icon':
-            return 0.3;
-        case 'small':
-            return 0.6;
-        case 'large':
-            return 1.4;
-        case 'x-large':
-            return 2;
-        case 'xx-large':
-            return 8;
-    }
-
-    return 1;
-};
-
-const getCurvedFontSize = (length) => {
-    const size = (15 / length) * 30;
-    if (size > 15) {
-        return 0.045;
-    }
-
-    return size / 300;
-};
-
-const getCircularText = (
-    text = '',
-    width,
-    height,
-    diameter,
-    fontSize = getCurvedFontSize(text.length) * height
-) => {
-    let canvas, ctx;
-    try {
-        canvas = fabric.util.createCanvasElement();
-        canvas.id = 'circular-text';
-    } catch (err) {
-        return;
-    }
-
-    try {
-        ctx = canvas.getContext('2d');
-    } catch (err) {
-        return;
-    }
-
-    let textHeight = 40,
-        startAngle = 0;
-
-    canvas.width = width;
-    canvas.height = height;
-    ctx.font = `${fontSize}px PoppinsMedium`;
     ctx.fillStyle = 'white';
     ctx.strokeStyle = 'rgb(32,32,32)';
     ctx.lineWidth = 1;
+    ctx.translate(width / 2, radius);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
 
-    text = text.split('').reverse().join('');
-
-    ctx.translate(width / 2, diameter / 2); // Move to center
-    ctx.textBaseline = 'middle'; // Ensure we draw in exact center
-    ctx.textAlign = 'center'; // Ensure we draw in exact center
-
-    for (let j = 0; j < text.length; j++) {
-        let charWid = ctx.measureText(text[j]).width;
-        startAngle += charWid / (diameter / 2 - textHeight) / 2;
+    const widths = graphemes.map((grapheme) => ctx.measureText(grapheme).width);
+    ctx.rotate(-widths.reduce((sum, w) => sum + w, 0) / arcRadius / 2);
+    for (const [index, grapheme] of graphemes.entries()) {
+        ctx.rotate(widths[index] / 2 / arcRadius);
+        ctx.strokeText(grapheme, 0, textHeight / 2 - radius);
+        ctx.fillText(grapheme, 0, textHeight / 2 - radius);
+        ctx.rotate(widths[index] / 2 / arcRadius);
     }
-
-    ctx.rotate(startAngle);
-
-    for (let j = 0; j < text.length; j++) {
-        let charWid = ctx.measureText(text[j]).width; // half letter
-        ctx.rotate((charWid / 2 / (diameter / 2 - textHeight)) * -1);
-        ctx.strokeText(text[j], 0, 0 - diameter / 2 + textHeight / 2);
-        ctx.fillText(text[j], 0, 0 - diameter / 2 + textHeight / 2);
-        ctx.rotate((charWid / 2 / (diameter / 2 - textHeight)) * -1); // rotate half letter
-    }
-    return new fabric.Image(canvas, imgOptions);
+    return canvas;
 };
 
 const getCountersForCard = (card) => {

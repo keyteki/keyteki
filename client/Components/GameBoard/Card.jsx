@@ -316,7 +316,7 @@ const CardView = ({
         });
         let image = card ? (
             <div className={imageClass}>
-                <CardImage card={card} cardBack={cardBack} size={size} halfSize={halfSize} />
+                <CardImage card={card} cardBack={cardBack} halfSize={halfSize} />
             </div>
         ) : null;
         return (

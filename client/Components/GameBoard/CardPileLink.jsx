@@ -199,11 +199,7 @@ const CardPileLink = ({
                         onMouseOver={zoomCard}
                         onMouseOut={card ? onMouseOut : undefined}
                     >
-                        {card ? (
-                            <CardImage card={card} cardBack={cardBack} size={size} />
-                        ) : (
-                            cardBack
-                        )}
+                        {card ? <CardImage card={card} cardBack={cardBack} /> : cardBack}
                     </div>
                 )}
                 <div className='pile-caption' aria-label={`${title}: ${count.shown}`}>
@@ -245,7 +241,7 @@ const CardPileLink = ({
                     }
                     onMouseOut={onMouseOut}
                 >
-                    <CardImage card={card} orientation='vertical' size='icon' />
+                    <CardImage card={card} orientation='vertical' />
                 </div>
             )}
             <div className={'text ' + title.toLowerCase()}>{title}:</div>&nbsp;

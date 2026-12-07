@@ -1,6 +1,22 @@
 /*eslint no-console:0 */
-const commandLineArgs = require('command-line-args');
+const { spawnSync } = require('child_process');
 const path = require('path');
+
+// Pango draws through DirectWrite on Windows, which can't see the fonts canvas registers, so draw through
+// fontconfig instead; Pango reads these once at startup, so they have to be set before Node starts
+if (process.platform === 'win32' && !process.env.PANGOCAIRO_BACKEND) {
+    const { status } = spawnSync(process.execPath, process.argv.slice(1), {
+        stdio: 'inherit',
+        env: {
+            ...process.env,
+            PANGOCAIRO_BACKEND: 'fc',
+            FONTCONFIG_FILE: path.join(__dirname, 'fetchdata/fonts/fonts.conf')
+        }
+    });
+    process.exit(status ?? 1);
+}
+
+const commandLineArgs = require('command-line-args');
 
 const CardImport = require('./fetchdata/CardImport');
 const KeyforgeImageSource = require('./fetchdata/KeyforgeImageSource');
