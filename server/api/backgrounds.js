@@ -47,7 +47,9 @@ module.exports.init = function (server, options = {}) {
                 return;
             }
 
-            const info = readImageInfo(req.body);
+            // A copy, so the image can't be a JSON array or string that came in as the body
+            const image = Buffer.isBuffer(req.body) ? Buffer.from(req.body) : undefined;
+            const info = readImageInfo(image);
             if (!info) {
                 return res.status(400).send({
                     success: false,
@@ -64,7 +66,7 @@ module.exports.init = function (server, options = {}) {
 
             await userService.setCustomBackground(user, {
                 contentType: info.type,
-                image: req.body
+                image
             });
             removePng('public/img/bgs', user.settings.customBackground);
 

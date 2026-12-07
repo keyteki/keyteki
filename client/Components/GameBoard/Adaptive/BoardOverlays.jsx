@@ -59,12 +59,15 @@ const useOverlayQueue = ({ gameId, setup, ready, winner, enabled }) => {
     const [current, setCurrent] = useState(null);
     const offered = useRef(new Set());
 
+    useEffect(() => setCurrent(null), [gameId]);
+
     const offer = useCallback(
         (key) => {
-            if (!gameId || offered.current.has(key) || readSeen(gameId).has(key)) {
+            const gameKey = `${gameId}:${key}`;
+            if (!gameId || offered.current.has(gameKey) || readSeen(gameId).has(key)) {
                 return;
             }
-            offered.current.add(key);
+            offered.current.add(gameKey);
             setCurrent((shown) => (shown?.key === 'over' ? shown : { key }));
         },
         [gameId]

@@ -204,7 +204,7 @@ const lineRest = 1600;
 const lineSpeed = 18;
 
 // One line of text; longer text rolls up through its lines and back, as the dock has room for one
-const OneLine = ({ className, children }) => {
+const OneLine = ({ className, text, children }) => {
     const boxRef = useRef(null);
     const innerRef = useRef(null);
     useLayoutEffect(() => {
@@ -245,7 +245,7 @@ const OneLine = ({ className, children }) => {
             observer.disconnect();
             animation?.cancel();
         };
-    });
+    }, [text]);
     return (
         <div ref={boxRef} className={classNames('prompt-line', className)}>
             <div ref={innerRef}>{children}</div>
@@ -308,7 +308,10 @@ const DockBar = ({ prompt, heading, waiting, selecting, options, optionCount, pr
                     <div className='prompt-title'>
                         {waitingForServer ? <WaitingChip inline /> : prompt.title}
                     </div>
-                    <OneLine className={classNames('prompt-text', { waiting })}>
+                    <OneLine
+                        className={classNames('prompt-text', { waiting })}
+                        text={prompt.lines.join(' ')}
+                    >
                         {prompt.lines.join(' ')}
                         {heading.selected}
                     </OneLine>
