@@ -625,7 +625,7 @@ pre {
 [data-motion='off'] .game-card[data-pressed] {
     scale: none;
 }
-.game-card.selectable:hover {
+:root:not([data-dragging]) .game-card.selectable:hover {
     transform: translateY(-1px) scale(1.01);
     --c-ring: #6dd889e6;
     --extra-shadow: 0 0 8px 1px #6dd88961;
@@ -1941,7 +1941,7 @@ span.stat-digit {
 .card-row > .card-wrapper + .card-wrapper {
     margin-left: calc(-1 * var(--row-overlap, 0px));
 }
-.card-row > .card-wrapper:hover {
+:root:not([data-dragging]) .card-row > .card-wrapper:hover {
     z-index: 30;
 }
 [data-under-target] > .card-frame {

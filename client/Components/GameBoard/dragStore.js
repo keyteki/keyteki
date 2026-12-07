@@ -20,10 +20,12 @@ const change = (next) => {
 export const dragStore = {
     start: (uuid) => {
         cardHoverStore.suppress(true);
+        document.documentElement.dataset.dragging = '';
         change({ uuid });
     },
     finish: () => {
         cardHoverStore.suppress(false);
+        delete document.documentElement.dataset.dragging;
         change(idle);
     },
     getState: () => state

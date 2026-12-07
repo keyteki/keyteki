@@ -29,7 +29,7 @@ import { cardHoverStore } from './cardHoverStore';
 import { installHoldPreview } from './holdPreview';
 import { dragStore } from './dragStore';
 import { boardZoom } from './boardZoom';
-import { canDrop } from './dropTargets';
+import { canDrop, slipDistance } from './dropTargets';
 import { canShowDeckName, getMatchRecord, isSpectating, normalizePlayer } from './gameboardUtils';
 import GameChat from './GameChat';
 import GameConfigurationModal from './GameConfigurationModal';
@@ -370,12 +370,9 @@ const Board = ({ cards, currentGame, user }) => {
 
             const under = data.manualMode ? underRef.current : null;
             waitWhereDropped(data.card.uuid, data.source);
-            // A creature let go over its own spot was more likely a slipped click than a reap
+            // A creature let go almost where it was picked up was more likely a slipped hold than a reap
             const moved = Math.hypot(event.delta.x, event.delta.y);
-            const slipped =
-                data.source === 'play area' &&
-                !data.manualMode &&
-                moved < (carriedRef.current?.grab.height ?? 0) / 2;
+            const slipped = data.source === 'play area' && !data.manualMode && moved < slipDistance;
             if (slipped || (!under && !canDrop({ ...data, target, at }))) {
                 putBack();
                 return;

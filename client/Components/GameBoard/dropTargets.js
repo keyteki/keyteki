@@ -9,6 +9,8 @@ const validTargets = {
 
 const playTargets = ['play area', 'discard'];
 
+export const slipDistance = 20;
+
 export const canUse = (card, use, at) => {
     const uses = card?.uses;
     switch (use) {

@@ -1,10 +1,10 @@
-import { useDroppable } from '@dnd-kit/core';
+import { useDndMonitor, useDroppable } from '@dnd-kit/core';
 import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { canDrop as canDropOn, canUse } from './dropTargets';
+import { canDrop as canDropOn, canUse, slipDistance } from './dropTargets';
 
 const flankLabels = {
     left: 'Left flank',
@@ -23,6 +23,10 @@ const UseZone = ({ use, label, half }) => {
         data: { source: use }
     });
     const drag = active?.data.current;
+    const [clear, setClear] = useState(false);
+    useDndMonitor({
+        onDragMove: ({ delta }) => setClear(Math.hypot(delta.x, delta.y) >= slipDistance)
+    });
 
     return (
         <div
@@ -31,7 +35,7 @@ const UseZone = ({ use, label, half }) => {
         >
             <div
                 className={classNames('overlay', {
-                    'drop-ok': isOver && canDropOn({ ...drag, target: use })
+                    'drop-ok': isOver && clear && canDropOn({ ...drag, target: use })
                 })}
             />
             <span className='flank-label'>{t(label)}</span>
