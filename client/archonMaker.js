@@ -171,6 +171,41 @@ const fitCanvas = (canvas, width, height, shownWidth) => {
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
     }
+    return scale;
+};
+
+// Firefox shrinks an image in one bilinear pass, which shreds card art drawn at a few times smaller than it
+// was made, so halve it until one more halving would undershoot
+const shrunkImages = new Map();
+const shrinkTo = (image, key, targetWidth) => {
+    const source = image.getElement();
+    let width = source?.naturalWidth || source?.width || 0;
+    let halvings = 0;
+    while (targetWidth > 0 && width / 2 >= targetWidth) {
+        width /= 2;
+        halvings++;
+    }
+    if (halvings === 0) {
+        return image.toCanvasElement();
+    }
+    const cacheKey = `${key}|${halvings}`;
+    if (!shrunkImages.has(cacheKey)) {
+        let current = source;
+        for (let step = 0; step < halvings; step++) {
+            const next = document.createElement('canvas');
+            next.width = Math.max(1, Math.round((current.naturalWidth || current.width) / 2));
+            next.height = Math.max(1, Math.round((current.naturalHeight || current.height) / 2));
+            const context = next.getContext('2d');
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(current, 0, 0, next.width, next.height);
+            current = next;
+        }
+        if (shrunkImages.size > 400) {
+            shrunkImages.delete(shrunkImages.keys().next().value);
+        }
+        shrunkImages.set(cacheKey, current);
+    }
+    return shrunkImages.get(cacheKey);
 };
 
 async function cacheImages() {
@@ -762,10 +797,14 @@ export const buildCard = async (
     const width = 300;
     const height = halfSize ? 262.5 : 420;
 
-    fitCanvas(canvas, width, height, shownWidth);
+    const scale = fitCanvas(canvas, width, height, shownWidth);
 
     const cardImage = new fabric.Image(
-        DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey].toCanvasElement(),
+        shrinkTo(
+            DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey],
+            `${halfSize ? 'half' : 'full'}|${cacheKey}`,
+            width * scale
+        ),
         imgOptions
     );
     cardImage.scaleToWidth(width);

@@ -47,10 +47,12 @@ const AbilityTargeting = (props) => {
 
     return (
         <div className='ability-targeting'>
-            <div className='ability-targeting-source'>
-                {renderSimpleCard(props.source)}
-                {count > 0 && <Icon icon={faArrowRight} />}
-            </div>
+            {props.source?.image && (
+                <div className='ability-targeting-source'>
+                    {renderSimpleCard(props.source)}
+                    {count > 0 && <Icon icon={faArrowRight} />}
+                </div>
+            )}
             {count > 0 && (
                 <div className={`ability-targeting-targets${count > 1 ? ' flex-1' : ''}`}>
                     {props.targets.map((target, index) => (

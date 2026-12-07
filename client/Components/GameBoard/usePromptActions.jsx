@@ -194,7 +194,12 @@ export const usePromptActions = ({
             (shownButtons.some((button) => button.house) &&
                 shownButtons.every((button) => button.cancel || button.house)),
         lookups: (controls || []).filter((control) => lookupControls.includes(control.type)),
-        targeting: (controls || []).find((control) => control.type === 'targeting'),
+        // Framework effects (forging, bonus icons) have no card to show
+        targeting: (controls || []).find(
+            (control) =>
+                control.type === 'targeting' &&
+                (control.source?.image || control.targets?.length > 0)
+        ),
         forcePassHeld,
         press,
         pressControl: (control, value) =>
