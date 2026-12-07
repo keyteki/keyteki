@@ -4,7 +4,7 @@ describe('Cards that can be used', function () {
             player1: {
                 house: 'brobnar',
                 inPlay: ['troll', 'dust-pixie'],
-                hand: ['punch', 'anger', 'ganger-chieftain']
+                hand: ['punch', 'anger', 'ganger-chieftain', 'niffle-ape']
             },
             player2: {
                 inPlay: ['krump', 'lamindra']
@@ -44,6 +44,27 @@ describe('Cards that can be used', function () {
         this.game.drop('player1', this.gangerChieftain.uuid, 'hand', 'play area', 'right');
         this.game.continue();
         expect(this.gangerChieftain.location).toBe('play area');
+    });
+
+    it('keep another hand card’s play prompt when dropped where they can’t go', function () {
+        this.player1.clickCard(this.punch);
+        expect(this.player1).toHavePromptButton('Cancel');
+        this.game.drop('player1', this.niffleApe.uuid, 'hand', 'play area', 'right');
+        this.game.continue();
+        expect(this.player1).toHavePromptButton('Cancel');
+        this.game.drop('player1', this.niffleApe.uuid, 'hand', 'discard');
+        this.game.continue();
+        expect(this.player1).toHavePromptButton('Cancel');
+        expect(this.niffleApe.location).toBe('hand');
+    });
+
+    it('can be discarded from hand while another hand card’s play prompt is open', function () {
+        this.player1.clickCard(this.punch);
+        expect(this.player1).toHavePromptButton('Cancel');
+        this.game.drop('player1', this.anger.uuid, 'hand', 'discard');
+        this.game.continue();
+        expect(this.anger.location).toBe('discard');
+        expect(this.punch.location).toBe('hand');
     });
 
     it('are not marked for the player waiting for their turn', function () {

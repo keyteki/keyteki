@@ -220,11 +220,11 @@ const Board = ({ cards, currentGame, user }) => {
     const showTheirDeckName = showDeckName(false);
     const showOurDeckName = showDeckName(!spectating);
     const theirCardBack = useMemo(
-        () => <CardBack deck={theirDeck} showDeckName={showTheirDeckName} />,
+        () => <CardBack deck={theirDeck} showDeckName={showTheirDeckName} zoom={false} />,
         [theirDeck, showTheirDeckName]
     );
     const ourCardBack = useMemo(
-        () => <CardBack deck={ourDeck} showDeckName={showOurDeckName} />,
+        () => <CardBack deck={ourDeck} showDeckName={showOurDeckName} zoom={false} />,
         [ourDeck, showOurDeckName]
     );
 

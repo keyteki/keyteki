@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -8,19 +8,58 @@ import CardImage from '../CardImage';
 import CardMenu from '../CardMenu';
 import CardPilePopup from '../CardPilePopup';
 import { usePopupHost } from '../PopupContainer';
-import { boardArea } from './HandFan';
 import { TokenImage } from './IdentityStack';
 import { sheetStore } from './sheetStore';
-import { useLayoutMode } from './useBoardLayout';
 
 const prophecyGroup = 'prophecies';
+// Keep in step with .card-menu's width in tailwind.css
+const menuWidth = 200;
+const menuGap = 4;
+
+// Drawn over the whole page: inside the stack it would fade with an inactive prophecy and sit under the hand
+const ProphecyMenu = ({ anchor, menu, onMenuItemClick, onClose }) => {
+    const menuRef = useRef(null);
+    const [place, setPlace] = useState(null);
+    useLayoutEffect(() => {
+        const rect = anchor.getBoundingClientRect();
+        const right = rect.right + menuGap;
+        setPlace({
+            top: rect.top,
+            left:
+                right + menuWidth <= window.innerWidth
+                    ? right
+                    : Math.max(menuGap, rect.left - menuWidth - menuGap)
+        });
+    }, [anchor]);
+    useEffect(() => {
+        const away = (event) => {
+            if (!menuRef.current?.contains(event.target) && !anchor.contains(event.target)) {
+                onClose();
+            }
+        };
+        document.addEventListener('pointerdown', away, true);
+        return () => document.removeEventListener('pointerdown', away, true);
+    }, [anchor, onClose]);
+
+    return createPortal(
+        <div
+            ref={menuRef}
+            className='prophecy-menu'
+            style={place ?? undefined}
+            onClick={(event) => event.stopPropagation()}
+        >
+            {place && <CardMenu menu={menu} onMenuItemClick={onMenuItemClick} />}
+        </div>,
+        document.body
+    );
+};
+
 const pileSource = (prophecy) => `prophecy-${prophecy.uuid}`;
 
 const ProphecyCard = ({
     card,
     isController,
     manualMode,
-    interactive,
     menuOpen,
     onToggleMenu,
     onCardClick,
@@ -31,18 +70,19 @@ const ProphecyCard = ({
     onShowUnder
 }) => {
     const { t } = useTranslation();
+    const faceRef = useRef(null);
     const active = card.activeProphecy;
     const canActivate = !active && Boolean(card.canActivateProphecy);
     const clickable = isController && (card.canActivateProphecy || manualMode);
     const hasMenu = manualMode && card.menu?.length > 0;
     const under = card.childCards || [];
 
-    const onClick = !interactive
-        ? undefined
-        : card.selectable
+    const onClick = card.selectable
         ? () => onCardClick(card)
         : clickable
         ? () => (hasMenu ? onToggleMenu(card.uuid) : onClickProphecy(card))
+        : active && under.length > 0 && onShowUnder
+        ? () => onShowUnder(card.uuid)
         : undefined;
 
     const zoom = (shown) =>
@@ -57,6 +97,7 @@ const ProphecyCard = ({
 
     return (
         <div
+            ref={faceRef}
             data-prophecy={card.uuid}
             className={classNames('prophecy-face', {
                 active,
@@ -78,7 +119,7 @@ const ProphecyCard = ({
             )}
             {active &&
                 under.length > 0 &&
-                (interactive && onShowUnder ? (
+                (onShowUnder ? (
                     <button
                         type='button'
                         className='prophecy-under'
@@ -94,13 +135,15 @@ const ProphecyCard = ({
                 ) : (
                     <span className='prophecy-under'>{under.length}</span>
                 ))}
-            {interactive && menuOpen && hasMenu && (
-                <CardMenu
+            {menuOpen && hasMenu && faceRef.current && (
+                <ProphecyMenu
+                    anchor={faceRef.current}
                     menu={card.menu}
                     onMenuItemClick={(menuItem) => {
                         onMenuItemClick(card, menuItem);
                         onToggleMenu(null);
                     }}
+                    onClose={() => onToggleMenu(null)}
                 />
             )}
         </div>
@@ -111,9 +154,6 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
     const { t } = useTranslation();
     const usesSheets = usePopupHost() === 'sheet';
     const [underOf, setUnderOf] = useState(null);
-    const mode = useLayoutMode();
-    const phone = mode === 'narrow' || mode === 'short';
-    const [open, setOpen] = useState(null);
     const [menuFor, setMenuFor] = useState(null);
     const cards = player.prophecyCards || [];
     const name = player.user?.username ?? player.name;
@@ -145,11 +185,6 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
         return () => unregister.forEach((done) => done());
     }, [usesSheets, piles, name, side, t]);
 
-    useEffect(() => {
-        if (!phone) {
-            setOpen(null);
-        }
-    }, [phone]);
     const underCount =
         cards.find((card) => card.uuid === underOf && card.activeProphecy)?.childCards?.length ?? 0;
     useEffect(() => {
@@ -157,119 +192,42 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
             setUnderOf(null);
         }
     }, [underOf, underCount]);
-    const openedToSelect = useRef(false);
-    const openRef = useRef(open);
-    openRef.current = open;
+    // The drawer covers the board, so the prophecy to choose couldn't be reached
     useEffect(() => {
-        if (phone && selecting) {
-            // The drawer sits over the overlay, so the prophecy couldn't be chosen
+        if (selecting) {
             setUnderOf(null);
-            if (!openRef.current) {
-                openedToSelect.current = true;
-                setOpen(boardArea(name).backdrop);
-            }
-        } else if (openedToSelect.current) {
-            openedToSelect.current = false;
-            setOpen(null);
         }
-    }, [phone, selecting, name]);
-    const isOpen = Boolean(open);
-    useEffect(() => {
-        if (!isOpen) {
-            return;
-        }
-        const resized = () => setOpen(boardArea(name).backdrop);
-        window.addEventListener('resize', resized);
-        return () => window.removeEventListener('resize', resized);
-    }, [isOpen, name]);
+    }, [selecting]);
 
     if (cards.length === 0) {
         return null;
     }
 
-    // Only a prophecy to activate or choose needs the overlay; otherwise a tap shows the cards under them
-    const actionable =
-        selecting ||
-        (isController &&
-            cards.some(
-                (card) =>
-                    card.canActivateProphecy || (cardProps.manualMode && card.menu?.length > 0)
-            ));
-    const firstPile = cards.find((card) => card.activeProphecy && card.childCards?.length > 0);
     const underProphecy = cards.find((card) => card.uuid === underOf && card.activeProphecy);
     // Cards under a prophecy are face down, but their controller may look at them
     const underCards = (underProphecy?.childCards || []).map((card) =>
         isController && card.id ? { ...card, facedown: false } : card
     );
 
-    const grid = (interactive, showUnder = true) => (
-        <div className='prophecy-grid'>
-            {cards.map((card) => (
-                <ProphecyCard
-                    key={card.uuid}
-                    card={card}
-                    isController={isController}
-                    interactive={interactive}
-                    menuOpen={menuFor === card.uuid}
-                    onToggleMenu={(uuid) =>
-                        setMenuFor((current) => (current === uuid ? null : uuid))
-                    }
-                    onShowUnder={
-                        showUnder
-                            ? (uuid) => {
-                                  setOpen(null);
-                                  setUnderOf((current) => (current === uuid ? null : uuid));
-                              }
-                            : undefined
-                    }
-                    {...cardProps}
-                />
-            ))}
-        </div>
-    );
-
     return (
         <div className='prophecy-stack' data-prophecies=''>
-            {phone ? (
-                <button
-                    type='button'
-                    className='prophecy-toggle'
-                    aria-label={t('Prophecies')}
-                    aria-expanded={Boolean(open)}
-                    onClick={() => {
-                        if (open) {
-                            setOpen(null);
-                        } else if (usesSheets && isController && !actionable && firstPile) {
-                            setUnderOf(firstPile.uuid);
-                        } else {
-                            setOpen(boardArea(name).backdrop);
+            <div className='prophecy-grid'>
+                {cards.map((card) => (
+                    <ProphecyCard
+                        key={card.uuid}
+                        card={card}
+                        isController={isController}
+                        menuOpen={menuFor === card.uuid}
+                        onToggleMenu={(uuid) =>
+                            setMenuFor((current) => (current === uuid ? null : uuid))
                         }
-                    }}
-                >
-                    {grid(false)}
-                </button>
-            ) : (
-                grid(true)
-            )}
-            {open &&
-                createPortal(
-                    <div
-                        className='prophecy-sheet'
-                        style={open}
-                        onClick={(event) => {
-                            if (event.target === event.currentTarget && !selecting) {
-                                setOpen(null);
-                            }
-                        }}
-                    >
-                        <div className='prophecy-sheet-title'>
-                            {t("{{name}}'s prophecies", { name })}
-                        </div>
-                        {/* Closing the overlay to show a pile would leave a prophecy choice unanswerable */}
-                        {grid(true, !selecting)}
-                    </div>,
-                    document.body
-                )}
+                        onShowUnder={(uuid) =>
+                            setUnderOf((current) => (current === uuid ? null : uuid))
+                        }
+                        {...cardProps}
+                    />
+                ))}
+            </div>
             {underProphecy && underCards.length > 0 && (
                 <div
                     className='prophecy-pile'

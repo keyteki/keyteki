@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Checkbox, Input, Popover } from '@heroui/react';
+import { Button, Input, Popover } from '@heroui/react';
 import Icon from '../Icon';
 import { faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
 
@@ -51,8 +51,13 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
     );
 
     const selectAllSets = useCallback(() => {
-        onChange(expansions);
-    }, [expansions, onChange]);
+        const shown = new Set(filteredExpansions.map((expansion) => expansion.value));
+        onChange(
+            expansions.filter(
+                (expansion) => shown.has(expansion.value) || isSetSelected(expansion.value)
+            )
+        );
+    }, [expansions, filteredExpansions, isSetSelected, onChange]);
 
     const clearAllSets = useCallback(() => {
         onChange([]);
@@ -126,17 +131,19 @@ const DeckSetFilter = ({ expansions = [], selectedExpansions = [], onChange, lab
                                 const checked = isSetSelected(expansion.value);
 
                                 return (
-                                    <Checkbox
+                                    <button
                                         key={expansion.value}
-                                        className={`w-full rounded-sm px-2 py-1.5 text-sm text-ink transition-colors ${
-                                            checked ? 'bg-action-wash' : 'hover:bg-quiet'
+                                        type='button'
+                                        aria-pressed={checked}
+                                        className={`block w-full rounded-sm px-2 py-1.5 text-left text-sm transition-colors ${
+                                            checked
+                                                ? 'bg-action-wash text-ink'
+                                                : 'text-ink-dim hover:bg-quiet'
                                         }`}
-                                        isSelected={checked}
-                                        variant='tertiary'
-                                        onChange={(isSelected) => toggleSet(expansion, isSelected)}
+                                        onClick={() => toggleSet(expansion, !checked)}
                                     >
-                                        <span>{expansionLabel}</span>
-                                    </Checkbox>
+                                        {expansionLabel}
+                                    </button>
                                 );
                             })}
                         </div>

@@ -1111,6 +1111,11 @@ pre {
     width: calc(var(--card-base-width) * var(--card-zoom-width-scale));
     height: calc(var(--card-base-height) * var(--card-zoom-height-scale));
 }
+@media (max-width: 40rem) {
+    .card-zoom {
+        right: 0.5rem;
+    }
+}
 .card-zoom.small {
     --card-zoom-width-scale: 3.9;
     --card-zoom-height-scale: 3.9;
@@ -1124,12 +1129,12 @@ pre {
     --card-zoom-height-scale: 6.5;
 }
 .card-zoom.x-large.horizontal {
-    width: calc(var(--card-base-height) * 9.1);
-    height: calc(var(--card-base-height) * 6.5);
+    width: min(calc(var(--card-base-height) * 9.1), calc(100vw - 1rem));
+    height: auto;
+    aspect-ratio: 7 / 5;
 }
 .card-zoom.identity-zoom-card.x-large.horizontal {
-    width: calc(var(--card-base-height) * 7);
-    height: calc(var(--card-base-height) * 5);
+    width: min(calc(var(--card-base-height) * 7), calc(100vw - 1rem));
 }
 .card-zoom.x-large {
     --card-zoom-width-scale: 7.8;
@@ -2063,14 +2068,7 @@ span.stat-digit {
     grid-template-columns: repeat(2, auto);
     gap: calc(var(--fit, 1) * 2px);
 }
-.prophecy-toggle {
-    display: block;
-    border-radius: calc(var(--fit, 1) * 4px);
-}
-.prophecy-toggle .prophecy-face {
-    pointer-events: none;
-}
-[data-board-layout='narrow'] .prophecy-toggle .prophecy-grid {
+[data-board-layout='narrow'] .prophecy-grid {
     --prophecy-fit: var(--fit, 1);
     grid-template-columns: repeat(4, auto);
     gap: calc(var(--fit, 1) * 4px);
@@ -2111,6 +2109,14 @@ span.stat-digit {
 }
 .prophecy-face.clickable {
     cursor: pointer;
+}
+.prophecy-menu {
+    position: fixed;
+    z-index: 1300;
+}
+.prophecy-menu .card-menu {
+    position: static;
+    margin: 0;
 }
 .prophecy-under {
     position: absolute;
@@ -2173,27 +2179,6 @@ button.prophecy-under::before {
 .prophecy-pile .panel .inner {
     padding: 6px;
 }
-.prophecy-sheet {
-    --fit: var(--card-fit);
-    position: fixed;
-    z-index: 290;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    background: color-mix(in oklab, var(--color-panel) 90%, transparent);
-}
-.prophecy-sheet .prophecy-grid {
-    --prophecy-fit: var(--fit);
-    grid-template-columns: repeat(4, auto);
-}
-.prophecy-sheet-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-ink);
-}
-
 .tide-marker {
     position: absolute;
     left: 0;
@@ -3078,8 +3063,19 @@ button.prophecy-under::before {
     display: none;
 }
 .board-sheet-body .card-pile-popup {
+    flex: 1;
+    min-width: 0;
     height: auto;
     overflow: visible;
+    text-align: center;
+}
+.board-sheet-body .card-pile-popup .inner {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
+.board-sheet-body .card-list > .flex {
+    justify-content: center;
 }
 .log-text .message {
     border: 0;

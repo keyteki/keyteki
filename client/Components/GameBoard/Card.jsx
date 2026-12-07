@@ -337,16 +337,15 @@ const CardView = ({
                     data-pressed={card.pressed ? '' : undefined}
                     className={cardClass}
                     onMouseOver={
-                        !disableMouseOver && onMouseOver
+                        // A card hidden from this player has no name, and zooming its back shows nothing
+                        !disableMouseOver && onMouseOver && card.name
                             ? () =>
                                   onMouseOver({
                                       image: (
                                           <CardImage
                                               card={{
                                                   ...(card.versusCard || card),
-                                                  // Opponent's facedown cards have no name in the
-                                                  // summary; render the cardback in that case.
-                                                  facedown: !card.name,
+                                                  facedown: false,
                                                   location: 'zoom'
                                               }}
                                               cardBack={cardBack}

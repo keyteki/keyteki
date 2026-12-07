@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import classNames from 'classnames';
 import { Button } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 
@@ -34,17 +33,12 @@ const GameConfigurationModal = ({ optionSettings, onClose, onOptionSettingToggle
             size='lg'
             className='sm:max-w-[40rem]'
             footer={
-                <div className='flex w-full flex-wrap items-center justify-end gap-x-3 gap-y-2'>
+                <div className='flex w-full items-center justify-end gap-3'>
                     <span
                         aria-live='polite'
-                        className={classNames(
-                            'w-full text-sm sm:mr-auto sm:w-auto',
-                            dirty ? 'text-warning' : 'text-ink-faint'
-                        )}
+                        className='mr-auto text-sm text-warning max-sm:sr-only'
                     >
-                        {dirty
-                            ? t('You have unsaved changes')
-                            : t('For this game only. Your defaults are in your profile.')}
+                        {dirty ? t('You have unsaved changes') : ''}
                     </span>
                     <Button variant='tertiary' onPress={dirty ? () => setDraft(saved) : onClose}>
                         {dirty ? t('Discard') : t('Close')}

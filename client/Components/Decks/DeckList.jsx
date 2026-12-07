@@ -324,9 +324,11 @@ const DeckList = ({
                         onChange={toggleSelected}
                         className='ps-2'
                     >
-                        <Checkbox.Control>
-                            <Checkbox.Indicator />
-                        </Checkbox.Control>
+                        <Checkbox.Content>
+                            <Checkbox.Control>
+                                <Checkbox.Indicator />
+                            </Checkbox.Control>
+                        </Checkbox.Content>
                     </Checkbox>
                 )}
                 <button

@@ -14,6 +14,7 @@ const SetupPhase = require('./gamesteps/setup/setupphase');
 const KeyPhase = require('./gamesteps/key/KeyPhase');
 const HousePhase = require('./gamesteps/house/HousePhase');
 const MainPhase = require('./gamesteps/main/MainPhase');
+const ActionWindow = require('./gamesteps/main/actionwindow');
 const ReadyPhase = require('./gamesteps/ReadyPhase');
 const DrawPhase = require('./gamesteps/draw/drawphase');
 const SimpleStep = require('./gamesteps/simplestep');
@@ -543,8 +544,14 @@ class Game extends EventEmitter {
             return;
         }
 
+        // Only a drop that plays or discards the card dismisses the prompt, or a drop that does nothing would lose it
         const card = player.getSourceList(source)?.find((card) => card.uuid === cardId);
-        if (card && this.canReselectHandCard(player, card)) {
+        if (
+            card &&
+            !this.manualMode &&
+            this.canReselectHandCard(player, card) &&
+            ActionWindow.handDropActs(player, card, target)
+        ) {
             this.dismissHandCardPrompt();
         }
 
