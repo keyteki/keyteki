@@ -78,7 +78,7 @@ const ProphecyCard = ({
             )}
             {active &&
                 under.length > 0 &&
-                (interactive ? (
+                (interactive && onShowUnder ? (
                     <button
                         type='button'
                         className='prophecy-under'
@@ -200,7 +200,7 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
         isController && card.id ? { ...card, facedown: false } : card
     );
 
-    const grid = (interactive) => (
+    const grid = (interactive, showUnder = true) => (
         <div className='prophecy-grid'>
             {cards.map((card) => (
                 <ProphecyCard
@@ -212,10 +212,14 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
                     onToggleMenu={(uuid) =>
                         setMenuFor((current) => (current === uuid ? null : uuid))
                     }
-                    onShowUnder={(uuid) => {
-                        setOpen(null);
-                        setUnderOf((current) => (current === uuid ? null : uuid));
-                    }}
+                    onShowUnder={
+                        showUnder
+                            ? (uuid) => {
+                                  setOpen(null);
+                                  setUnderOf((current) => (current === uuid ? null : uuid));
+                              }
+                            : undefined
+                    }
                     {...cardProps}
                 />
             ))}
@@ -259,7 +263,8 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
                         <div className='prophecy-sheet-title'>
                             {t("{{name}}'s prophecies", { name })}
                         </div>
-                        {grid(true)}
+                        {/* Closing the overlay to show a pile would leave a prophecy choice unanswerable */}
+                        {grid(true, !selecting)}
                     </div>,
                     document.body
                 )}
@@ -273,8 +278,6 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
                         cards={underCards}
                         group={prophecyGroup}
                         houses={undefined}
-                        manualMode={false}
-                        onCardClick={undefined}
                         onCloseClick={() => setUnderOf(null)}
                         source={pileSource(underProphecy)}
                         storageName='prophecy-pile'
