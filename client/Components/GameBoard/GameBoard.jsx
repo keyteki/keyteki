@@ -350,7 +350,7 @@ const Board = ({ cards, currentGame, user }) => {
     const onDragEnd = useCallback(
         (event) => {
             const data = event.active.data.current;
-            const target = event.over?.data.current?.source;
+            const { source: target, flank } = event.over?.data.current ?? {};
             if (!data) {
                 finishCarrying();
                 return;
@@ -370,7 +370,7 @@ const Board = ({ cards, currentGame, user }) => {
                 data.card.uuid,
                 data.source,
                 under ? 'under' : target,
-                under ?? null
+                under ?? flank ?? null
             );
         },
         [finishCarrying, putBack, sendGameMessage]

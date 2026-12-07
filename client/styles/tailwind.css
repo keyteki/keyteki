@@ -1179,6 +1179,33 @@ pre {
 .overlay.play.area {
     z-index: 19;
 }
+.player-board .drop-target.flank-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    height: auto;
+    z-index: 19;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.drop-target.flank-left {
+    left: 0;
+    border-right: 2px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+.drop-target.flank-right {
+    right: 0;
+}
+.flank-label {
+    position: relative;
+    z-index: 9999;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #000a;
+    color: #fff;
+    font-weight: 600;
+}
 
 .game-board {
     position: absolute;
@@ -2577,6 +2604,26 @@ span.stat-digit {
 .prompt-house img {
     width: 2.75rem;
     height: 2.75rem;
+}
+.prompt-bar.dock .prompt-houses,
+.prompt-bar.dock .prompt-houses.many {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: 0.25rem;
+}
+.prompt-bar.dock .prompt-house,
+.prompt-bar.dock .prompt-houses.many .prompt-house {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 2rem;
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+}
+.prompt-bar.dock .prompt-house img,
+.prompt-bar.dock .prompt-houses.many .prompt-house img {
+    flex-shrink: 0;
+    width: 1.375rem;
+    height: 1.375rem;
 }
 .prompt-bar.column .prompt-house {
     padding-inline: 0.125rem;

@@ -143,6 +143,19 @@ class PutIntoPlayAction extends CardGameAction {
                 }
             }
 
+            const dropped = { left: 'Left', right: 'Right' }[context.droppedOnFlank];
+            if (
+                this.beingPlayed &&
+                card === context.source &&
+                choices.includes(dropped) &&
+                !choices.includes('Deploy Left')
+            ) {
+                this.left = dropped === 'Left';
+                this.playedOnLeftFlank = this.left;
+                this.playedOnRightFlank = !this.left;
+                return;
+            }
+
             context.game.promptWithHandlerMenu(context.player, {
                 activePromptTitle: 'Which flank do you want to place this creature on?',
                 context: context,

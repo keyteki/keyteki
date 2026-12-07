@@ -23,7 +23,7 @@ const SelectDeckModal = ({
             title={t('Choose a deck')}
             size='lg'
             className='max-sm:px-0 sm:max-w-5xl'
-            bodyClassName='flex flex-col gap-6 pb-6'
+            bodyClassName='flex flex-col gap-6 pb-6 max-sm:[&>*]:h-auto max-sm:[&>*]:shrink-0'
         >
             <DeckList
                 deckFilter={deckFilter}

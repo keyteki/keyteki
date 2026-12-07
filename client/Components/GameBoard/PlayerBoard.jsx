@@ -133,7 +133,13 @@ const PlayerBoard = (props) => {
 
     return (
         <div className={className} data-flip-owner={props.owner}>
-            <Droppable source='play area'>
+            <Droppable
+                source='play area'
+                flanks={
+                    props.isMe &&
+                    rows.some((row) => row.name === 'creatures' && row.cards.length > 0)
+                }
+            >
                 {rows.map((row) => (
                     <CardRow
                         key={row.name}
