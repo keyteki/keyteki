@@ -2892,12 +2892,10 @@ span.stat-digit {
     position: absolute;
     left: 50%;
     display: flex;
-    width: max-content;
-    min-width: min(16rem, 100%);
+    width: 100%;
     flex-direction: column;
     border: 1px solid var(--color-gold-line);
     background: color-mix(in oklab, var(--color-panel) 95%, transparent);
-    margin-left: 0;
     transform: translateX(-50%);
 }
 .board-sheet.open {

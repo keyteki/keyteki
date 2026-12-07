@@ -57,9 +57,10 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfS
         let settled = {};
         let frozen = isTextEntry(document.activeElement);
         let frame = 0;
+        let disposed = false;
 
         const update = () => {
-            if (!container || !area || (frozen && measured)) {
+            if (disposed || !container || !area || (frozen && measured)) {
                 return;
             }
             const next = classifyLayout(
@@ -96,6 +97,9 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfS
         };
 
         const schedule = () => {
+            if (disposed) {
+                return;
+            }
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(update);
         };
@@ -125,6 +129,8 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfS
         document.addEventListener('focusout', onFocusOut);
 
         return () => {
+            // Leaving the board blurs what was focused, and a focusout's frame can land after this
+            disposed = true;
             cancelAnimationFrame(frame);
             updateRef.current = null;
             observer?.disconnect();
