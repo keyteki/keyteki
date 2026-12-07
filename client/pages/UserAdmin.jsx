@@ -26,6 +26,7 @@ const defaultPermissions = {
     canManageBanlist: false,
     canManageMotd: false,
     canManageTournaments: false,
+    canManageBanners: false,
     isAdmin: false,
     isContributor: false,
     isSupporter: false,
@@ -47,6 +48,7 @@ const permissionGroups = [
             { name: 'canManageBanlist', label: 'Banlist Manager' },
             { name: 'canManageMotd', label: 'Motd Manager' },
             { name: 'canManageTournaments', label: 'Tournaments Manager' },
+            { name: 'canManageBanners', label: 'Banner Manager' },
             { name: 'isAdmin', label: 'Site Admin' }
         ]
     },

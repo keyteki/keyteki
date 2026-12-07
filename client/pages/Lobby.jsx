@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
-import { Carousel } from 'react-responsive-carousel';
 
+import LobbyBanners from '../Components/Banners/LobbyBanners';
 import News from '../Components/News/News';
 import Frame from '../Components/Site/Frame';
 import Notice from '../Components/Site/Notice';
@@ -13,15 +13,6 @@ import { lobbySendMessage } from '../redux/socketActions';
 import { useGetNewsQuery, useRemoveLobbyMessageMutation } from '../redux/api';
 import { lobbyActions } from '../redux/slices/lobbySlice';
 import { getMessageWithLinks } from '../util';
-
-import 'react-responsive-carousel/lib/styles/carousel.min.css';
-
-const banners = [
-    {
-        img: 'banner/mwkfco26BannerTCO.jpg',
-        link: 'https://bestmidwestkeyforgeevents.com'
-    }
-];
 
 const Lobby = () => {
     const dispatch = useDispatch();
@@ -34,7 +25,6 @@ const Lobby = () => {
     const user = useSelector((state) => state.account.user);
     const { data: newsResponse, isError: newsError } = useGetNewsQuery({ limit: 10 });
     const [removeLobbyMessage] = useRemoveLobbyMessageMutation();
-    const [activeBanner, setActiveBanner] = useState(0);
 
     useEffect(() => {
         if (!lobbyError) {
@@ -71,41 +61,7 @@ const Lobby = () => {
 
     return (
         <Page size='wide' className='h-full max-w-260 max-sm:gap-3'>
-            {banners.length > 0 && (
-                <div className='relative'>
-                    <Carousel
-                        autoPlay
-                        infiniteLoop
-                        showArrows={false}
-                        showThumbs={false}
-                        showIndicators={false}
-                        showStatus={false}
-                        interval={7500}
-                        onChange={setActiveBanner}
-                    >
-                        {banners.map((banner) => (
-                            <a
-                                key={banner.img}
-                                target='_blank'
-                                rel='noreferrer'
-                                href={banner.link || '#'}
-                                className='block border border-gold-line leading-none'
-                            >
-                                <img
-                                    src={banner.img}
-                                    alt={t('Community banner')}
-                                    className='block h-auto w-full'
-                                />
-                            </a>
-                        ))}
-                    </Carousel>
-                    {banners.length > 1 && (
-                        <span className='pointer-events-none absolute right-2 top-2 bg-panel px-2 py-0.5 text-xs text-ink-dim'>
-                            {activeBanner + 1} / {banners.length}
-                        </span>
-                    )}
-                </div>
-            )}
+            <LobbyBanners />
             {notices.length > 0 && <div className='flex flex-col gap-3'>{notices}</div>}
             {newsError ? (
                 <Notice kind='error' isBoxed>

@@ -192,6 +192,45 @@ export const api = createApi({
                 { type: TAG_TYPES.NEWS, id }
             ]
         }),
+        getBanners: builder.query({
+            query: () => '/banners',
+            providesTags: [TAG_TYPES.BANNERS]
+        }),
+        getAllBanners: builder.query({
+            query: () => '/banners/all',
+            providesTags: [TAG_TYPES.BANNERS]
+        }),
+        // Saving a banner can take two requests, so the editor refreshes the banners itself with
+        // bannersChanged once both have finished
+        addBanner: builder.mutation({
+            query: (banner) => ({
+                url: '/banners',
+                method: 'POST',
+                body: banner
+            })
+        }),
+        saveBanner: builder.mutation({
+            query: ({ id, banner }) => ({
+                url: `/banners/${id}`,
+                method: 'PUT',
+                body: banner
+            })
+        }),
+        deleteBanner: builder.mutation({
+            query: (id) => ({
+                url: `/banners/${id}`,
+                method: 'DELETE'
+            }),
+            invalidatesTags: [TAG_TYPES.BANNERS]
+        }),
+        uploadBannerImage: builder.mutation({
+            query: ({ id, image }) => ({
+                url: `/banners/${id}/image`,
+                method: 'PUT',
+                body: image,
+                headers: { 'content-type': image.type }
+            })
+        }),
         loginAccount: builder.mutation({
             query: ({ username, password }) => ({
                 url: '/account/login',
@@ -513,11 +552,19 @@ export const api = createApi({
     })
 });
 
+export const bannersChanged = () => api.util.invalidateTags([TAG_TYPES.BANNERS]);
+
 export const {
     useGetNewsQuery,
     useAddNewsMutation,
     useSaveNewsMutation,
     useDeleteNewsMutation,
+    useGetBannersQuery,
+    useGetAllBannersQuery,
+    useAddBannerMutation,
+    useSaveBannerMutation,
+    useDeleteBannerMutation,
+    useUploadBannerImageMutation,
     useLoginAccountMutation,
     useRegisterAccountMutation,
     useLogoutAccountMutation,

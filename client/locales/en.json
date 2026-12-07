@@ -1057,7 +1057,6 @@
     "Delete Decks": "Delete Decks",
     "Are you sure you want to delete {{count}} decks?": "Are you sure you want to delete {{count}} decks?",
     "New users are limited from chatting in the lobby, try again later": "New users are limited from chatting in the lobby, try again later",
-    "Community banner": "Community banner",
     "Login successful": "Login successful",
     "Remove session": "Remove session",
     "Your Stats": "Your Stats",
@@ -1257,5 +1256,11 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Shortcuts are ignored while you are typing. They can be turned off in your profile.",
     "Game log copied": "Game log copied",
     "The game log could not be copied": "The game log could not be copied",
-    "Spectators can’t chat in this game": "Spectators can’t chat in this game"
+    "Spectators can’t chat in this game": "Spectators can’t chat in this game",
+    "Community events": "Community events",
+    "{{current}} of {{count}}": "{{current}} of {{count}}",
+    "Previous event": "Previous event",
+    "Next event": "Next event",
+    "Start rotating": "Start rotating",
+    "Stop rotating": "Stop rotating"
 }

@@ -13,7 +13,8 @@ export const AdminSections = [
     { key: 'users', path: '/users', title: 'Users', permission: 'canManageUsers' },
     { key: 'nodes', path: '/nodes', title: 'Nodes', permission: 'canManageNodes' },
     { key: 'banlist', path: '/banlist', title: 'Ban List', permission: 'canManageBanlist' },
-    { key: 'motd', path: '/admin/motd', title: 'Motd', permission: 'canManageMotd' }
+    { key: 'motd', path: '/admin/motd', title: 'Motd', permission: 'canManageMotd' },
+    { key: 'banners', path: '/admin/banners', title: 'Banners', permission: 'canManageBanners' }
 ];
 
 /**
