@@ -40,7 +40,7 @@ const IdentityCard = ({ deck, showDeckName, onMouseOut, onMouseOver }) => {
                 src={Constants.DeckIconPaths[deck.expansion]}
             />
             {/*<a
-                className='cursor-pointer text-emerald-500 hover:text-cyan-400'
+                className='cursor-pointer text-gold hover:text-ink'
                 href={'https://www.keyforgegame.com/deck-details/' + deck.uuid}
                 target='_blank'
                 rel='noopener noreferrer'

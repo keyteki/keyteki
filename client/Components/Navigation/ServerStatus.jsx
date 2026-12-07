@@ -5,7 +5,7 @@ import Icon from '../Icon';
 import { faCheckCircle, faTimesCircle, faBan } from '@fortawesome/free-solid-svg-icons';
 
 const ServerStatus = (props) => {
-    const { connecting, connected, responseTime, serverType, mobile = false } = props;
+    const { connecting, connected, responseTime, serverType } = props;
     const { t } = useTranslation();
 
     const connectionStatus = t(
@@ -16,32 +16,24 @@ const ServerStatus = (props) => {
 
     const toolTip = `${serverType} is ${connectionStatus}`;
 
-    const pingLevel = `text-${
-        connected
-            ? responseTime
-                ? (responseTime < 150 && 'success') || (responseTime < 300 && 'warning') || 'danger'
-                : 'neutral'
-            : connecting
-            ? 'warning'
-            : 'danger'
-    }`;
+    const pingLevel = connected
+        ? responseTime
+            ? (responseTime < 150 && 'text-success') ||
+              (responseTime < 300 && 'text-warning') ||
+              'text-danger'
+            : 'text-ink-dim'
+        : connecting
+        ? 'text-warning'
+        : 'text-danger';
 
     const pingText = `${serverType[0]}: ${
         connected ? (responseTime ? `${responseTime}ms` : 'Waiting') : connectionStatus
     }`;
 
     return (
-        <div
-            className={
-                mobile
-                    ? 'inline-flex h-9 items-center px-3 text-sm font-medium'
-                    : 'inline-flex h-9 items-center px-3 text-sm font-medium lg:h-12'
-            }
-        >
-            <span className={pingLevel}>
-                {pingText} <Icon icon={connectionIcon} title={t(toolTip)} />
-            </span>
-        </div>
+        <span className={`whitespace-nowrap font-medium ${pingLevel}`}>
+            {pingText} <Icon icon={connectionIcon} title={t(toolTip)} />
+        </span>
     );
 };
 
@@ -49,7 +41,6 @@ ServerStatus.displayName = 'ServerStatus';
 ServerStatus.propTypes = {
     connected: PropTypes.bool,
     connecting: PropTypes.bool,
-    mobile: PropTypes.bool,
     responseTime: PropTypes.number,
     serverType: PropTypes.string
 };

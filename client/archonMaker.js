@@ -121,6 +121,9 @@ export const houselessCards = [
     ...skybeasts
 ];
 
+export const cardImageFailed = (url, halfSize) =>
+    !(DeckCards[halfSize ? 'halfSize' : 'cards'][url]?.width > 0);
+
 export const loadImage = (url) => {
     return new Promise((resolve) => {
         if (!url) {
@@ -151,11 +154,58 @@ export const loadImage = (url) => {
 
 const initCanvas = (canvas) => {
     canvas.renderOnAddRemove = false;
+};
+
+// The browser shrinks a large canvas badly, so draw it at the size it is shown; resizing resets the smoothing
+const fitCanvas = (canvas, width, height, shownWidth) => {
+    const scale = shownWidth > 0 ? (shownWidth * (window.devicePixelRatio || 1)) / width : 1;
+    canvas.enableRetinaScaling = false;
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    canvas.setDimensions(
+        { width: Math.round(width * scale), height: Math.round(height * scale) },
+        { backstoreOnly: true }
+    );
+    canvas.setZoom(scale);
     const context = canvas.getContext();
     if (context) {
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
     }
+    return scale;
+};
+
+// Firefox shrinks an image in one bilinear pass, which shreds card art drawn at a few times smaller than it
+// was made, so halve it until one more halving would undershoot
+const shrunkImages = new Map();
+const shrinkTo = (image, key, targetWidth) => {
+    const source = image.getElement();
+    let width = source?.naturalWidth || source?.width || 0;
+    let halvings = 0;
+    while (targetWidth > 0 && width / 2 >= targetWidth) {
+        width /= 2;
+        halvings++;
+    }
+    if (halvings === 0) {
+        return image.toCanvasElement();
+    }
+    const cacheKey = `${key}|${halvings}`;
+    if (!shrunkImages.has(cacheKey)) {
+        let current = source;
+        for (let step = 0; step < halvings; step++) {
+            const next = document.createElement('canvas');
+            next.width = Math.max(1, Math.round((current.naturalWidth || current.width) / 2));
+            next.height = Math.max(1, Math.round((current.naturalHeight || current.height) / 2));
+            const context = next.getContext('2d');
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(current, 0, 0, next.width, next.height);
+            current = next;
+        }
+        if (shrunkImages.size > 400) {
+            shrunkImages.delete(shrunkImages.keys().next().value);
+        }
+        shrunkImages.set(cacheKey, current);
+    }
+    return shrunkImages.get(cacheKey);
 };
 
 async function cacheImages() {
@@ -372,10 +422,15 @@ export const buildDeckList = async (
     language,
     translate,
     size,
-    showAccolades = true
+    showAccolades = true,
+    shownWidth = 0,
+    isCurrent = () => true
 ) => {
     if (!cacheLoaded) {
         await cacheImages();
+    }
+    if (!isCurrent()) {
+        return;
     }
     initCanvas(canvas);
     const width = 840;
@@ -391,8 +446,8 @@ export const buildDeckList = async (
     const lineStyle = { fill: 'black', stroke: 'black', strokeWidth: 2 };
 
     if (!deck.houses) {
-        canvas.setWidth(width);
-        canvas.setHeight(600);
+        canvas.setDimensions({ width: `${width}px`, height: '600px' }, { cssOnly: true });
+        fitCanvas(canvas, width, 600, shownWidth);
         buildFailImage(canvas, size, width, 600);
         return;
     }
@@ -431,8 +486,8 @@ export const buildDeckList = async (
 
     const height = 600;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
+    fitCanvas(canvas, width, height, shownWidth);
 
     const houseData = {
         size: 35,
@@ -445,6 +500,9 @@ export const buildDeckList = async (
         `https://www.keyforgegame.com/deck-details/${deck.uuid}`,
         { margin: 3 }
     );
+    if (!isCurrent()) {
+        return;
+    }
 
     const QRCodeIcon = new fabric.Image(qrCode, imgOptions);
     const DeckListBackground = new fabric.Image(DeckListIcon.toCanvasElement(), imgOptions);
@@ -592,6 +650,9 @@ export const buildDeckList = async (
 
         if (promisesToWait.length > 0) {
             await Promise.all(promisesToWait);
+            if (!isCurrent()) {
+                return;
+            }
         }
 
         for (const [index, accolade] of accoladesToShow.entries()) {
@@ -619,16 +680,26 @@ export const buildDeckList = async (
  * @param size
  * @param showDeckName
  */
-export const buildCardBack = async (canvas, deck, size, showDeckName) => {
+export const buildCardBack = async (
+    canvas,
+    deck,
+    size,
+    showDeckName,
+    shownWidth = 0,
+    isCurrent = () => true
+) => {
     if (!cacheLoaded) {
         await cacheImages();
+    }
+    if (!isCurrent()) {
+        return;
     }
     initCanvas(canvas);
     const width = 300;
     const height = 420;
 
-    canvas.setWidth(width);
-    canvas.setHeight(height);
+    canvas.setDimensions({ width: `${width}px`, height: `${height}px` }, { cssOnly: true });
+    fitCanvas(canvas, width, height, shownWidth);
 
     if (!deck.houses) {
         buildFailImage(canvas, size, width, height);
@@ -716,6 +787,7 @@ export const buildCard = async (
         modifiedPower,
         tokens = {},
         showAccolades = true,
+        shownWidth = 0,
         ...card
     }
 ) => {
@@ -745,17 +817,14 @@ export const buildCard = async (
     const width = 300;
     const height = halfSize ? 262.5 : 420;
 
-    // Render at native source resolution so all overlaid assets (enhancement
-    // pips, tokens, etc.) are composited at their authored pixel density.
-    // We only set the backing store; the canvas element's CSS size is
-    // controlled by its parent layout (e.g. Tailwind h-full w-full), which
-    // lets the browser perform a single high-quality downscale at paint time.
-    canvas.setZoom(1);
-    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
-    canvas.setDimensions({ width, height }, { backstoreOnly: true });
+    const scale = fitCanvas(canvas, width, height, shownWidth);
 
     const cardImage = new fabric.Image(
-        DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey].toCanvasElement(),
+        shrinkTo(
+            DeckCards[halfSize ? 'halfSize' : 'cards'][cacheKey],
+            `${halfSize ? 'half' : 'full'}|${cacheKey}`,
+            width * scale
+        ),
         imgOptions
     );
     cardImage.scaleToWidth(width);

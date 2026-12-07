@@ -59,6 +59,8 @@ class ResolveFightAction extends CardGameAction {
                 return;
             }
 
+            context.game.recordFight(event.attacker, event.card);
+
             let damageEvent;
             let defenderAmount = event.card.power;
             if (event.card.anyEffect('limitFightDamage')) {

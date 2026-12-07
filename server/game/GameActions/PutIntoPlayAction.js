@@ -45,11 +45,7 @@ class PutIntoPlayAction extends CardGameAction {
     // printed keyword. Used during preEventHandler when composedPart isn't
     // wired up yet, so card.hasKeyword() can't see the shared keyword.
     giganticOtherHalfHasKeyword(card, keyword) {
-        if (!card.gigantic || !card.controller) {
-            return false;
-        }
-        const otherHalf = card.controller.allCards.find((c) => c.id === card.compositeId);
-        return !!(otherHalf && otherHalf.printedKeywords[keyword]);
+        return card.giganticOtherHalfHasKeyword(keyword);
     }
 
     preEventHandler(context) {
@@ -122,13 +118,7 @@ class PutIntoPlayAction extends CardGameAction {
                 allowRightFlankDeploy = false;
             }
 
-            if (
-                (card.anyEffect('enterPlayAnywhere', context) ||
-                    this.deploy ||
-                    card.hasKeyword('deploy') ||
-                    this.giganticOtherHalfHasKeyword(card, 'deploy')) &&
-                player.creaturesInPlay.length > 1
-            ) {
+            if ((this.deploy || card.canDeploy(context)) && player.creaturesInPlay.length > 1) {
                 choices.push('Deploy Left');
 
                 // Can only deploy right when prevented from playing
@@ -141,6 +131,22 @@ class PutIntoPlayAction extends CardGameAction {
                 ) {
                     choices.push('Deploy Right');
                 }
+            }
+
+            const droppedHere = this.beingPlayed && card === context.source;
+            const dropped = { left: 'Left', right: 'Right' }[context.droppedOnFlank];
+            if (droppedHere && choices.includes(dropped)) {
+                this.left = dropped === 'Left';
+                this.playedOnLeftFlank = this.left;
+                this.playedOnRightFlank = !this.left;
+                return;
+            }
+            if (
+                droppedHere &&
+                context.droppedOnFlank === 'deploy' &&
+                choices.includes('Deploy Left')
+            ) {
+                choices = choices.filter((choice) => choice.startsWith('Deploy'));
             }
 
             context.game.promptWithHandlerMenu(context.player, {

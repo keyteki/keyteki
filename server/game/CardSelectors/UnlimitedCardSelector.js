@@ -9,6 +9,10 @@ class UnlimitedCardSelector extends BaseCardSelector {
         return false;
     }
 
+    selectionToggle() {
+        return this.plainToggle();
+    }
+
     hasEnoughTargets() {
         return true;
     }

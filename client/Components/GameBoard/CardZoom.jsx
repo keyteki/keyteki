@@ -1,6 +1,13 @@
 import React from 'react';
 
-const CardZoom = ({ card }) => {
+import { useHoveredCard } from './cardHoverStore';
+
+const CardZoom = () => {
+    const card = useHoveredCard();
+    if (!card) {
+        return null;
+    }
+
     return (
         <div
             className={`card-zoom ${card.size} ${card.orientation} ${card.zoomClass || ''} shadow`}
@@ -9,7 +16,5 @@ const CardZoom = ({ card }) => {
         </div>
     );
 };
-
-CardZoom.displayName = 'CardZoom';
 
 export default CardZoom;

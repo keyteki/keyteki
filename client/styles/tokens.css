@@ -1,0 +1,198 @@
+@layer base {
+    .dark,
+    [data-theme='dark'],
+    [data-board-surface] {
+        --gold: #f0a830;
+        --gold-line: rgba(240, 168, 48, 0.4);
+        --gold-hair: rgba(240, 168, 48, 0.16);
+        --gem-hi: #ffe4a6;
+        --gem-light: #f8c55e;
+        --gem-mid: #f0a830;
+        --gem-dark: #b06a0c;
+        --gem-glow: drop-shadow(0 0 5px rgba(240, 168, 48, 0.55));
+        --gem-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpolygon points='7 .5 1.4 3.75 7 7' fill='%23f8c55e'/%3E%3Cpolygon points='7 .5 12.6 3.75 7 7' fill='%23ffe4a6'/%3E%3Cpolygon points='1.4 3.75 1.4 10.25 7 7' fill='%23f0a830'/%3E%3Cpolygon points='12.6 3.75 12.6 10.25 7 7' fill='%23b06a0c'/%3E%3Cpolygon points='1.4 10.25 7 13.5 7 7' fill='%23f0a830'/%3E%3Cpolygon points='12.6 10.25 7 13.5 7 7' fill='%23b06a0c'/%3E%3C/svg%3E");
+        --ink: #ece8df;
+        --ink-dim: #aaa596;
+        --ink-faint: #88837a;
+        --frame: rgba(15, 18, 27, 0.92);
+        --panel: #0c0e15;
+        --well: rgba(255, 255, 255, 0.05);
+        --quiet: rgba(255, 255, 255, 0.07);
+        --quiet-hover: rgba(255, 255, 255, 0.12);
+        --edge: rgba(255, 255, 255, 0.14);
+
+        --action: #f0a830;
+        --action-wash: rgba(240, 168, 48, 0.16);
+        --action-fg: #ece8df;
+
+        --select: #f0a830;
+        --selected: #f4f1ea;
+
+        --aember: #f0a830;
+        --key-yellow: #f2c230;
+        --key-red: #e0533f;
+        --key-blue: #3f8fe0;
+
+        --role-admin: #ef4444;
+        --role-contributor: #60a5fa;
+        --role-supporter: #22c55e;
+        --role-winner: #fef08a;
+        --role-previous-winner: #e879f9;
+
+        --first-player: #e0a526;
+        --first-player-fg: #17130a;
+
+        --site-base: #0c0f16;
+        --frame-shadow: rgba(0, 0, 0, 0.55);
+        --site-glow: radial-gradient(
+            ellipse 80% 40% at 50% 0%,
+            rgba(240, 168, 48, 0.1),
+            transparent 70%
+        );
+        --site-vignette: radial-gradient(
+            ellipse 120% 90% at 50% 30%,
+            transparent 50%,
+            rgba(0, 0, 0, 0.6)
+        );
+
+        --background: #0c0f16;
+        --foreground: #ece8df;
+        --muted: #aaa596;
+
+        --surface: #11141d;
+        --overlay: #151924;
+        --default: #252a35;
+        --default-foreground: #ece8df;
+
+        --accent: #f0a830;
+        --accent-foreground: #1b1204;
+        --accent-hover: #f6bb55;
+
+        --success: #5fa777;
+        --success-foreground: #0d1f14;
+        --warning: #e8b341;
+        --warning-foreground: #1f1605;
+        --danger: #e57a72;
+        --danger-foreground: #24100d;
+        --danger-solid: #c0392b;
+
+        --field-background: rgba(255, 255, 255, 0.05);
+        --field-foreground: #ece8df;
+        --field-placeholder: #88837a;
+        --field-border: rgba(255, 255, 255, 0.1);
+        --field-border-width: 1px;
+        --field-border-hover: rgba(255, 255, 255, 0.2);
+        --field-border-focus: rgba(240, 168, 48, 0.4);
+        --field-radius: 0.25rem;
+
+        --border: rgba(255, 255, 255, 0.1);
+        --separator: rgba(240, 168, 48, 0.16);
+        --focus: #f0a830;
+        --link: #f0a830;
+        --radius: 0.5rem;
+    }
+
+    .light,
+    [data-theme='light'] {
+        --gold: #8f5507;
+        --gold-line: rgba(154, 92, 8, 0.42);
+        --gold-hair: rgba(154, 92, 8, 0.18);
+        --gem-hi: #f6cf7e;
+        --gem-light: #e3a131;
+        --gem-mid: #c07a0e;
+        --gem-dark: #7c4a05;
+        --gem-glow: drop-shadow(0 1px 1.5px rgba(80, 45, 0, 0.35));
+        --gem-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpolygon points='7 .5 1.4 3.75 7 7' fill='%23e3a131'/%3E%3Cpolygon points='7 .5 12.6 3.75 7 7' fill='%23f6cf7e'/%3E%3Cpolygon points='1.4 3.75 1.4 10.25 7 7' fill='%23c07a0e'/%3E%3Cpolygon points='12.6 3.75 12.6 10.25 7 7' fill='%237c4a05'/%3E%3Cpolygon points='1.4 10.25 7 13.5 7 7' fill='%23c07a0e'/%3E%3Cpolygon points='12.6 10.25 7 13.5 7 7' fill='%237c4a05'/%3E%3C/svg%3E");
+        --ink: #221f19;
+        --ink-dim: #555046;
+        --ink-faint: #6a6458;
+        --frame: #fbf7ee;
+        --panel: #fbf7ee;
+        --well: rgba(0, 0, 0, 0.04);
+        --quiet: rgba(0, 0, 0, 0.05);
+        --quiet-hover: rgba(0, 0, 0, 0.09);
+        --edge: rgba(0, 0, 0, 0.14);
+
+        --action: #9a5c08;
+        --action-wash: rgba(154, 92, 8, 0.12);
+        --action-fg: #221f19;
+
+        --select: #f0a830;
+        --selected: #f4f1ea;
+
+        --aember: #f0a830;
+        --key-yellow: #f2c230;
+        --key-red: #e0533f;
+        --key-blue: #3f8fe0;
+
+        --role-admin: #b91c1c;
+        --role-contributor: #1d4ed8;
+        --role-supporter: #15803d;
+        --role-winner: #9a6a00;
+        --role-previous-winner: #a21caf;
+
+        --first-player: #6b4806;
+        --first-player-fg: #fbf7ee;
+
+        --site-base: #f2ece0;
+        --frame-shadow: rgba(80, 55, 15, 0.18);
+        --site-glow: radial-gradient(
+            ellipse 80% 40% at 50% 0%,
+            rgba(240, 168, 48, 0.16),
+            transparent 70%
+        );
+        --site-vignette: radial-gradient(
+            ellipse 120% 90% at 50% 30%,
+            transparent 50%,
+            rgba(90, 66, 30, 0.2)
+        );
+
+        --background: #f2ece0;
+        --foreground: #221f19;
+        --muted: #555046;
+
+        --surface: #f8f4ea;
+        --overlay: #fbf8f0;
+        --default: #e5dccb;
+        --default-foreground: #221f19;
+
+        --accent: #9a5c08;
+        --accent-foreground: #ffffff;
+        --accent-hover: #85500a;
+
+        --success: #2f7a48;
+        --success-foreground: #ffffff;
+        --warning: #94600a;
+        --warning-foreground: #ffffff;
+        --danger: #b3392d;
+        --danger-foreground: #ffffff;
+        --danger-solid: #c0392b;
+
+        --field-background: #fffdf8;
+        --field-foreground: #221f19;
+        --field-placeholder: #6a6458;
+        --field-border: rgba(60, 44, 20, 0.2);
+        --field-border-width: 1px;
+        --field-border-hover: rgba(60, 44, 20, 0.35);
+        --field-border-focus: rgba(154, 92, 8, 0.6);
+        --field-radius: 0.25rem;
+
+        --border: rgba(60, 44, 20, 0.15);
+        --separator: rgba(154, 92, 8, 0.18);
+        --focus: #8f5507;
+        --link: #8f5507;
+        --radius: 0.5rem;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+        color: var(--color-ink);
+    }
+}
+
+@utility site-bg {
+    background-color: var(--site-base);
+    background-image: var(--site-vignette), var(--site-glow);
+}

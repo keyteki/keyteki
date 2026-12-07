@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import classNames from 'classnames';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { Constants } from './constants';
 import ErrorBoundary from './Components/Site/ErrorBoundary';
+import BoardNavBar from './Components/Navigation/BoardNavBar';
 import Navigation from './Components/Navigation/Navigation';
+import { hidesNavbar } from './Components/GameBoard/Adaptive/adaptiveScale';
+import { useBoardLayoutMode } from './boardLayoutStore';
 import AppRoutes from './AppRoutes';
 import { tryParseJSON } from './util.jsx';
 import AlertPanel from './Components/Site/AlertPanel';
@@ -18,9 +21,7 @@ import {
 import { lobbyAuthenticateRequested, lobbyConnectRequested } from './redux/socketActions';
 import { lobbyActions } from './redux/slices/lobbySlice';
 
-import Background from './assets/img/bgs/keyforge.png';
-import BlankBg from './assets/img/bgs/blank.png';
-import MassMutationBg from './assets/img/bgs/massmutation.png';
+import { boardBackgroundUrl } from './backgrounds';
 
 const Application = () => {
     const dispatch = useDispatch();
@@ -34,19 +35,6 @@ const Application = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
     const windowBlurred = useSelector((state) => state.lobby.windowBlurred);
-
-    const backgrounds = useMemo(() => {
-        const values = { blank: BlankBg };
-
-        for (let i = 0; i < Constants.Houses.length; ++i) {
-            values[Constants.Houses[i]] = Constants.HouseBgPaths[Constants.Houses[i]];
-        }
-
-        values.massmutation = MassMutationBg;
-        values.keyforge = Background;
-
-        return values;
-    }, []);
 
     const [verifyAuthentication] = useVerifyAuthenticationMutation();
     useGetCardsQuery();
@@ -140,6 +128,7 @@ const Application = () => {
     }, [blinkTab, windowBlurred]);
 
     const path = location?.pathname || '/';
+    const boardFillsScreen = hidesNavbar(useBoardLayoutMode());
     const gameBoardVisible = currentGame && currentGame.started && path === '/play';
 
     // Scenario dev mode: the gamenode auto-joins test0/test1 to a game on
@@ -156,25 +145,13 @@ const Application = () => {
             return;
         }
 
-        if (gameBoardVisible && user && user.settings) {
-            let background = 'keyforge';
-            let houseIndex = Constants.HousesNames.indexOf(user.settings.background);
-            if (houseIndex === -1) {
-                background = `${user?.settings?.background}`;
-            } else {
-                background = `${Constants.Houses[houseIndex]}`;
-            }
-
-            if (background === 'custom' && user.settings.customBackground) {
-                bgRef.current.style.backgroundImage = `url('/img/bgs/${user.settings.customBackground}.png')`;
-            } else {
-                bgRef.current.style.backgroundImage = `url('${backgrounds[background]}')`;
-            }
+        if (gameBoardVisible && user?.settings) {
+            bgRef.current.style.backgroundImage = `url('${boardBackgroundUrl(user.settings)}')`;
             return;
         }
 
-        bgRef.current.style.backgroundImage = 'none';
-    }, [backgrounds, gameBoardVisible, user]);
+        bgRef.current.style.backgroundImage = '';
+    }, [gameBoardVisible, user]);
 
     let component = <AppRoutes user={user} currentGame={currentGame} />;
 
@@ -195,10 +172,16 @@ const Application = () => {
     }
 
     return (
-        <div className='bg' ref={bgRef}>
-            <Navigation appName='The Crucible Online' user={user} />
-            <div className='wrapper'>
-                <div className='mx-auto w-full pt-14 px-3 sm:px-4 lg:max-w-[92vw] lg:px-6 2xl:max-w-screen-2xl'>
+        <>
+            {boardFillsScreen ? <BoardNavBar user={user} /> : <Navigation user={user} />}
+            <main
+                ref={bgRef}
+                className={classNames(
+                    'site-bg absolute inset-x-0 bottom-0 overflow-y-auto bg-cover bg-center bg-no-repeat',
+                    boardFillsScreen ? 'top-0' : 'top-12'
+                )}
+            >
+                <div className='mx-auto h-full w-full px-1 sm:px-2 lg:max-w-[92vw] 2xl:max-w-screen-2xl'>
                     <ErrorBoundary
                         navigate={navigate}
                         errorPath={path}
@@ -207,11 +190,8 @@ const Application = () => {
                         {component}
                     </ErrorBoundary>
                 </div>
-            </div>
-            <div className='font-sans' style={{ zIndex: -999 }}>
-                &nbsp;
-            </div>
-        </div>
+            </main>
+        </>
     );
 };
 

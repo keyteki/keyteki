@@ -24,8 +24,8 @@ class GameCommands {
         );
     }
 
-    cardClicked(playerName, cardId) {
-        return this.game.cardClicked(playerName, cardId);
+    cardClicked(playerName, cardId, promptId) {
+        return this.game.cardClicked(playerName, cardId, promptId);
     }
 
     changeActiveHouse(playerName, house) {
@@ -60,8 +60,8 @@ class GameCommands {
         return this.game.concede(playerName);
     }
 
-    drop(playerName, cardId, source, target) {
-        return this.game.drop(playerName, cardId, source, target);
+    drop(playerName, cardId, source, target, parentId, promptId) {
+        return this.game.drop(playerName, cardId, source, target, parentId, promptId);
     }
 
     forcePass(playerName) {

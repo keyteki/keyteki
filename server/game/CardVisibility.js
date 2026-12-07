@@ -25,7 +25,11 @@ class CardVisibility {
     }
 
     isPublicRule(card) {
-        return OpenInformationLocations.includes(card.location) && !card.facedown;
+        return (
+            (OpenInformationLocations.includes(card.location) ||
+                this.game.pendingAttachments.get(card)?.revealed) &&
+            !card.facedown
+        );
     }
 
     isProphecyRule(card) {

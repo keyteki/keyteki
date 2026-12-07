@@ -1,0 +1,148 @@
+@layer components {
+    .prose-site {
+        max-width: 72ch;
+        color: var(--color-ink-dim);
+        line-height: 1.7;
+    }
+
+    .prose-site > * + *,
+    .prose-site :is(section, div) > * + * {
+        margin-top: 0.75rem;
+    }
+
+    .prose-site > * + section,
+    .prose-site > section + * {
+        margin-top: 2.25rem;
+    }
+
+    .prose-site h2 {
+        margin-top: 2.25rem;
+        padding-bottom: 0.375rem;
+        border-bottom: 1px solid var(--color-gold-hair);
+        font-family: var(--font-display);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--color-gold);
+    }
+
+    .prose-site h3 {
+        margin-top: 1.5rem;
+        font-weight: 500;
+        color: var(--color-ink);
+    }
+
+    .prose-site h2:first-child,
+    .prose-site h3:first-child {
+        margin-top: 0;
+    }
+
+    .prose-site h2 + *,
+    .prose-site h3 + * {
+        margin-top: 0.5rem;
+    }
+
+    .prose-site ul {
+        padding-left: 1.25rem;
+        list-style: disc;
+    }
+
+    .prose-site li + li,
+    .prose-site li > ul {
+        margin-top: 0.25rem;
+    }
+
+    .prose-site code {
+        padding: 0.0625rem 0.375rem;
+        border: 1px solid var(--color-gold-hair);
+        background: var(--color-well);
+        font-size: 0.875em;
+        color: var(--color-ink);
+    }
+
+    .prose-site strong {
+        font-weight: 500;
+        color: var(--color-ink);
+    }
+
+    .prose-site a {
+        color: var(--color-gold);
+        text-decoration: underline;
+        text-decoration-color: var(--color-gold-line);
+        text-underline-offset: 3px;
+    }
+
+    .prose-site a:hover {
+        text-decoration-color: var(--color-gold);
+    }
+
+    .button {
+        border-radius: 0.25rem;
+    }
+
+    .button--danger {
+        --button-bg: var(--danger-solid);
+        --button-bg-hover: color-mix(in srgb, var(--danger-solid), black 12%);
+        --button-bg-pressed: color-mix(in srgb, var(--danger-solid), black 18%);
+        --button-fg: #ffffff;
+    }
+
+    .table-root {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+    }
+
+    .table-root .table__column {
+        background: transparent;
+        border-bottom: 1px solid var(--color-gold-line);
+        border-radius: 0 !important;
+        padding: 0 0.5rem 0.5rem;
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--color-ink-dim);
+        text-align: left;
+    }
+
+    .table-root .table__column::after {
+        display: none;
+    }
+
+    .table-root .table__cell {
+        background: transparent;
+        border-bottom: 1px solid var(--color-gold-hair);
+        border-radius: 0 !important;
+        padding: 0.75rem 0.5rem;
+        font-size: var(--text-sm);
+    }
+
+    .table-root .table__row[data-hovered='true'] .table__cell {
+        background: var(--color-quiet);
+    }
+
+    .table-root .table__row[data-selected='true'] .table__cell {
+        background: var(--color-action-wash);
+    }
+
+    .frame::before {
+        content: '';
+        position: absolute;
+        inset: 0.375rem;
+        border: 1px solid var(--color-gold-line);
+        pointer-events: none;
+    }
+
+    /* The gems sit centred on the corners of the rule drawn by ::before */
+    .frame::after {
+        content: '';
+        position: absolute;
+        inset: -0.125rem;
+        pointer-events: none;
+        background: var(--gem-image) top left / 1rem no-repeat,
+            var(--gem-image) top right / 1rem no-repeat,
+            var(--gem-image) bottom left / 1rem no-repeat,
+            var(--gem-image) bottom right / 1rem no-repeat;
+        filter: var(--gem-glow);
+    }
+}

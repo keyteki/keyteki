@@ -37,6 +37,10 @@ class UpToXCardSelector extends BaseCardSelector {
         return selectedCards.length > this.getNumCards(context);
     }
 
+    selectionToggle(context) {
+        return this.plainToggle(this.getNumCards(context));
+    }
+
     hasEnoughTargets() {
         return true;
     }

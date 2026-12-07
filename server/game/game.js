@@ -107,6 +107,9 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.pendingAttachments = new Map();
+        this.fightCount = 0;
+        this.recentFights = [];
         this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {
@@ -409,10 +412,10 @@ class Game extends EventEmitter {
      * @param {String} sourcePlayer - name of the clicking player
      * @param {String} cardId - uuid of the card clicked
      */
-    cardClicked(sourcePlayer, cardId) {
+    cardClicked(sourcePlayer, cardId, promptId) {
         let player = this.getPlayerByName(sourcePlayer);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
@@ -520,15 +523,34 @@ class Game extends EventEmitter {
      * @param {String} cardId - uuid of card
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
+     * @param {String} [at] - when target is 'under', the uuid of the card in play it was put under; when target is
+     * 'play area', the flank ('left' or 'right') it was dropped on, or 'deploy' for between creatures; when target is
+     * 'fight', the uuid of the creature to fight
+     * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
-    drop(playerName, cardId, source, target) {
+    drop(playerName, cardId, source, target, at, promptId) {
         let player = this.getPlayerByName(playerName);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
-        player.drop(cardId, source, target);
+        if (target === 'under') {
+            player.dropUnder(cardId, source, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        if (target === 'fight') {
+            player.drop(cardId, source, target, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        player.drop(
+            cardId,
+            source,
+            target,
+            ['left', 'right', 'deploy'].includes(at) ? at : undefined
+        );
     }
 
     /**
@@ -1707,6 +1729,19 @@ class Game extends EventEmitter {
         };
     }
 
+    /**
+     * Kept so the board can show who fought whom
+     * @param {import('./Card')} attacker
+     * @param {import('./Card')} defender
+     */
+    recordFight(attacker, defender) {
+        this.fightCount++;
+        this.recentFights = [
+            ...this.recentFights,
+            { id: this.fightCount, attacker: attacker.uuid, defender: defender.uuid }
+        ].slice(-3);
+    }
+
     /*
      * This information is sent to the client
      */
@@ -1725,6 +1760,9 @@ class Game extends EventEmitter {
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,
+                currentPhase: this.currentPhase,
+                finishedAt: this.finishedAt,
+                fights: this.recentFights,
                 forcePassAvailable: this.forcePassAvailable,
                 gameFormat: this.gameFormat,
                 gamePrivate: this.gamePrivate,
@@ -1749,8 +1787,10 @@ class Game extends EventEmitter {
                     };
                 }),
                 started: this.started,
+                startedAt: this.startedAt,
                 swap: this.swap,
                 useGameTimeLimit: this.useGameTimeLimit,
+                winReason: this.winReason,
                 winner: this.winner ? this.winner.name : undefined
             };
         }

@@ -44,11 +44,13 @@ class AgreementPrompt extends AllPlayerPrompt {
     activePrompt(player) {
         if (player === this.requestingPlayer) {
             return {
+                promptTitle: 'Game over',
                 menuTitle: this.getWaitingTitle(),
                 buttons: [{ arg: 'back', text: 'Back' }]
             };
         }
         return {
+            promptTitle: 'Game over',
             menuTitle: this.getRequestMenuTitle(),
             buttons: [
                 { arg: 'yes', text: 'Yes' },
@@ -59,6 +61,7 @@ class AgreementPrompt extends AllPlayerPrompt {
 
     waitingPrompt() {
         return {
+            promptTitle: 'Game over',
             menuTitle: this.getWaitingTitle()
         };
     }

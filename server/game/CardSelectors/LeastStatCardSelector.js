@@ -50,6 +50,10 @@ class LeastStatCardSelector extends ExactlyXCardSelector {
                 card.moribund || this.cardStat(card) >= threshold || selectedCards.includes(card)
         );
     }
+
+    selectionToggle() {
+        return undefined;
+    }
 }
 
 module.exports = LeastStatCardSelector;

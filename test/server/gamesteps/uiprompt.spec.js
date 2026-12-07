@@ -41,14 +41,18 @@ describe('the UiPrompt', function () {
 
             it('should set the active prompt for players meeting the active condition', function () {
                 this.prompt.continue();
-                expect(this.player2.setPrompt).toHaveBeenCalledWith(this.activePrompt);
+                expect(this.player2.setPrompt).toHaveBeenCalledWith({
+                    ...this.activePrompt,
+                    promptId: this.prompt.uuid
+                });
             });
 
             it('should default the command for any buttons on the active prompt', function () {
                 this.prompt.activePrompt.mockReturnValue({ buttons: [{ text: 'foo' }] });
                 this.prompt.continue();
                 expect(this.player2.setPrompt).toHaveBeenCalledWith({
-                    buttons: [{ command: 'menuButton', text: 'foo', uuid: this.prompt.uuid }]
+                    buttons: [{ command: 'menuButton', text: 'foo', uuid: this.prompt.uuid }],
+                    promptId: this.prompt.uuid
                 });
             });
 

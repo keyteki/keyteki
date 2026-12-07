@@ -387,6 +387,20 @@ export const api = createApi({
             }),
             invalidatesTags: [{ type: TAG_TYPES.USER, id: 'PROFILE' }]
         }),
+        uploadBackground: builder.mutation({
+            query: ({ username, image }) => ({
+                url: `/account/${username}/background`,
+                method: 'PUT',
+                body: image,
+                headers: { 'content-type': image.type }
+            })
+        }),
+        removeBackground: builder.mutation({
+            query: (username) => ({
+                url: `/account/${username}/background`,
+                method: 'DELETE'
+            })
+        }),
         deleteAccount: builder.mutation({
             query: ({ username, password }) => ({
                 url: `/account/${username}/delete`,
@@ -533,6 +547,8 @@ export const {
     useRemoveBlockListEntryMutation,
     useSaveProfileMutation,
     useDeleteAccountMutation,
+    useUploadBackgroundMutation,
+    useRemoveBackgroundMutation,
     useFindUserQuery,
     useSaveUserMutation,
     useVerifyDeckMutation,

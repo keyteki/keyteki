@@ -1,140 +1,192 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Button, Switch, toast } from '@heroui/react';
-import { Trans, useTranslation } from 'react-i18next';
+import { Button, toast } from '@heroui/react';
+import { useTranslation } from 'react-i18next';
 
 import NewGame from './NewGame';
 import GameList from './GameList';
 import PendingGame from './PendingGame';
 import PasswordGame from './PasswordGame';
-import AlertPanel from '../Site/AlertPanel';
-import Panel from '../Site/Panel';
+import GameFilter from './GameFilter';
+import Frame from '../Site/Frame';
+import Notice from '../Site/Notice';
+import Page from '../Site/Page';
 import { lobbyActions } from '../../redux/slices/lobbySlice';
 import { lobbySendMessage } from '../../redux/socketActions';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-const createMockLobbyGames = () => {
-    const mockPlayers = {
-        admin: {
-            avatar: 'test0',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-admin',
-            name: 'admin',
-            role: 'admin'
-        },
-        test: {
-            avatar: 'test1',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-test',
-            name: 'test',
-            role: 'supporter'
-        },
-        contributor: {
-            avatar: 'test2',
-            deck: { selected: true, status: { basicRules: true } },
-            id: 'p-contributor',
-            name: 'contributor',
-            role: 'contributor'
-        }
-    };
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
-    const makeGame = (overrides) => ({
-        allowSpectators: true,
-        createdAt: new Date(Date.now() - 1000 * 60 * 9).toISOString(),
-        full: false,
-        gameFormat: 'normal',
-        gamePrivate: false,
-        gameType: 'casual',
-        id: `mock-${Math.random().toString(36).slice(2, 10)}`,
-        messages: [],
-        needsPassword: false,
-        owner: 'admin',
-        players: { admin: mockPlayers.admin },
-        showHand: false,
-        spectators: [{ id: 's1', name: 'spectator1' }],
-        started: false,
-        useGameTimeLimit: false,
-        ...overrides
-    });
+const mockPlayer = (name, houses = [], extra = {}) => ({
+    deck: { selected: true, status: { basicRules: true } },
+    houses,
+    id: `p-${name}`,
+    name,
+    role: 'user',
+    ...extra
+});
 
-    const demoNodes = ['node1', 'node2', 'node3'];
-    let nodeIndex = 0;
-    const withDemoNode = (game) => {
-        const nextNode = demoNodes[nodeIndex % demoNodes.length];
-        nodeIndex += 1;
+const mockPlayers = (...list) => Object.fromEntries(list.map((player) => [player.name, player]));
 
-        return {
-            ...game,
-            node: nextNode
-        };
-    };
+const mockGame = (overrides) => ({
+    allowSpectators: true,
+    createdAt: minutesAgo(5),
+    full: false,
+    gameFormat: 'normal',
+    gamePrivate: false,
+    gameType: 'casual',
+    messages: [],
+    needsPassword: false,
+    node: 'node1',
+    showHand: false,
+    spectators: [],
+    started: false,
+    useGameTimeLimit: false,
+    ...overrides
+});
 
-    return [
-        withDemoNode(
-            makeGame({
-                gameFormat: 'normal',
-                gameType: 'beginner',
-                name: 'Beginner Open Normal',
-                players: { admin: mockPlayers.admin }
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'sealed',
-                gameType: 'casual',
-                name: 'Casual Sealed + Time',
-                useGameTimeLimit: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'reversal',
-                gameType: 'competitive',
-                name: 'Competitive Reversal (password)',
-                needsPassword: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'adaptive-bo1',
-                gameType: 'competitive',
-                name: 'Adaptive Bo1 + Show Hand',
-                showHand: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'alliance',
-                gameType: 'casual',
-                name: 'Alliance Feature Match',
-                players: { admin: mockPlayers.admin, test: mockPlayers.test },
-                started: true,
-                full: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'unchained',
-                gameType: 'beginner',
-                name: 'Unchained Ladder',
-                players: { admin: mockPlayers.admin, contributor: mockPlayers.contributor },
-                started: false,
-                full: true,
-                useGameTimeLimit: true
-            })
-        ),
-        withDemoNode(
-            makeGame({
-                gameFormat: 'normal',
-                gameType: 'casual',
-                name: 'Everything On',
-                needsPassword: true,
-                showHand: true,
-                useGameTimeLimit: true
-            })
+const createMockLobbyGames = () => [
+    mockGame({
+        id: 'mock-1',
+        name: 'Quick casual game',
+        createdAt: minutesAgo(2),
+        owner: 'Quixo',
+        players: mockPlayers(mockPlayer('Quixo'))
+    }),
+    mockGame({
+        id: 'mock-2',
+        name: 'Vault Tour practice, bring your best',
+        gameType: 'competitive',
+        createdAt: minutesAgo(6),
+        needsPassword: true,
+        useGameTimeLimit: true,
+        owner: 'Ortannu',
+        players: mockPlayers(mockPlayer('Ortannu', [], { role: 'supporter' }))
+    }),
+    mockGame({
+        id: 'mock-3',
+        name: 'New player, please be patient',
+        gameType: 'beginner',
+        createdAt: minutesAgo(11),
+        owner: 'Archimedes',
+        players: mockPlayers(mockPlayer('Archimedes'))
+    }),
+    mockGame({
+        id: 'mock-4',
+        name: 'Sealed night',
+        gameFormat: 'sealed',
+        createdAt: minutesAgo(3),
+        owner: 'Dodger',
+        players: mockPlayers(mockPlayer('Dodger'))
+    }),
+    mockGame({
+        id: 'mock-5',
+        name: 'Waiting for deck selection',
+        gameFormat: 'alliance',
+        createdAt: minutesAgo(1),
+        full: true,
+        owner: 'Lieutenant_Khrkhar',
+        players: mockPlayers(
+            mockPlayer('Lieutenant_Khrkhar'),
+            mockPlayer('Krump', [], { deck: {} })
         )
-    ];
-};
+    }),
+    mockGame({
+        id: 'mock-6',
+        name: 'Round 3, table 1',
+        gameType: 'competitive',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(38),
+        useGameTimeLimit: true,
+        spectators: [
+            { id: 's1', name: 'watcher1' },
+            { id: 's2', name: 'watcher2' }
+        ],
+        owner: 'Brammo',
+        players: mockPlayers(
+            mockPlayer('Brammo', ['brobnar', 'dis', 'logos'], { role: 'contributor' }),
+            mockPlayer('Tantadlin', ['mars', 'sanctum', 'shadows'])
+        )
+    }),
+    mockGame({
+        id: 'mock-7',
+        name: 'Casual normal',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(22),
+        showHand: true,
+        spectators: [{ id: 's3', name: 'watcher3' }],
+        owner: 'Quixo',
+        players: mockPlayers(
+            mockPlayer('Quixo', ['untamed', 'star alliance', 'saurian']),
+            mockPlayer('Ganger_Chieftain', ['brobnar', 'ekwidon', 'geistoid'])
+        )
+    }),
+    mockGame({
+        id: 'mock-8',
+        name: 'Reversal with friends',
+        gameFormat: 'reversal',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(71),
+        node: 'node2',
+        owner: 'Dextre',
+        players: mockPlayers(
+            mockPlayer('Dextre', ['logos', 'shadows', 'untamed']),
+            mockPlayer('Bad_Penny', ['shadows', 'dis', 'mars'], { role: 'supporter' })
+        )
+    }),
+    mockGame({
+        id: 'mock-9',
+        name: 'Testing a new deck',
+        gameFormat: 'unchained',
+        started: true,
+        full: true,
+        allowSpectators: false,
+        createdAt: minutesAgo(104),
+        node: 'node2',
+        owner: 'Sequis',
+        players: mockPlayers(
+            mockPlayer('Sequis', ['sanctum', 'dis', 'brobnar']),
+            mockPlayer('Mother', ['logos', 'mars', 'star alliance'])
+        )
+    }),
+    mockGame({
+        id: 'mock-10',
+        name: 'Adaptive, game 1',
+        gameFormat: 'adaptive-bo1',
+        gameType: 'competitive',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(15),
+        node: 'node3',
+        spectators: [
+            { id: 's4', name: 'watcher4' },
+            { id: 's5', name: 'watcher5' },
+            { id: 's6', name: 'watcher6' }
+        ],
+        owner: 'Duskwitch',
+        players: mockPlayers(
+            mockPlayer('Duskwitch', ['untamed', 'dis', 'shadows']),
+            mockPlayer('Commander_Remiel', ['sanctum', 'saurian', 'star alliance'])
+        )
+    }),
+    mockGame({
+        id: 'mock-11',
+        name: 'Beginner practice',
+        gameType: 'beginner',
+        started: true,
+        full: true,
+        createdAt: minutesAgo(9),
+        node: 'node3',
+        owner: 'Archimedes',
+        players: mockPlayers(
+            mockPlayer('Archimedes', ['logos', 'mars', 'untamed']),
+            mockPlayer('Troll', ['brobnar', 'sanctum', 'shadows'])
+        )
+    })
+];
 
 const GameLobby = ({ gameId }) => {
     const { t } = useTranslation();
@@ -179,7 +231,7 @@ const GameLobby = ({ gameId }) => {
     const topRef = useRef(null);
     const useMockGames = useMemo(() => {
         const search = new URLSearchParams(location.search);
-        return search.get('mockGames') === '1';
+        return import.meta.env.DEV && search.get('mock') === '1';
     }, [location.search]);
     const mockGames = useMemo(() => createMockLobbyGames(), []);
     const visibleGames = useMemo(
@@ -197,16 +249,6 @@ const GameLobby = ({ gameId }) => {
             setCurrentFilter({ ...filterDefaults, ...JSON.parse(filter) });
         }
     }, [filterDefaults]);
-
-    const onFilterChecked = (name, checked) => {
-        const nextFilter = {
-            ...currentFilter,
-            [name]: checked
-        };
-
-        setCurrentFilter(nextFilter);
-        localStorage.setItem('gameFilter', JSON.stringify(nextFilter));
-    };
 
     const openNewGame = (isQuickJoin) => {
         setQuickJoin(isQuickJoin);
@@ -253,97 +295,79 @@ const GameLobby = ({ gameId }) => {
         dispatch(lobbyActions.clearGameError());
     }, [currentGame, dispatch, gameError, t]);
 
+    const typeFilters = filters.slice(0, 3);
+    const formatFilters = filters.slice(3);
+    const pendingGameId = currentGame?.started === false ? currentGame.id : undefined;
+
+    useEffect(() => {
+        if (pendingGameId) {
+            topRef.current?.scrollIntoView({ block: 'start' });
+        }
+    }, [pendingGameId]);
+
+    const isBusy = !!currentGame || newGame;
+
     return (
-        <div className='mx-auto w-full max-w-6xl' ref={topRef}>
+        <Page size='wide' ref={topRef}>
             {newGame && <NewGame key={`new-game-${newGameInstance}`} quickJoin={quickJoin} />}
             {currentGame?.started === false && <PendingGame />}
             {passwordGame && <PasswordGame />}
 
-            <Panel title={t('Current Games')} titleClass='text-base font-semibold tracking-wide'>
-                {!user && (
-                    <AlertPanel type='warning'>
-                        {t('Please log in to be able to start a new game')}
-                    </AlertPanel>
-                )}
-
-                <div className='grid items-start gap-3 lg:grid-cols-[220px_minmax(0,1fr)]'>
-                    <div className='grid gap-2'>
+            <Frame
+                title={t('Play')}
+                actions={
+                    <>
                         <Button
-                            className='w-full'
-                            variant='primary'
-                            isDisabled={!user}
-                            onPress={() => openNewGame(false)}
-                        >
-                            <Trans>New Game</Trans>
-                        </Button>
-                        <Button
-                            className='w-full'
                             variant='tertiary'
-                            isDisabled={!user}
+                            isDisabled={!user || isBusy}
                             onPress={() => openNewGame(true)}
                         >
-                            <Trans>Quick Join</Trans>
+                            {t('Quick Join')}
                         </Button>
-                    </div>
-
-                    <Panel
-                        type='primary'
-                        className='border-border/55 !bg-surface/97 [--accent:color-mix(in_oklab,var(--brand)_88%,white)]'
-                        headerVariant='context'
-                        title={t('Filters')}
-                        titleClass='text-xs font-medium uppercase tracking-wide text-muted'
-                    >
-                        <div className='grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-3'>
-                            {filters.map((filter) => (
-                                <Switch
-                                    key={filter.name}
-                                    id={filter.name}
-                                    isSelected={!!currentFilter[filter.name]}
-                                    onChange={(isSelected) =>
-                                        onFilterChecked(filter.name, isSelected)
-                                    }
-                                    className='flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-border/45 bg-surface-secondary/45 px-2 py-1.5'
-                                >
-                                    <span className='text-sm text-foreground'>{filter.label}</span>
-                                    <Switch.Control>
-                                        <Switch.Thumb />
-                                    </Switch.Control>
-                                </Switch>
-                            ))}
-                        </div>
-                        <Switch
-                            id='onlyShowNew'
-                            isSelected={!!currentFilter.onlyShowNew}
-                            onChange={(isSelected) => onFilterChecked('onlyShowNew', isSelected)}
-                            className='mt-2 flex w-full cursor-pointer items-center justify-between gap-2 rounded border border-border/45 bg-surface-secondary/45 px-2 py-1.5'
+                        <Button
+                            variant='primary'
+                            isDisabled={!user || isBusy}
+                            onPress={() => openNewGame(false)}
                         >
-                            <span className='text-sm text-foreground'>
-                                {t('Only show new games')}
-                            </span>
-                            <Switch.Control>
-                                <Switch.Thumb />
-                            </Switch.Control>
-                        </Switch>
-                    </Panel>
-                </div>
-
-                <div className='mt-3'>
-                    {visibleGames.length === 0 ? (
-                        <AlertPanel type='info'>
-                            {t(
-                                'No games are currently in progress. Click the buttons above to start one.'
-                            )}
-                        </AlertPanel>
-                    ) : (
-                        <GameList
-                            games={visibleGames}
-                            gameFilter={currentFilter}
-                            onJoinOrWatchClick={() => topRef.current?.scrollIntoView(false)}
-                        />
-                    )}
-                </div>
-            </Panel>
-        </div>
+                            {t('New Game')}
+                        </Button>
+                    </>
+                }
+                bodyClassName='gap-5'
+            >
+                {gameError && !currentGame && <Notice kind='error'>{t(gameError)}</Notice>}
+                {!user && (
+                    <Notice kind='warning'>
+                        {t('Please log in to be able to start a new game')}
+                    </Notice>
+                )}
+                <GameFilter
+                    groups={[
+                        typeFilters,
+                        formatFilters,
+                        [{ name: 'onlyShowNew', label: t('Only show new games'), isOptIn: true }]
+                    ]}
+                    filter={currentFilter}
+                    onFilterChanged={(filter) => {
+                        setCurrentFilter(filter);
+                        localStorage.setItem('gameFilter', JSON.stringify(filter));
+                    }}
+                />
+                {visibleGames.length === 0 ? (
+                    <p className='py-6 text-center text-sm text-ink-dim'>
+                        {t(
+                            'No games are currently in progress. Click the buttons above to start one.'
+                        )}
+                    </p>
+                ) : (
+                    <GameList
+                        games={visibleGames}
+                        gameFilter={currentFilter}
+                        onJoinOrWatchClick={() => topRef.current?.scrollIntoView(false)}
+                    />
+                )}
+            </Frame>
+        </Page>
     );
 };
 

@@ -57,14 +57,14 @@ describe('Stats persistence', function () {
             };
         });
 
-        const emailParam = (call) => call[2][12];
+        const emailParam = (call) => call[2][11];
 
         it("should leave the email setting alone when it isn't given", async function () {
             await new UserService({}).update(this.user);
 
             const [, sql] = this.queryTran.mock.calls[0];
             expect(sql).toContain(
-                '"Settings_EmailUpdates" = COALESCE($13, "Settings_EmailUpdates")'
+                '"Settings_EmailUpdates" = COALESCE($12, "Settings_EmailUpdates")'
             );
             expect(emailParam(this.queryTran.mock.calls[0])).toBeNull();
         });

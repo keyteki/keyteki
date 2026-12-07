@@ -6,6 +6,7 @@ const Deck = require('./deck');
 const ClockSelector = require('./Clocks/ClockSelector');
 const PlayableLocation = require('./playablelocation');
 const PlayerPromptState = require('./playerpromptstate');
+const PlaceUnderAction = require('./GameActions/PlaceUnderAction');
 const { EVENTS } = require('./Events/types');
 
 class Player extends GameObject {
@@ -231,6 +232,7 @@ class Player extends GameObject {
      */
     shuffleDeck(shuffledDiscardIntoDeck = false) {
         this.deck = _.shuffle(this.deck);
+        this.deckShuffles = (this.deckShuffles || 0) + 1;
         if (this.isTopCardOfDeckVisible() && this.deck.length > 0) {
             this.addTopCardOfDeckVisibleMessage();
         }
@@ -320,8 +322,10 @@ class Player extends GameObject {
      * @param {String} cardId - the uuid of the dropped card
      * @param {String} source
      * @param {String} target
+     * @param {String} [flank] - 'left' or 'right' when a creature was dropped on that flank of the play area, or
+     * 'deploy' when it was dropped between creatures, or the creature to attack when target is 'fight'
      */
-    drop(cardId, source, target) {
+    drop(cardId, source, target, flank) {
         let sourceList = this.getSourceList(source);
         let card = sourceList.find((card) => card.uuid === cardId);
 
@@ -331,7 +335,7 @@ class Player extends GameObject {
 
         // First, handle legal cases of drag/drop
         if (!this.game.manualMode) {
-            this.game.pipeline.handleCardDragged(this, card, source, target);
+            this.game.pipeline.handleCardDragged(this, card, source, target, flank);
         }
 
         // Any other dragging is only legal in manual mode, when the card is currently in source, when the source and target are different and when the target is a legal location
@@ -362,10 +366,13 @@ class Player extends GameObject {
         );
 
         if (target === 'play area') {
-            if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
+            if (card.type === 'creature' && (flank === 'left' || flank === 'right')) {
+                this.moveCard(card, 'play area', { left: flank === 'left' });
+            } else if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
                 let choices = ['Left', 'Right'];
 
                 if (this.creaturesInPlay.length > 1) {
+                    choices = flank === 'deploy' ? [] : choices;
                     choices.push('Deploy Left');
                     choices.push('Deploy Right');
                 }
@@ -467,6 +474,39 @@ class Player extends GameObject {
         } else {
             this.moveCard(card, target);
         }
+    }
+
+    dropUnder(cardId, source, parent) {
+        const list = this.getSourceList(source);
+        const card = Array.isArray(list) ? list.find((card) => card.uuid === cardId) : undefined;
+        if (
+            !this.game.manualMode ||
+            !card ||
+            !parent ||
+            card === parent ||
+            card.location !== source ||
+            parent.location !== 'play area'
+        ) {
+            return;
+        }
+
+        const facedown = ['hand', 'deck', 'archives'].includes(source);
+        const placeUnder = new PlaceUnderAction({ parent, facedown });
+        const context = this.game.getFrameworkContext(this);
+        context.source = parent;
+        if (!placeUnder.canAffect(card, context)) {
+            return;
+        }
+
+        this.game.addAlert(
+            'danger',
+            '{0} manually places {1} {2} under {3}',
+            this,
+            facedown ? 'a card' : card,
+            facedown ? 'facedown' : 'faceup',
+            parent
+        );
+        placeUnder.resolve(card, context);
     }
 
     /**
@@ -746,6 +786,10 @@ class Player extends GameObject {
 
     setPrompt(prompt) {
         this.promptState.setPrompt(prompt);
+    }
+
+    isStalePrompt(promptId) {
+        return typeof promptId === 'string' && promptId !== this.promptState.promptId;
     }
 
     cancelPrompt() {
@@ -1495,6 +1539,7 @@ class Player extends GameObject {
             left: this.left,
             name: this.name,
             numDeckCards: this.deck.length,
+            deckShuffles: this.deckShuffles || 0,
             numArchivesCards: this.archives.length,
             optionSettings: this.optionSettings,
             phase: this.game.currentPhase,
@@ -1503,7 +1548,6 @@ class Player extends GameObject {
             user: {
                 id: this.user.id,
                 username: this.user.username,
-                settings: this.user.settings,
                 role: this.user.role,
                 avatar: this.user.avatar
             },

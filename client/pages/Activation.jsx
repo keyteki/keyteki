@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import AlertPanel from '../Components/Site/AlertPanel';
+import Page from '../Components/Site/Page';
+import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import ApiStatus from '../Components/Site/ApiStatus';
 import { useActivateAccountMutation } from '../redux/api';
 
@@ -38,19 +40,25 @@ const Activation = ({ id, token }) => {
 
     if (!id || !token) {
         return (
-            <AlertPanel
-                type='danger'
-                message={t(
-                    'This page is not intended to be viewed directly.  Please click on the link in your email to activate your account'
-                )}
-            />
+            <Page size='narrow'>
+                <AlertPanel
+                    type='danger'
+                    message={t(
+                        'This page is not intended to be viewed directly.  Please click on the link in your email to activate your account'
+                    )}
+                />
+            </Page>
         );
     }
 
     return (
-        <div className='mx-auto w-full max-w-3xl'>
-            <ApiStatus state={apiState} onClose={() => activateState.reset()} />
-        </div>
+        <Page size='narrow'>
+            {activateState.isLoading ? (
+                <LoadingSpinner />
+            ) : (
+                <ApiStatus state={apiState} onClose={() => activateState.reset()} />
+            )}
+        </Page>
     );
 };
 

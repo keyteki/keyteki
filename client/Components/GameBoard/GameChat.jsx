@@ -1,221 +1,283 @@
-import { Button, Input } from '@heroui/react';
-import PropTypes from 'prop-types';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { faCopy } from '@fortawesome/free-solid-svg-icons';
+import { Tabs, toast } from '@heroui/react';
+import classNames from 'classnames';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import Icon from '../Icon';
+import Button from '../Site/Button';
+import ChatArea from '../Site/ChatArea';
+import { isChatMessage } from './chatMessages';
 import Messages from './Messages';
 
-const GameChat = (props) => {
-    const messagePanel = useRef(null);
-    const messageContentRef = useRef(null);
-    const resizeObserverRef = useRef(null);
-    const shouldAutoFollowRef = useRef(true);
-    const [isPinnedToBottom, setIsPinnedToBottom] = useState(true);
-    const [message, setMessage] = useState('');
+const filterKey = 'gameChatFilter';
+const swipeDistance = 60;
 
-    const isNearBottom = useCallback(() => {
-        if (!messagePanel.current) {
-            return true;
-        }
+const closesUpwards = () =>
+    ['narrow', 'short'].includes(document.documentElement.dataset.boardLayout) ||
+    window.matchMedia('(max-width: 767px)').matches;
 
-        const messageList = messagePanel.current;
-        const distanceFromBottom =
-            messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight;
+const scrollPositions = (root) =>
+    [...root.querySelectorAll('*')]
+        .filter((el) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
+        .map((el) => [el, el.scrollTop, el.scrollLeft]);
 
-        return distanceFromBottom <= 80;
-    }, []);
-
-    const syncPinnedState = useCallback((nextPinned) => {
-        shouldAutoFollowRef.current = nextPinned;
-        setIsPinnedToBottom((currentPinned) =>
-            currentPinned === nextPinned ? currentPinned : nextPinned
-        );
-    }, []);
-
-    const scrollToBottom = useCallback(
-        (forcePin = false) => {
-            if (!messagePanel.current) {
+const useSwipeToClose = (isOpen, onClose) => {
+    const start = useRef(null);
+    return {
+        onTouchStart: (event) => {
+            const touch = event.touches[0];
+            start.current =
+                isOpen && event.touches.length === 1
+                    ? {
+                          x: touch.clientX,
+                          y: touch.clientY,
+                          scrolls: scrollPositions(event.currentTarget)
+                      }
+                    : null;
+        },
+        onTouchEnd: (event) => {
+            const from = start.current;
+            start.current = null;
+            const touch = event.changedTouches[0];
+            if (!from || !touch) {
                 return;
             }
-
-            const messageList = messagePanel.current;
-            messageList.scrollTop = messageList.scrollHeight - messageList.clientHeight;
-
-            if (forcePin) {
-                syncPinnedState(true);
+            const scrolled = from.scrolls.some(
+                ([el, top, left]) => el.scrollTop !== top || el.scrollLeft !== left
+            );
+            const dx = touch.clientX - from.x;
+            const dy = touch.clientY - from.y;
+            const closing = closesUpwards()
+                ? -dy > swipeDistance && -dy > Math.abs(dx)
+                : dx > swipeDistance && dx > Math.abs(dy);
+            if (closing && !scrolled) {
+                onClose();
             }
-        },
-        [syncPinnedState]
-    );
-
-    const scheduleScrollToBottom = useCallback(
-        (forcePin = false) => {
-            // Wait for layout/paint so scrollHeight is accurate after message render.
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    scrollToBottom(forcePin);
-                    setTimeout(() => scrollToBottom(forcePin), 0);
-                });
-            });
-        },
-        [scrollToBottom]
-    );
-
-    useLayoutEffect(() => {
-        if (!shouldAutoFollowRef.current && !isNearBottom()) {
-            return;
         }
-
-        scheduleScrollToBottom();
-    }, [props.messages, isNearBottom, scheduleScrollToBottom]);
-
-    useEffect(() => {
-        scheduleScrollToBottom(true);
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        if (!messageContentRef.current) {
-            return;
-        }
-
-        resizeObserverRef.current = new ResizeObserver(() => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        });
-        resizeObserverRef.current.observe(messageContentRef.current);
-
-        return () => {
-            resizeObserverRef.current?.disconnect();
-        };
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        if (!messageContentRef.current) {
-            return;
-        }
-
-        const mutationObserver = new MutationObserver(() => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        });
-
-        mutationObserver.observe(messageContentRef.current, {
-            childList: true,
-            subtree: true,
-            characterData: true
-        });
-
-        return () => {
-            mutationObserver.disconnect();
-        };
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        const onWindowResize = () => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        };
-        const onVisibilityOrFocus = () => {
-            if (document.visibilityState === 'visible' && shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        };
-
-        window.addEventListener('resize', onWindowResize);
-        window.addEventListener('focus', onVisibilityOrFocus);
-        document.addEventListener('visibilitychange', onVisibilityOrFocus);
-
-        return () => {
-            window.removeEventListener('resize', onWindowResize);
-            window.removeEventListener('focus', onVisibilityOrFocus);
-            document.removeEventListener('visibilitychange', onVisibilityOrFocus);
-        };
-    }, [scheduleScrollToBottom]);
-
-    const onScroll = useCallback(() => {
-        syncPinnedState(isNearBottom());
-    }, [isNearBottom, syncPinnedState]);
-
-    const onSubmit = useCallback(
-        (event) => {
-            event.preventDefault();
-
-            if (message === '') {
-                return;
-            }
-
-            props.onSendChat(message);
-            setMessage('');
-        },
-        [message, props]
-    );
-
-    const placeholder = props.muted ? 'Spectators cannot chat in this game' : 'Chat...';
-
-    return (
-        <div className='relative flex h-full min-h-0 flex-1 flex-col overflow-hidden'>
-            <div
-                className='messages min-h-0 flex-1 overflow-y-auto rounded-md border p-1 [scrollbar-gutter:stable] border-[color:color-mix(in_oklab,var(--border)_92%,transparent)] bg-[color:color-mix(in_oklab,var(--surface)_92%,transparent)]'
-                ref={messagePanel}
-                onScroll={onScroll}
-            >
-                <div ref={messageContentRef}>
-                    <Messages
-                        messages={props.messages}
-                        onCardMouseOver={props.onCardMouseOver}
-                        onCardMouseOut={props.onCardMouseOut}
-                    />
-                </div>
-            </div>
-            {!isPinnedToBottom ? (
-                <Button
-                    type='button'
-                    size='sm'
-                    variant='tertiary'
-                    className='absolute bottom-14 left-1/2 z-10 -translate-x-1/2'
-                    onPress={() => scheduleScrollToBottom(true)}
-                >
-                    Jump to latest
-                </Button>
-            ) : null}
-            <form
-                className='shrink-0 bg-[color:color-mix(in_oklab,var(--surface)_94%,transparent)] p-1'
-                onSubmit={onSubmit}
-            >
-                <Input
-                    variant='tertiary'
-                    className='w-full [&_[data-slot="input-wrapper"]]:!bg-surface [&_[data-slot="input-wrapper"]]:!border [&_[data-slot="input-wrapper"]]:!border-border/75 [&_[data-slot="input-wrapper"]]:!shadow-none [&_[data-slot="input-wrapper"]]:data-[hover=true]:!border-border [&_[data-slot="input-wrapper"]]:data-[focus=true]:!border-border [&_[data-slot="input"]]:!text-foreground [&_[data-slot="input"]]:placeholder:!text-foreground/55'
-                    placeholder={placeholder}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                            onSubmit(event);
-                        }
-                    }}
-                    onChange={(event) =>
-                        setMessage(
-                            event.target.value.substring(
-                                0,
-                                Math.min(512, event.target.value.length)
-                            )
-                        )
-                    }
-                    value={message}
-                    disabled={props.muted}
-                />
-            </form>
-        </div>
-    );
+    };
 };
 
-GameChat.displayName = 'GameChat';
-GameChat.propTypes = {
-    messages: PropTypes.array,
-    muted: PropTypes.bool,
-    onCardMouseOut: PropTypes.func,
-    onCardMouseOver: PropTypes.func,
-    onSendChat: PropTypes.func
+// The visual viewport is what the keyboard leaves of the screen, and the browser may pan it to show the text box.
+// On a phone the chat stops above the bar with its button, so that button opens and closes it.
+const useVisualViewport = (drawer) => {
+    useLayoutEffect(() => {
+        const element = drawer.current;
+        const visual = window.visualViewport;
+        if (!element || !visual) {
+            return;
+        }
+        const anchor = document.querySelector('[data-chat-anchor]');
+        const fit = () => {
+            const base = element.offsetParent?.getBoundingClientRect().top ?? 0;
+            const top = Math.max(0, visual.offsetTop - base);
+            const visualBottom = visual.offsetTop + visual.height - base;
+            const bottom = anchor
+                ? Math.min(visualBottom, anchor.getBoundingClientRect().top - base)
+                : visualBottom;
+            element.style.setProperty('--visual-top', `${top}px`);
+            element.style.setProperty('--chat-height', `${Math.max(0, bottom - top)}px`);
+        };
+        const moves = new ResizeObserver(fit);
+        [...(anchor?.parentElement?.children ?? [])].forEach((child) => moves.observe(child));
+        let settling = 0;
+        // The keyboard settles after the focus moves, and not every browser reports each step of it
+        const fitWhileSettling = () => {
+            cancelAnimationFrame(settling);
+            const until = performance.now() + 1000;
+            const step = () => {
+                fit();
+                if (performance.now() < until) {
+                    settling = requestAnimationFrame(step);
+                }
+            };
+            step();
+        };
+        fit();
+        visual.addEventListener('resize', fit);
+        visual.addEventListener('scroll', fit);
+        document.addEventListener('focusin', fitWhileSettling);
+        document.addEventListener('focusout', fitWhileSettling);
+        return () => {
+            moves.disconnect();
+            cancelAnimationFrame(settling);
+            visual.removeEventListener('resize', fit);
+            visual.removeEventListener('scroll', fit);
+            document.removeEventListener('focusin', fitWhileSettling);
+            document.removeEventListener('focusout', fitWhileSettling);
+        };
+    }, [drawer]);
+};
+
+const savedFilter = () => {
+    try {
+        return localStorage.getItem(filterKey) === 'chat' ? 'chat' : 'all';
+    } catch {
+        return 'all';
+    }
+};
+
+const tabClass = 'whitespace-nowrap px-3 text-sm';
+
+const GameChat = ({
+    isOpen,
+    onToggle,
+    messages,
+    onSendChat,
+    muted,
+    className,
+    inputRef,
+    onUnreadChange,
+    onCardMouseOver,
+    onCardMouseOut,
+    drawerRef,
+    animate = false
+}) => {
+    const { t } = useTranslation();
+    const messagePanel = useRef(null);
+    const drawer = useRef(null);
+    useVisualViewport(drawer);
+    const setDrawer = useCallback(
+        (node) => {
+            drawer.current = node;
+            drawerRef?.(node);
+        },
+        [drawerRef]
+    );
+    const [filter, setFilter] = useState(savedFilter);
+    const chooseFilter = (key) => {
+        setFilter(key);
+        try {
+            localStorage.setItem(filterKey, key);
+        } catch {
+            // Remembering the choice is a nicety
+        }
+    };
+
+    const chatCount = useMemo(() => messages.filter(isChatMessage).length, [messages]);
+    const shown = useMemo(
+        () => (filter === 'chat' ? messages.filter(isChatMessage) : messages),
+        [messages, filter]
+    );
+    const shownBefore = useRef({ filter, count: shown.length });
+    const switched = shownBefore.current.filter !== filter;
+    const arriveFrom = animate && !switched ? shownBefore.current.count : Infinity;
+    useEffect(() => {
+        shownBefore.current = { filter, count: shown.length };
+    }, [filter, shown.length]);
+
+    const [seen, setSeen] = useState(chatCount);
+    useEffect(() => {
+        if (isOpen) {
+            setSeen(chatCount);
+        }
+    }, [isOpen, chatCount]);
+    const unread = isOpen ? 0 : Math.max(0, chatCount - seen);
+    useEffect(() => {
+        onUnreadChange?.(unread);
+    }, [unread, onUnreadChange]);
+
+    const writeChatToClipboard = useCallback(() => {
+        if (messagePanel.current && navigator.clipboard?.writeText) {
+            navigator.clipboard
+                .writeText(messagePanel.current.innerText)
+                .then(() => toast.success(t('Game log copied')))
+                .catch(() => toast.danger(t('The game log could not be copied')));
+        } else {
+            toast.danger(t('The game log could not be copied'));
+        }
+    }, [t]);
+
+    const swipe = useSwipeToClose(isOpen, onToggle);
+    const placeholder = muted ? t('Spectators can’t chat in this game') : t('Chat');
+
+    // The drawer squishes the chat rather than letting it flow off screen, so DnD-kit never auto-scrolls off screen
+    return (
+        <>
+            <div
+                aria-hidden
+                className={classNames(
+                    'chat-scrim absolute inset-0 z-[299] bg-[var(--chat-scrim)] transition-opacity duration-500',
+                    isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                )}
+                onClick={isOpen ? onToggle : undefined}
+            />
+            <div
+                ref={setDrawer}
+                className={classNames(className, 'chat-drawer', { 'chat-open': isOpen })}
+                inert={!isOpen}
+            >
+                <div
+                    aria-hidden
+                    className='chat-drawer-edge pointer-events-none absolute inset-y-0 left-0 z-[1] w-px bg-gold-hair'
+                />
+                <div className='chat-drawer-frame h-full w-full overflow-hidden'>
+                    <div
+                        className='chat-drawer-body flex h-full w-full flex-col bg-panel/90'
+                        {...swipe}
+                    >
+                        <div className='flex h-10 shrink-0 items-center gap-2 border-b border-gold-hair px-3'>
+                            <Button
+                                aria-label={t('Copy the game log')}
+                                title={t('Copy the game log')}
+                                isIconOnly
+                                size='sm'
+                                variant='ghost'
+                                className='text-ink-dim'
+                                onPress={writeChatToClipboard}
+                            >
+                                <Icon icon={faCopy} />
+                            </Button>
+                            <Tabs
+                                selectedKey={filter}
+                                onSelectionChange={(key) => chooseFilter(String(key))}
+                                className='ml-auto'
+                            >
+                                <Tabs.ListContainer>
+                                    <Tabs.List aria-label={t('Show')}>
+                                        <Tabs.Tab id='chat' className={tabClass}>
+                                            {t('Chat')}
+                                            <Tabs.Indicator />
+                                        </Tabs.Tab>
+                                        <Tabs.Tab id='all' className={tabClass}>
+                                            {t('Chat and log')}
+                                            <Tabs.Indicator />
+                                        </Tabs.Tab>
+                                    </Tabs.List>
+                                </Tabs.ListContainer>
+                            </Tabs>
+                        </div>
+                        <ChatArea
+                            ref={messagePanel}
+                            classNames={{
+                                wrapper: 'flex-1 min-h-0',
+                                input: 'box-content min-h-8.5 justify-center border-t border-gold-hair p-0.75',
+                                // iOS zooms the page in on a field whose text is under 16px
+                                textarea:
+                                    'min-h-8.5 py-[calc((2.125rem-1lh)/2-1.5px)] chat-drawer-textarea',
+                                messages:
+                                    'game-log flex flex-col gap-1.5 overflow-x-hidden px-3 py-2 text-sm'
+                            }}
+                            isOpen={isOpen}
+                            messageCount={shown.length}
+                            onSendMessage={onSendChat}
+                            isInputDisabled={muted}
+                            placeholder={placeholder}
+                            inputRef={inputRef}
+                            glide={animate && !switched}
+                        >
+                            <Messages
+                                messages={shown}
+                                arriveFrom={arriveFrom}
+                                onCardMouseOver={onCardMouseOver}
+                                onCardMouseOut={onCardMouseOut}
+                            />
+                        </ChatArea>
+                    </div>
+                </div>
+            </div>
+        </>
+    );
 };
 
 export default GameChat;

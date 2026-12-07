@@ -7,16 +7,7 @@ import { useTranslation } from 'react-i18next';
 const DrawDeck = (props) => {
     const { t } = useTranslation();
 
-    const {
-        cards,
-        isMe,
-        manualMode,
-        onDragDrop,
-        onPopupChange,
-        onShuffleClick,
-        showDeck,
-        spectating
-    } = props;
+    const { cards, isMe, onPopupChange, onShuffleClick, showDeck, spectating } = props;
 
     let drawDeckPopupMenu = showDeck
         ? [{ text: 'Close and Shuffle', handler: () => onShuffleClick && onShuffleClick() }]
@@ -40,13 +31,7 @@ const DrawDeck = (props) => {
         />
     );
 
-    return isMe ? (
-        <Droppable onDragDrop={onDragDrop} source='deck' manualMode={manualMode}>
-            {drawDeck}
-        </Droppable>
-    ) : (
-        drawDeck
-    );
+    return isMe ? <Droppable source='deck'>{drawDeck}</Droppable> : drawDeck;
 };
 
 export default DrawDeck;

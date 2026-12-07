@@ -52,7 +52,10 @@ describe('the PlayerOrderPrompt', function () {
 
             it('should give the active prompt to the current player', function () {
                 this.prompt.continue();
-                expect(this.player2.setPrompt).toHaveBeenCalledWith(this.activePrompt);
+                expect(this.player2.setPrompt).toHaveBeenCalledWith({
+                    ...this.activePrompt,
+                    promptId: this.prompt.uuid
+                });
             });
 
             it('should give the waiting prompt to the remaining players', function () {
@@ -97,7 +100,10 @@ describe('the PlayerOrderPrompt', function () {
 
             it('should give the active prompt to the current player', function () {
                 this.prompt.continue();
-                expect(this.player1.setPrompt).toHaveBeenCalledWith(this.activePrompt);
+                expect(this.player1.setPrompt).toHaveBeenCalledWith({
+                    ...this.activePrompt,
+                    promptId: this.prompt.uuid
+                });
             });
 
             it('should give the waiting prompt to the remaining players', function () {

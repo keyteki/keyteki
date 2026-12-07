@@ -10,6 +10,7 @@ const gamesSlice = createSlice({
         socketConnecting: (state, action) => {
             state.connecting = true;
             state.connected = false;
+            state.lost = undefined;
             state.gameHost = action.payload.host;
             state.socket = action.payload.socket;
         },
@@ -17,22 +18,44 @@ const gamesSlice = createSlice({
             state.socket = action.payload.socket;
             state.connecting = false;
             state.connected = true;
+            state.lost = undefined;
         },
-        socketConnectError: (state) => {
+        socketConnectError: (state, action) => {
             state.connecting = false;
             state.connected = false;
+            if (state.lost) {
+                state.lost.trying = false;
+                state.lost.error = typeof action.payload === 'string' ? action.payload : undefined;
+            }
         },
-        socketDisconnected: (state) => {
-            state.connecting = false;
-            state.connected = false;
+        socketDisconnected: {
+            reducer: (state, action) => {
+                state.connecting = false;
+                state.connected = false;
+                state.lost = action.payload.reason
+                    ? { ...action.payload, attempts: 0, trying: false }
+                    : undefined;
+            },
+            prepare: (reason, at = Date.now()) => ({ payload: { reason, at } })
         },
         socketReconnecting: (state) => {
             state.connecting = true;
             state.connected = false;
+            if (state.lost) {
+                state.lost.attempts += 1;
+                state.lost.trying = true;
+                state.lost.retryAt = undefined;
+            }
+        },
+        socketRetryScheduled: (state, action) => {
+            if (state.lost) {
+                state.lost.retryAt = action.payload;
+            }
         },
         socketReconnected: (state) => {
             state.connecting = false;
             state.connected = true;
+            state.lost = undefined;
         },
         socketConnectFailed: (state) => {
             state.connecting = false;
@@ -42,9 +65,11 @@ const gamesSlice = createSlice({
         socketClosed: (state) => {
             state.connected = false;
             state.connecting = false;
+            state.lost = undefined;
             state.gameHost = undefined;
             state.socket = undefined;
         },
+        reconnectNow: () => {},
         handoffReceived: (state, action) => {
             state.gameId = action.payload.gameId;
         },

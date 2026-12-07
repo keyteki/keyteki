@@ -12,6 +12,7 @@ coverage
 !master-vault-data/**/*.json
 !test/fixtures/**/*.json
 !server/game/chatCommands.json
+!client/dev/boardFixtures.json
 server/events.txt
 .DS_Store
 config/local*
@@ -33,3 +34,4 @@ bin/
 obj/
 .env.development
 tmp/
+testoutput/

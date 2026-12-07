@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import AlertPanel from '../Components/Site/AlertPanel';
+import Page from '../Components/Site/Page';
+import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import { useNavigate } from 'react-router-dom';
 
 import { useLogoutAccountMutation } from '../redux/api';
@@ -14,6 +16,7 @@ import {
 const Logout = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const loggedOut = useSelector((state) => state.account.loggedOut);
     const refreshToken = useSelector((state) => state.auth.refreshToken);
     const hasLobbySocket = useSelector((state) => !!state.lobby.socket);
@@ -47,15 +50,16 @@ const Logout = () => {
     const errorBar = logoutState.isError ? (
         <AlertPanel
             type='error'
-            message={logoutState.error?.data?.message || 'Unable to log out'}
+            message={t(logoutState.error?.data?.message || 'Unable to log out')}
         />
     ) : null;
 
     return (
-        <div className='mx-auto w-full max-w-3xl'>
-            {errorBar}
-            <Trans>Logging you out of your account, please wait...</Trans>
-        </div>
+        <Page size='narrow'>
+            {errorBar ?? (
+                <LoadingSpinner label={t('Logging you out of your account, please wait...')} />
+            )}
+        </Page>
     );
 };
 

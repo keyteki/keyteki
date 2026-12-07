@@ -7,6 +7,7 @@ import AllianceBuilderPage from './pages/AllianceBuilder';
 import BanlistAdmin from './pages/BanlistAdmin';
 import BlockList from './pages/BlockList';
 import Decks from './pages/Decks';
+import DeckPage from './pages/DeckPage';
 import ForgotPassword from './pages/ForgotPassword';
 import HowToPlay from './pages/HowToPlay';
 import Lobby from './pages/Lobby';
@@ -30,6 +31,9 @@ import UserAdmin from './pages/UserAdmin';
 import Wrapped from './pages/Wrapped';
 import GameLobby from './Components/Games/GameLobby';
 import GameBoard from './Components/GameBoard/GameBoard.jsx';
+
+const SiteSamples = import.meta.env.DEV ? React.lazy(() => import('./dev/SiteSamples')) : null;
+const DevBoard = import.meta.env.DEV ? React.lazy(() => import('./dev/DevBoard')) : null;
 
 const AppRoutes = ({ currentGame, user }) => {
     const [searchParams] = useSearchParams();
@@ -58,6 +62,7 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route path='/blocklist' element={<BlockList />} />
             <Route path='/decks' element={<Decks />} />
             <Route path='/decks/alliance' element={<AllianceBuilderPage />} />
+            <Route path='/decks/:deckId' element={<DeckPage />} />
             <Route path='/forgot' element={<ForgotPassword />} />
             <Route path='/how-to-play' element={<HowToPlay />} />
             <Route path='/login' element={<Login />} />
@@ -69,7 +74,7 @@ const AppRoutes = ({ currentGame, user }) => {
                     currentGame?.started ? <GameBoard /> : <GameLobby gameId={getParam('gameId')} />
                 }
             />
-            <Route path='/profile' element={<Profile />} />
+            <Route path='/profile/:section?' element={<Profile />} />
             <Route path='/register' element={<Register />} />
             <Route
                 path='/reset-password'
@@ -102,6 +107,26 @@ const AppRoutes = ({ currentGame, user }) => {
                 path='/patreon'
                 element={<Patreon code={getParam('code')} state={getParam('state')} />}
             />
+            {SiteSamples && (
+                <Route
+                    path='/dev/site'
+                    element={
+                        <React.Suspense fallback={null}>
+                            <SiteSamples />
+                        </React.Suspense>
+                    }
+                />
+            )}
+            {DevBoard && (
+                <Route
+                    path='/dev/board'
+                    element={
+                        <React.Suspense fallback={null}>
+                            <DevBoard />
+                        </React.Suspense>
+                    }
+                />
+            )}
             <Route path='*' element={<NotFound />} />
         </Routes>
     );

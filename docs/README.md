@@ -11,6 +11,8 @@ This folder contains technical documentation for implementing cards and understa
 -   [Adding a New Set](new-sets.md) - Scaffolding required to register a new KeyForge set
 -   [Deck Records](deck-records.md) - How each deck's Keyteki record is stored, calculated and shown
 -   [User Stats](user-stats.md) - How each player's monthly stats are calculated, cached and shown
+-   [Site Design](design.md) - The site's look, tokens and shared components, for anyone changing a page in `client/`
+-   [Redesign Plan](redesign-plan.md) - Phases and checklist for porting throneteki's redesign
 
 ## Game Engine References
 

@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import classNames from 'classnames';
 import { Trans, useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { sortBy } from 'underscore';
 
 import { Constants } from '../../constants';
 import { useUpdateAccoladeShownMutation } from '../../redux/api';
-import AlertPanel from '../Site/AlertPanel';
+import Notice from '../Site/Notice';
 import CardHoverPreview from '../Site/CardHoverPreview';
+import useMediaQuery from '../Site/useMediaQuery';
+import CardImage from '../GameBoard/CardImage';
 import CardBack from './CardBack';
 import DeckRecord from './DeckRecord';
 
@@ -28,6 +32,8 @@ const DeckSummary = ({ deck }) => {
     };
     const [hoveredCard, setHoveredCard] = useState(null);
     const [hoverPosition, setHoverPosition] = useState({ x: 0, y: 0 });
+    const [tappedCard, setTappedCard] = useState(null);
+    const canHover = useMediaQuery('(hover: hover)');
     const cardsByHouse = {};
     const enhancements = {};
     const orderedHouses = Constants.Houses.filter((house) => deck.houses.includes(house));
@@ -57,48 +63,47 @@ const DeckSummary = ({ deck }) => {
         setHoverPosition({ x: event.clientX + 5, y });
     };
 
+    const cardName = (card) => card.locale?.[i18n.language]?.name ?? card.name;
+
+    const cardLink = (entry, key, count) => (
+        <div
+            key={key}
+            className={classNames('deck-card-link', { 'enhanced-card': entry.card.enhancements })}
+            onMouseEnter={(event) => {
+                if (canHover) {
+                    setHoveredCard(entry.card);
+                    updateHoverPosition(event);
+                }
+            }}
+            onMouseMove={updateHoverPosition}
+            onMouseLeave={() => setHoveredCard(null)}
+            onClick={() => !canHover && setTappedCard(entry.card)}
+        >
+            {count !== undefined && (
+                <span className='w-4 shrink-0 text-right tabular-nums text-ink-faint'>{count}</span>
+            )}
+            <span>{cardName(entry.card)}</span>
+            {entry.card.maverick && <img className='h-4 w-4' src={Constants.MaverickIcon} />}
+            {entry.card.anomaly && <img className='h-4 w-4' src={Constants.AnomalyIcon} />}
+        </div>
+    );
+
     for (const house of orderedHouses) {
-        cardsByHouse[house] = [];
-        const filteredCards = sortBy(
+        const houseCards = sortBy(
             deck.cards.filter((c) => c.card?.house === house && c.card?.name && !c.isNonDeck),
             (c) => c.card.name
         );
 
-        for (const card of filteredCards) {
-            for (let i = 0; i < card.count; i++) {
-                let cardClass = 'deck-card-link';
-
-                if (card.card.enhancements) {
-                    cardClass += ' enhanced-card';
-                    for (const e of card.card.enhancements) {
-                        enhancements[e] = 1 + (enhancements[e] || 0);
-                    }
-                }
-
-                cardsByHouse[house].push(
-                    <div
-                        key={`${card.dbId}${i}`}
-                        className={cardClass}
-                        onMouseEnter={(event) => {
-                            setHoveredCard(card.card);
-                            updateHoverPosition(event);
-                        }}
-                        onMouseMove={updateHoverPosition}
-                        onMouseLeave={() => setHoveredCard(null)}
-                    >
-                        {card.card.locale && card.card.locale[i18n.language]
-                            ? card.card.locale[i18n.language].name
-                            : card.card.name}
-                        {card.card.maverick && (
-                            <img className='h-4 w-4' src={Constants.MaverickIcon} />
-                        )}
-                        {card.card.anomaly && (
-                            <img className='h-4 w-4' src={Constants.AnomalyIcon} />
-                        )}
-                    </div>
-                );
+        for (const card of houseCards) {
+            for (const e of card.card.enhancements ?? []) {
+                enhancements[e] = card.count + (enhancements[e] || 0);
             }
         }
+
+        cardsByHouse[house] = {
+            count: houseCards.reduce((total, card) => total + card.count, 0),
+            links: houseCards.map((card) => cardLink(card, card.dbId, card.count))
+        };
     }
 
     let nonDeckCards = deck.cards
@@ -135,26 +140,7 @@ const DeckSummary = ({ deck }) => {
             // If only one is a prophecy or neither is a prophecy, maintain original order
             return a.dbId - b.dbId;
         })
-        .map((card, i) => {
-            return (
-                <div
-                    key={`${card.dbId}${i}`}
-                    className='deck-card-link'
-                    onMouseEnter={(event) => {
-                        setHoveredCard(card.card);
-                        updateHoverPosition(event);
-                    }}
-                    onMouseMove={updateHoverPosition}
-                    onMouseLeave={() => setHoveredCard(null)}
-                >
-                    {card.card.locale && card.card.locale[i18n.language]
-                        ? card.card.locale[i18n.language].name
-                        : card.card.name}
-                    {card.card.maverick && <img className='h-4 w-4' src={Constants.MaverickIcon} />}
-                    {card.card.anomaly && <img className='h-4 w-4' src={Constants.AnomalyIcon} />}
-                </div>
-            );
-        });
+        .map((card, i) => cardLink(card, `${card.dbId}${i}`));
 
     const totalGames = parseInt(deck.wins || 0) + parseInt(deck.losses || 0);
 
@@ -163,31 +149,35 @@ const DeckSummary = ({ deck }) => {
     );
 
     return (
-        <div className='deck-summary mx-auto mt-3 w-full max-w-5xl'>
-            <div className='flex flex-wrap items-start gap-4'>
-                <div className='w-full max-w-52 shrink-0 aspect-[5/7] sm:w-[32%]'>
+        <div className='deck-summary w-full'>
+            <div className='flex items-start gap-4 sm:gap-6'>
+                <div className='aspect-[5/7] w-28 shrink-0 sm:w-44'>
                     <CardBack
                         className='block h-full w-full overflow-hidden'
                         imageClassName='!h-full !w-full !max-h-full !max-w-full'
                         deck={deck}
+                        zoom={canHover}
                     />
                 </div>
-                <div className='min-w-56 flex-1'>
-                    <div className='grid max-w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-lg'>
-                        <span className='text-muted'>{t('Wins')}</span>
-                        <span className='font-bold text-foreground'>{deck.wins}</span>
-                        <span className='text-muted'>{t('Losses')}</span>
-                        <span className='font-bold text-foreground'>{deck.losses}</span>
-                        <span className='text-muted'>{t('Total')}</span>
-                        <span className='font-bold text-foreground'>{totalGames}</span>
-                        <span className='text-muted'>{t('Win Rate')}</span>
-                        <span className='font-bold text-foreground'>
-                            {deck.winRate?.toFixed(2)}%
-                        </span>
-                    </div>
+                <div className='min-w-0 flex-1'>
+                    <dl className='grid max-w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1'>
+                        {[
+                            [t('Wins'), deck.wins],
+                            [t('Losses'), deck.losses],
+                            [t('Total'), totalGames],
+                            [t('Win Rate'), `${deck.winRate?.toFixed(2) ?? 0}%`]
+                        ].map(([term, value]) => (
+                            <React.Fragment key={term}>
+                                <dt className='text-sm text-ink-faint'>{term}</dt>
+                                <dd className='text-right font-display font-semibold tabular-nums text-ink'>
+                                    {value}
+                                </dd>
+                            </React.Fragment>
+                        ))}
+                    </dl>
                     {deck.record && (
                         <div className='mt-3 max-w-72'>
-                            <div className='mb-1 text-xs font-medium uppercase tracking-wide text-muted'>
+                            <div className='mb-1 text-xs text-ink-faint'>
                                 {t('All players · last 12 months')}
                             </div>
                             <DeckRecord record={deck.record} size='full' />
@@ -233,7 +223,7 @@ const DeckSummary = ({ deck }) => {
                             canSelect
                                 ? 'cursor-pointer hover:opacity-80'
                                 : 'cursor-not-allowed opacity-30',
-                            accolade.shown ? 'rounded ring-1 ring-[#0dcaf0]' : ''
+                            accolade.shown ? 'rounded-sm ring-2 ring-gold' : ''
                         ]
                             .filter(Boolean)
                             .join(' ');
@@ -251,40 +241,49 @@ const DeckSummary = ({ deck }) => {
                 </div>
             )}
             {hasMissingCards && (
-                <AlertPanel type='warning' className='mt-3'>
+                <Notice kind='warning' className='mt-3'>
                     <Trans i18nKey='decksummary.cardsMissing'>
                         Some cards in this deck could not be loaded. Please refresh the page. If the
                         issue persists, report it as a bug.
                     </Trans>
-                </AlertPanel>
+                </Notice>
             )}
-            <div className='relative mt-4 grid grid-cols-1 gap-2 sm:justify-center sm:gap-x-10 sm:[grid-template-columns:repeat(3,max-content)]'>
+            <div className='relative mt-5 grid grid-cols-1 gap-5 sm:justify-start sm:gap-x-8 sm:[grid-template-columns:repeat(3,max-content)]'>
                 <CardHoverPreview card={hoveredCard} position={hoverPosition} />
-                {orderedHouses.map((house) => {
-                    return (
-                        <div key={house} className='w-fit text-left'>
-                            <div className='deck-houses rounded-sm px-0 py-2'>
-                                <div className='inline-flex w-fit items-center gap-2 text-left'>
-                                    <img className='w-8' src={Constants.HouseIconPaths[house]} />
-                                    <span>{getHouseLabel(house)}</span>
-                                </div>
-                            </div>
-                            <div className='deck-cards pt-3'>{cardsByHouse[house]}</div>
-                        </div>
-                    );
-                })}
+                {orderedHouses.map((house) => (
+                    <div key={house} className='text-left sm:w-fit'>
+                        <h3 className='flex items-center gap-2 border-b border-gold-hair pb-1.5 font-display font-semibold text-gold'>
+                            <img className='w-7' alt='' src={Constants.HouseIconPaths[house]} />
+                            {getHouseLabel(house)}
+                            <span className='ms-auto font-sans text-sm font-normal tabular-nums text-ink-faint'>
+                                {cardsByHouse[house].count}
+                            </span>
+                        </h3>
+                        <div className='pt-2'>{cardsByHouse[house].links}</div>
+                    </div>
+                ))}
             </div>
 
             {deck.cards.some((c) => c.isNonDeck && (!c.card || c.card.type !== 'archon power')) && (
-                <div className='deck-houses mt-5 inline-block rounded-sm px-0 py-2 text-left'>
-                    <div>
-                        <Trans>Non-Deck Cards</Trans>
-                    </div>
+                <div className='mt-6 sm:w-fit'>
+                    <h3 className='border-b border-gold-hair pb-1.5 font-display font-semibold text-gold'>
+                        {t('Non-Deck Cards')}
+                    </h3>
+                    <div className='pt-2'>{nonDeckCards}</div>
                 </div>
             )}
-            <div className='deck-cards pt-3'>
-                <div className='w-fit text-left'>{nonDeckCards}</div>
-            </div>
+            {tappedCard &&
+                createPortal(
+                    <div
+                        className='fixed inset-0 z-[1200] flex items-center justify-center bg-black/70 p-6'
+                        onClick={() => setTappedCard(null)}
+                    >
+                        <div className='card-image !relative w-72 max-w-full'>
+                            <CardImage card={{ ...tappedCard, location: 'zoom' }} />
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };

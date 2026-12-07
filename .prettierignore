@@ -1,3 +1,4 @@
 .prettierignore
 infrastructure/lobby/templates
 infrastructure/node/templates
+client/dev/boardFixtures.json

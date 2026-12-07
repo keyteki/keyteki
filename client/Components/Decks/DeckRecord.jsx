@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 // Percentages and the bar are only shown once a deck has enough games for them to mean something
 const MinGamesForRates = 5;
 
-const DominantColour = 'bg-[color:color-mix(in_oklab,var(--brand)_62%,black)]';
-const WinColour = 'bg-[color:var(--brand)]';
-const LossColour = 'bg-foreground/15';
+const DominantColour = 'bg-aember';
+const WinColour = 'bg-gold-line';
+const LossColour = 'bg-quiet-hover';
 
 /**
  * @typedef DeckRecordProps
@@ -33,13 +33,11 @@ const DeckRecord = ({ record, size = 'compact', className = '' }) => {
     if (record.games < MinGamesForRates) {
         return (
             <div
-                className={`flex min-w-0 items-center gap-2 text-xs text-foreground/62 dark:text-muted ${className}`}
+                className={`flex min-w-0 items-center gap-2 text-xs text-ink-faint ${className}`}
                 title={tooltip}
             >
-                {record.games > 0 && (
-                    <span className='font-semibold text-foreground/85'>{recordText}</span>
-                )}
-                <span className='rounded border border-border/50 px-1.5 leading-4'>
+                {record.games > 0 && <span className='font-semibold text-ink'>{recordText}</span>}
+                <span className='border border-gold-hair px-1.5 leading-4'>
                     {record.games === 0 ? t('No games yet') : t('New deck')}
                 </span>
             </div>
@@ -73,12 +71,12 @@ const DeckRecord = ({ record, size = 'compact', className = '' }) => {
     if (!isFull) {
         return (
             <div
-                className={`flex min-w-0 items-center gap-2 text-xs text-foreground/62 dark:text-muted ${className}`}
+                className={`flex min-w-0 items-center gap-2 text-xs text-ink-faint ${className}`}
                 title={tooltip}
             >
                 {bar}
                 <span className='truncate'>
-                    <span className='font-semibold text-foreground/85'>{recordText}</span>
+                    <span className='font-semibold text-ink'>{recordText}</span>
                     {' · '}
                     {t('{{winRate}}% won', { winRate })}
                     {' · '}
@@ -92,9 +90,9 @@ const DeckRecord = ({ record, size = 'compact', className = '' }) => {
         <div className={`flex min-w-0 flex-col gap-1.5 ${className}`} title={tooltip}>
             {bar}
             <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm'>
-                <span className='font-semibold text-foreground'>{recordText}</span>
-                <span className='text-foreground/80'>{t('{{winRate}}% won', { winRate })}</span>
-                <span className='inline-flex items-center gap-1 text-foreground/80'>
+                <span className='font-semibold text-ink'>{recordText}</span>
+                <span className='text-ink-dim'>{t('{{winRate}}% won', { winRate })}</span>
+                <span className='inline-flex items-center gap-1 text-ink-dim'>
                     <span className={`inline-block h-2 w-2 rounded-full ${DominantColour}`} />
                     {t('{{dominantWins}} dominant wins ({{dominantRate}}% of games)', {
                         ...record,

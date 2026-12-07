@@ -1,4 +1,3 @@
-import * as jsondiffpatch from 'jsondiffpatch';
 import { createSlice } from '@reduxjs/toolkit';
 
 const defaultState = {
@@ -10,7 +9,7 @@ const defaultState = {
 };
 
 const handleGameState = (state, game, username) => {
-    state.currentGame = jsondiffpatch.clone(game);
+    state.currentGame = game;
 
     const currentState = state.currentGame;
     if (!currentState) {
@@ -37,7 +36,13 @@ const handleGameState = (state, game, username) => {
     }
 };
 
+const settlingMessages = ['gamestate', 'gameerror', 'passworderror', 'cleargamestate'];
+
 const handleMessage = (state, message, args) => {
+    if (settlingMessages.includes(message)) {
+        state.pendingAction = undefined;
+    }
+
     switch (message) {
         case 'games': {
             state.games = args[0];
@@ -56,6 +61,9 @@ const handleMessage = (state, message, args) => {
             state.games = [...args[0], ...state.games];
             break;
         case 'removegame':
+            if (args[0].some((g) => g.id === state.pendingAction?.gameId)) {
+                state.pendingAction = undefined;
+            }
             if (
                 state.currentGame &&
                 !state.currentGame.started &&
@@ -146,6 +154,17 @@ const lobbySlice = createSlice({
         disconnected: (state) => {
             state.connecting = false;
             state.connected = false;
+            state.pendingAction = undefined;
+        },
+        pendingActionStarted: (state, action) => {
+            state.gameError = undefined;
+            state.passwordError = undefined;
+            if (state.connected) {
+                state.pendingAction = action.payload;
+            }
+        },
+        pendingActionTimedOut: (state) => {
+            state.pendingAction = undefined;
         },
         reconnecting: (state) => {
             state.connected = false;
@@ -166,10 +185,6 @@ const lobbySlice = createSlice({
         gameSocketClosed: (state) => {
             state.currentGame = undefined;
             state.newGame = false;
-            state.rootState = undefined;
-        },
-        gameSocketDisconnected: (state) => {
-            state.rootState = undefined;
         },
         gameStarting: (state) => {
             state.gameError = undefined;
@@ -201,9 +216,6 @@ const lobbySlice = createSlice({
         },
         responseTimeReceived: (state, action) => {
             state.responseTime = action.payload;
-        },
-        setRootState: (state, action) => {
-            state.rootState = action.payload;
         }
     }
 });

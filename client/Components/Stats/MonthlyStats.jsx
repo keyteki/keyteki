@@ -15,9 +15,9 @@ const Weekdays = [1, 2, 3, 4, 5, 6, 7];
  */
 const Section = ({ title, note, children }) => (
     <section className='flex flex-col gap-3'>
-        <div className='flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border/50 pb-1'>
-            <h2 className='text-base font-semibold text-[color:var(--heading)]'>{title}</h2>
-            {note && <span className='text-xs text-foreground/62 dark:text-muted'>{note}</span>}
+        <div className='flex flex-wrap items-baseline justify-between gap-x-3 border-b border-gold-hair pb-1.5'>
+            <h2 className='font-display text-lg font-semibold text-gold'>{title}</h2>
+            {note && <span className='text-sm text-ink-faint'>{note}</span>}
         </div>
         {children}
     </section>
@@ -50,7 +50,9 @@ const MonthlyStats = ({ month, stats }) => {
     const gamesText = (count) => plural(count, '1 game', '{{count}} games');
 
     if (stats.games === 0) {
-        return <p className='py-6 text-center text-foreground/80'>{t('No games this month.')}</p>;
+        return (
+            <p className='py-10 text-center text-sm text-ink-dim'>{t('No games this month.')}</p>
+        );
     }
 
     const [year, monthNumber] = month.split('-').map(Number);
@@ -163,12 +165,16 @@ const MonthlyStats = ({ month, stats }) => {
                     }
                 >
                     <table className='w-full table-fixed text-sm'>
-                        <thead className='text-left text-xs text-foreground/62 dark:text-muted'>
+                        <thead className='text-left text-sm text-ink-dim'>
                             <tr>
                                 <th className='pb-1 font-normal'>{t('Deck')}</th>
-                                <th className='w-16 pb-1 text-right font-normal'>{t('Games')}</th>
-                                <th className='w-16 pb-1 text-right font-normal'>{t('Record')}</th>
-                                <th className='w-16 pb-1 text-right font-normal'>
+                                <th className='w-18 pb-1 text-right font-normal sm:w-20'>
+                                    {t('Games')}
+                                </th>
+                                <th className='w-18 pb-1 text-right font-normal sm:w-20'>
+                                    {t('Record')}
+                                </th>
+                                <th className='w-18 pb-1 text-right font-normal sm:w-20'>
                                     {t('Dominant')}
                                 </th>
                             </tr>
@@ -177,7 +183,7 @@ const MonthlyStats = ({ month, stats }) => {
                             {stats.decks.map((deck) => (
                                 <tr
                                     key={deck.uuid || deck.name}
-                                    className='border-t border-border/30'
+                                    className='border-t border-gold-hair'
                                 >
                                     <td className='max-w-0 truncate py-1 pr-2' title={deck.name}>
                                         {deck.name || t('Deleted deck')}
@@ -220,7 +226,7 @@ const MonthlyStats = ({ month, stats }) => {
                             }
                         />
                     </div>
-                    <p className='text-sm text-foreground/80'>
+                    <p className='text-sm text-ink-dim'>
                         {plural(
                             stats.opponentCount,
                             'You played one opponent.',
@@ -286,7 +292,7 @@ const MonthlyStats = ({ month, stats }) => {
 
                     <div className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
                         <div className='flex flex-col gap-2'>
-                            <h3 className='!m-0 !text-sm font-semibold'>{t('Houses chosen')}</h3>
+                            <h3 className='font-medium text-ink'>{t('Houses chosen')}</h3>
                             {houses.map(([house, count]) => (
                                 <div key={house} className='flex items-center gap-2 text-sm'>
                                     {Constants.HouseIconPaths[house] && (
@@ -299,13 +305,13 @@ const MonthlyStats = ({ month, stats }) => {
                                     <span className='w-24 shrink-0 truncate'>
                                         {houseLabel(house)}
                                     </span>
-                                    <span className='h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10'>
+                                    <span className='h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-quiet-hover'>
                                         <span
-                                            className='block h-full rounded-full bg-[color:var(--brand)]'
+                                            className='block h-full rounded-full bg-gold'
                                             style={{ width: `${(100 * count) / houses[0][1]}%` }}
                                         />
                                     </span>
-                                    <span className='w-28 shrink-0 whitespace-nowrap text-right tabular-nums text-foreground/80'>
+                                    <span className='w-28 shrink-0 whitespace-nowrap text-right tabular-nums text-ink-dim'>
                                         {t('{{count}} turns', { count })} ·{' '}
                                         {percent(count, houseTotal)}%
                                     </span>
@@ -314,11 +320,9 @@ const MonthlyStats = ({ month, stats }) => {
                         </div>
 
                         <div className='flex flex-col gap-2'>
-                            <h3 className='!m-0 !text-sm font-semibold'>
-                                {t('Most played cards')}
-                            </h3>
+                            <h3 className='font-medium text-ink'>{t('Most played cards')}</h3>
                             {detailed.mvp && (
-                                <p className='text-sm text-foreground/80'>
+                                <p className='text-sm text-ink-dim'>
                                     {t(
                                         'MVP: {{card}} reaped {{reaps}} and fought {{fights}} times',
                                         {
@@ -330,23 +334,23 @@ const MonthlyStats = ({ month, stats }) => {
                                 </p>
                             )}
                             <table className='w-full table-fixed text-sm'>
-                                <thead className='text-left text-xs text-foreground/62 dark:text-muted'>
+                                <thead className='text-left text-sm text-ink-dim'>
                                     <tr>
                                         <th className='pb-1 font-normal'>{t('Card')}</th>
-                                        <th className='w-16 pb-1 text-right font-normal'>
+                                        <th className='w-18 pb-1 text-right font-normal sm:w-20'>
                                             {t('Played')}
                                         </th>
-                                        <th className='w-16 pb-1 text-right font-normal'>
+                                        <th className='w-18 pb-1 text-right font-normal sm:w-20'>
                                             {t('Reaps')}
                                         </th>
-                                        <th className='w-16 pb-1 text-right font-normal'>
+                                        <th className='w-18 pb-1 text-right font-normal sm:w-20'>
                                             {t('Fights')}
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody className='tabular-nums'>
                                     {detailed.cards.map((card) => (
-                                        <tr key={card.id} className='border-t border-border/30'>
+                                        <tr key={card.id} className='border-t border-gold-hair'>
                                             <td className='max-w-0 truncate py-1 pr-2'>
                                                 {cardName(card.id)}
                                             </td>

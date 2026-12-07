@@ -81,5 +81,5 @@ export function getRoleClass(role) {
         winner: 'role-winner',
         previouswinner: 'role-previouswinner'
     };
-    return classes[key] || 'font-semibold text-foreground';
+    return classes[key] || 'font-medium text-ink';
 }

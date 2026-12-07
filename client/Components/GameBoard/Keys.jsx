@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { gameSendMessage } from '../../redux/socketActions';
 
-const KeyImages = {};
+export const KeyImages = {};
 const KeyColours = ['red', 'blue', 'yellow'];
 for (const colour of KeyColours) {
     KeyImages[colour] = {
@@ -27,6 +27,7 @@ const Keys = ({ keys, manualMode }) => {
         .map((colour) => {
             return (
                 <img
+                    data-key={colour}
                     className={
                         keys[colour] && KeyImages[colour].forged ? 'forged-key' : 'unforged-key'
                     }
@@ -42,7 +43,11 @@ const Keys = ({ keys, manualMode }) => {
             );
         });
 
-    return <div className={`state`}>{keysToRender}</div>;
+    return (
+        <div className='state' data-keys=''>
+            {keysToRender}
+        </div>
+    );
 };
 
 export default Keys;

@@ -5,7 +5,6 @@ const crypto = require('crypto');
 const moment = require('moment');
 const EmailService = require('../services/EmailService');
 const fs = require('fs');
-const path = require('path');
 const { fabric } = require('fabric');
 
 const logger = require('../log.js');
@@ -16,6 +15,8 @@ const BanlistService = require('../services/BanlistService');
 const PatreonService = require('../services/PatreonService');
 const util = require('../util.js');
 const FailureLimiter = require('../FailureLimiter.js');
+const { sanitizeHud } = require('../hudSettings.js');
+const { buildPngPath, removePng, sanitizePathSegment } = require('../imageFiles.js');
 const {
     accountTokenLimiter,
     lookupLimiter,
@@ -114,41 +115,6 @@ function validatePassword(password) {
     return undefined;
 }
 
-function sanitizePathSegment(input) {
-    return String(input || '').replace(/[^A-Za-z0-9_-]/g, '');
-}
-
-function buildPngPath(baseDir, name) {
-    const safeName = sanitizePathSegment(name);
-    if (!safeName) {
-        throw new Error('Invalid file name');
-    }
-
-    const resolvedBase = path.resolve(baseDir);
-    const resolvedFile = path.resolve(resolvedBase, `${safeName}.png`);
-
-    if (!resolvedFile.startsWith(resolvedBase + path.sep)) {
-        throw new Error('Invalid file path');
-    }
-
-    return resolvedFile;
-}
-
-function removePng(baseDir, name) {
-    if (!name) {
-        return;
-    }
-
-    try {
-        const resolvedPath = buildPngPath(baseDir, name);
-        if (fs.existsSync(resolvedPath)) {
-            fs.unlinkSync(resolvedPath);
-        }
-    } catch (err) {
-        logger.warn(`Failed to resolve file path for ${name}`, err);
-    }
-}
-
 async function getRandomAvatar(user) {
     let stringToHash = crypto.randomBytes(32).toString('hex');
     let md5Hash = crypto.createHash('md5').update(stringToHash).digest('hex');
@@ -211,36 +177,6 @@ async function processAvatar(newUser, user) {
     const out = fs.createWriteStream(buildPngPath('public/img/avatar', fileName));
     stream.on('data', (chunk) => {
         out.write(chunk);
-    });
-
-    return fileName;
-}
-
-async function processCustomBackground(newUser, user) {
-    let hash = crypto.randomBytes(16).toString('hex');
-
-    removePng('public/img/bgs', user.settings.customBackground);
-
-    if (!fs.existsSync('public/img/bgs')) {
-        fs.mkdirSync('public/img/bgs/');
-    }
-
-    let canvas;
-    try {
-        canvas = await processImage(newUser.customBackground, 700, 410);
-    } catch (err) {
-        logger.error(err);
-        return null;
-    }
-
-    let fileName = `${sanitizePathSegment(user.username)}-${hash}`;
-    const stream = canvas.createPNGStream();
-    const out = fs.createWriteStream(buildPngPath('public/img/bgs', fileName));
-    stream.on('data', (chunk) => {
-        out.write(chunk);
-    });
-    stream.on('end', () => {
-        canvas.dispose();
     });
 
     return fileName;
@@ -895,12 +831,6 @@ module.exports.init = function (server, options) {
                 return res.status(400).send({ success: false, message: 'Avatar must be image' });
             }
 
-            if (userToSet.customBackground && !isValidImage(userToSet.customBackground)) {
-                return res
-                    .status(400)
-                    .send({ success: false, message: 'Background must be image' });
-            }
-
             let isChangingPassword = !!userToSet.password;
             let isChangingEmail =
                 userToSet.email.toLowerCase() !== (user.email || '').toLowerCase();
@@ -971,11 +901,10 @@ module.exports.init = function (server, options) {
             user.username = userToSet.username;
             user.email = userToSet.email;
             let oldAvatar = user.settings.avatar;
-            let oldCustomBg = user.settings.customBackground;
 
             user.settings = userToSet.settings;
             user.settings.avatar = oldAvatar;
-            user.settings.customBackground = oldCustomBg;
+            user.settings.hud = sanitizeHud(userToSet.settings?.hud);
 
             if (userToSet.password && userToSet.password !== '') {
                 user.password = await bcrypt.hash(userToSet.password, 10);
@@ -985,10 +914,6 @@ module.exports.init = function (server, options) {
 
             if (userToSet.avatar) {
                 user.settings.avatar = await processAvatar(userToSet, user);
-            }
-
-            if (userToSet.customBackground) {
-                user.settings.customBackground = await processCustomBackground(userToSet, user);
             }
 
             await userService.update(user);

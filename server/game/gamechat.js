@@ -23,7 +23,12 @@ class GameChat {
         ];
         let formattedMessage = this.formatMessage(format, args);
 
-        this.messages.push({ id: randomUUID(), date: new Date(), message: formattedMessage });
+        this.messages.push({
+            id: randomUUID(),
+            date: new Date(),
+            message: formattedMessage,
+            type: 'chat'
+        });
     }
 
     getFormattedMessage(message) {

@@ -1,13 +1,17 @@
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
-import React, { useEffect, useRef, useState } from 'react';
-import { useDrag } from 'react-dnd';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ItemTypes } from '../../constants';
 import CardImage from './CardImage';
 import CardMenu from './CardMenu';
+import { cardHoverStore } from './cardHoverStore';
 import SquishableCardPanel from './SquishableCardPanel';
-
-import { useTranslation } from 'react-i18next';
+import { canDrag as canDragCard, canDrop } from './dropTargets';
+import { useIsCarried } from './dragStore';
+import { pulseCard, turnCard } from '../../flip';
+import { useRenderCount } from '../../perf';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -35,7 +39,7 @@ const cardMenuCoordinator = (() => {
     };
 })();
 
-const Card = ({
+const CardView = ({
     canDrag,
     card,
     cardBack,
@@ -55,6 +59,7 @@ const Card = ({
     style,
     wrapped = true
 }) => {
+    useRenderCount('Card');
     const { i18n } = useTranslation();
 
     const sizeClass = {
@@ -89,15 +94,49 @@ const Card = ({
         };
     }, [showMenu]);
 
-    const [{ dragOffset, isDragging }, drag, preview] = useDrag({
-        type: ItemTypes.CARD,
-        item: { card: card, source: source },
-        canDrag: () => canDrag || (!card.unselectable && card.canPlay),
-        collect: (monitor) => ({
-            isDragging: monitor.isDragging(),
-            dragOffset: monitor.getSourceClientOffset()
-        })
+    const surfaceRef = useRef(null);
+    const exhausted = !!card?.exhausted;
+    const tokens = JSON.stringify(card?.tokens ?? {});
+    const shown = useRef({ exhausted, tokens });
+    useLayoutEffect(() => {
+        const was = shown.current;
+        shown.current = { exhausted, tokens };
+        if (was.exhausted !== exhausted) {
+            turnCard(surfaceRef.current, exhausted);
+        } else if (was.tokens !== tokens) {
+            pulseCard(surfaceRef.current);
+        }
+    }, [exhausted, tokens]);
+
+    const isCarried = useIsCarried(card?.uuid);
+    const {
+        attributes,
+        listeners,
+        setNodeRef: setDragNode
+    } = useDraggable({
+        id: useUniqueId(`card-${card?.uuid}-${source}`),
+        disabled: isSpectating || !canDragCard(card, source, !!canDrag),
+        data: { card, source, manualMode: !!canDrag }
     });
+    const {
+        active: dragging,
+        isOver: fightOver,
+        setNodeRef: setFightNode
+    } = useDroppable({
+        id: useUniqueId(`fight-${card?.uuid}`),
+        disabled: source !== 'play area' || isMe || card?.type !== 'creature',
+        data: { source: 'fight', at: card?.uuid }
+    });
+    const fightable =
+        !!dragging && canDrop({ ...dragging.data.current, target: 'fight', at: card?.uuid });
+    const frameRef = useCallback(
+        (node) => {
+            setDragNode(node);
+            setFightNode(node);
+            cardFrameRef.current = node;
+        },
+        [setDragNode, setFightNode]
+    );
 
     const isAllowedMenuSource = () => {
         return source === 'play area' && !isSpectating;
@@ -112,6 +151,8 @@ const Card = ({
             setShowMenu(opening);
             if (opening) {
                 cardMenuCoordinator.announceOpen(menuIdRef.current);
+                // A tap shows the card's zoom first, which would cover the menu
+                cardHoverStore.clear();
             }
             return;
         }
@@ -180,9 +221,13 @@ const Card = ({
         // which would pull the underneath panel up by 15px per upgrade and eat
         // into the bottom peek. Visually translate it back down so the peek is
         // preserved regardless of upgrade count.
-        const upgradeOffset = (card.upgrades?.length || 0) * 15 * getCardSizeMultiplier();
-        const underneathStyle = upgradeOffset
-            ? { transform: `translateY(${upgradeOffset}px)` }
+        const upgrades = card.upgrades?.length || 0;
+        const underneathStyle = upgrades
+            ? {
+                  transform: `translateY(calc(${
+                      upgrades * 15
+                  }px * var(--fit, ${getCardSizeMultiplier()})))`
+              }
             : undefined;
         return (
             <SquishableCardPanel
@@ -223,28 +268,6 @@ const Card = ({
         return true;
     };
 
-    const getDragFrame = (image) => {
-        if (!isDragging) {
-            return null;
-        }
-
-        let style = {};
-        if (dragOffset && isDragging) {
-            let x = dragOffset.x;
-            let y = dragOffset.y;
-            style = {
-                left: x,
-                top: y
-            };
-        }
-
-        return (
-            <div className='drag-preview' style={style} ref={preview}>
-                {image}
-            </div>
-        );
-    };
-
     const getCardName = (card) => {
         if (i18n.language === 'en') {
             return card.name;
@@ -282,7 +305,7 @@ const Card = ({
                     !card.selected &&
                     !card.selectable,
                 unselectable: card.unselectable,
-                dragging: isDragging,
+                dragging: isCarried,
                 controlled: card.controlled,
                 copying: card.copying,
                 taunt: card.taunt && source === 'play area'
@@ -299,14 +322,19 @@ const Card = ({
         return (
             <div
                 className='card-frame'
-                ref={(node) => {
-                    drag(node);
-                    cardFrameRef.current = node;
-                }}
+                ref={frameRef}
+                style={isCarried ? { visibility: 'hidden' } : undefined}
+                {...(!wrapped && flipProps)}
+                {...attributes}
+                aria-disabled={undefined}
+                {...listeners}
             >
-                {getDragFrame(image)}
                 {getCardOrdering()}
+                {fightable && <div className={classNames('fight-target', { over: fightOver })} />}
                 <div
+                    ref={surfaceRef}
+                    data-card-surface=''
+                    data-pressed={card.pressed ? '' : undefined}
                     className={cardClass}
                     onMouseOver={
                         !disableMouseOver && onMouseOver
@@ -365,13 +393,11 @@ const Card = ({
         return undefined;
     };
 
-    let styleCopy = Object.assign({}, style);
-    if (card.upgrades) {
-        styleCopy.top = card.upgrades.length * (15 * getCardSizeMultiplier());
-    }
+    const flipProps = { 'data-flip': card.uuid, 'data-flip-source': source };
+
     if (wrapped) {
         return (
-            <div className='card-wrapper' style={style}>
+            <div className='card-wrapper' style={style} {...flipProps}>
                 {getCard()}
                 {getupgrades()}
                 {renderUnderneathCards()}
@@ -381,6 +407,31 @@ const Card = ({
 
     return getCard();
 };
+
+const shallowEqualStyle = (a, b) => {
+    if (a === b) {
+        return true;
+    }
+    if (!a || !b) {
+        return false;
+    }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+};
+
+const propsEqual = (previous, next) => {
+    const keys = Object.keys(previous);
+    return (
+        keys.length === Object.keys(next).length &&
+        keys.every((key) =>
+            key === 'style'
+                ? shallowEqualStyle(previous.style, next.style)
+                : Object.is(previous[key], next[key])
+        )
+    );
+};
+
+const Card = memo(CardView, propsEqual);
 
 Card.displayName = 'Card';
 

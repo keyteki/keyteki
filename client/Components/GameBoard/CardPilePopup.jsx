@@ -4,7 +4,7 @@ import React from 'react';
 import { Constants } from '../../constants';
 import CardTiledList from './CardTiledList';
 import Droppable from './Droppable';
-import MovablePanel from './MovablePanel';
+import PopupContainer, { usePopupHost } from './PopupContainer';
 
 const CardPilePopup = ({
     cardBack,
@@ -17,7 +17,6 @@ const CardPilePopup = ({
     manualMode,
     onCardClick,
     onCloseClick,
-    onDragDrop,
     onMouseOut,
     onMouseOver,
     onTouchMove,
@@ -28,6 +27,7 @@ const CardPilePopup = ({
     source,
     title
 }) => {
+    const inSheet = usePopupHost() === 'sheet';
     let popup = null;
     let cardList = [];
 
@@ -136,20 +136,24 @@ const CardPilePopup = ({
     }
 
     popup = (
-        <MovablePanel
+        <PopupContainer
             size={size}
-            title={popupTitle}
+            title={inSheet ? title : popupTitle}
             name={source}
             onCloseClick={onCloseClick}
             side={popupLocation}
+            playerName={playerName}
         >
-            <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
+            <Droppable source={source}>
                 <div className={popupClass} onClick={(event) => event.stopPropagation()}>
+                    {inSheet && typeof popupTitle !== 'string' && (
+                        <div className='mb-1 flex justify-center text-sm'>{popupTitle}</div>
+                    )}
                     {popupMenuToRender}
                     <div className={innerClass}>{cardList}</div>
                 </div>
             </Droppable>
-        </MovablePanel>
+        </PopupContainer>
     );
 
     return popup;

@@ -12,7 +12,13 @@ const jsondiffpatch = require('jsondiffpatch').create({
 });
 
 const { detectBinary } = require('../util');
+
+const appendDelta = (start, items) => ({
+    _t: 'a',
+    ...Object.fromEntries(items.map((item, index) => [start + index, [item]]))
+});
 const logger = require('../log');
+const resyncEvery = 1000;
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
 const GameCommands = require('../game/GameCommands');
@@ -32,6 +38,7 @@ class GameServer {
         }
 
         this.games = {};
+        this.handledMessages = new WeakMap();
         this.protocol = 'https';
 
         try {
@@ -300,23 +307,43 @@ class GameServer {
     /**
      * @param {import("../game/game")} game
      */
-    sendGameState(game) {
+    sendGameState(game, onlyTo) {
+        const messages = game.gameChat.messages;
+
         for (const player of Object.values(game.getPlayersAndSpectators())) {
-            if (player.left || player.disconnectedAt || !player.socket) {
+            if (
+                player.left ||
+                player.disconnectedAt ||
+                !player.socket ||
+                (onlyTo && player.name !== onlyTo)
+            ) {
                 continue;
             }
 
-            let state = game.getState(player.name);
+            const state = jsondiffpatch.clone({
+                ...game.getState(player.name),
+                messages: undefined,
+                handledMessages: this.handledMessages.get(player.socket) ?? 0
+            });
+            const sent = game.jsonForUsers[player.name];
 
-            let stateToSend = state;
+            if (sent && sent.messages === messages && messages.length >= sent.messageCount) {
+                const delta = jsondiffpatch.diff(sent.state, state) || {};
+                if (messages.length > sent.messageCount) {
+                    delta.messages = appendDelta(
+                        sent.messageCount,
+                        jsondiffpatch.clone(messages.slice(sent.messageCount))
+                    );
+                }
 
-            if (game.jsonForUsers[player.name]) {
-                stateToSend = jsondiffpatch.diff(game.jsonForUsers[player.name], state);
+                if (Object.keys(delta).length > 0) {
+                    player.socket.send('gamestatediff', delta);
+                }
+            } else {
+                player.socket.send('gamestate', { ...state, messages });
             }
 
-            player.socket.send('gamestate', stateToSend);
-
-            game.jsonForUsers[player.name] = jsondiffpatch.clone(state);
+            game.jsonForUsers[player.name] = { state, messages, messageCount: messages.length };
         }
     }
 
@@ -507,6 +534,7 @@ class GameServer {
         let game = this.findGameForUser(ioSocket.request.user.username);
         if (!game) {
             logger.info(`No game for ${ioSocket.request.user.username} disconnecting`);
+            ioSocket.emit('cleargamestate');
             ioSocket.disconnect();
             return;
         }
@@ -541,10 +569,13 @@ class GameServer {
         this.sendGameState(game);
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
+        socket.registerEvent('resync', this.onResync.bind(this));
+        ioSocket.on('clock', (reply) => typeof reply === 'function' && reply(Date.now()));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
 
     onSocketDisconnected(socket, reason) {
+        clearTimeout(socket.resyncTimer);
         let game = this.findGameForUser(socket.user.username);
         if (!game) {
             return;
@@ -577,6 +608,26 @@ class GameServer {
         }
 
         this.sendGameState(game);
+    }
+
+    // A full state is costly to build, so a socket gets one a second at most, the rest put off rather than lost
+    onResync(socket) {
+        if (socket.resyncTimer) {
+            return;
+        }
+
+        const wait = Math.max(0, (socket.resyncedAt ?? 0) + resyncEvery - Date.now());
+        socket.resyncTimer = setTimeout(() => {
+            socket.resyncTimer = undefined;
+            socket.resyncedAt = Date.now();
+            const game = this.findGameForUser(socket.user.username);
+            if (!game) {
+                return;
+            }
+
+            game.jsonForUsers[socket.user.username] = undefined;
+            this.sendGameState(game, socket.user.username);
+        }, wait);
     }
 
     onLeaveGame(socket) {
@@ -619,6 +670,9 @@ class GameServer {
     }
 
     onGameMessage(socket, command, ...args) {
+        // Counted even when dropped, as the client counts every message it sends
+        this.handledMessages.set(socket, (this.handledMessages.get(socket) ?? 0) + 1);
+
         let game = this.findGameForUser(socket.user.username);
 
         if (!game) {
@@ -629,7 +683,9 @@ class GameServer {
             return this.onLeaveGame(socket);
         }
 
+        // Only the sender is answered, so its handled message count still catches up
         if (!GameCommands.isCommand(command)) {
+            this.sendGameState(game, socket.user.username);
             return;
         }
 
