@@ -39,14 +39,18 @@ const CardBackImage = ({ className = 'block h-full w-full', deck, showDeckName =
             return;
         }
 
+        let current = true;
         canvas.clear();
         (async () => {
             try {
-                await buildCardBack(canvas, deck, size, showDeckName, shownWidth);
+                await buildCardBack(canvas, deck, size, showDeckName, shownWidth, () => current);
             } catch {
                 // ignore
             }
         })();
+        return () => {
+            current = false;
+        };
     }, [deck?.name, deck?.uuid, showDeckName, size, deck, shownWidth]);
 
     return <canvas className={className} ref={setCanvasRef} />;

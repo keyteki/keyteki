@@ -154,8 +154,14 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
     }, [state, cards.length, layout, open]);
 
     useEffect(() => {
-        if (state !== 'open' || selecting) {
+        if (state !== 'open') {
             return;
+        }
+        // A fan kept open for a selection is laid out again for the new size
+        const resized = selecting ? () => openRef.current() : close;
+        window.addEventListener('resize', resized);
+        if (selecting) {
+            return () => window.removeEventListener('resize', resized);
         }
         const away = (event) => {
             if (!event.target.closest?.('[data-fan-card]')) {
@@ -163,10 +169,9 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
             }
         };
         document.addEventListener('pointerdown', away, true);
-        window.addEventListener('resize', close);
         return () => {
             document.removeEventListener('pointerdown', away, true);
-            window.removeEventListener('resize', close);
+            window.removeEventListener('resize', resized);
         };
     }, [state, selecting, close]);
 

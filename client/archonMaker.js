@@ -423,10 +423,14 @@ export const buildDeckList = async (
     translate,
     size,
     showAccolades = true,
-    shownWidth = 0
+    shownWidth = 0,
+    isCurrent = () => true
 ) => {
     if (!cacheLoaded) {
         await cacheImages();
+    }
+    if (!isCurrent()) {
+        return;
     }
     initCanvas(canvas);
     const width = 840;
@@ -496,6 +500,9 @@ export const buildDeckList = async (
         `https://www.keyforgegame.com/deck-details/${deck.uuid}`,
         { margin: 3 }
     );
+    if (!isCurrent()) {
+        return;
+    }
 
     const QRCodeIcon = new fabric.Image(qrCode, imgOptions);
     const DeckListBackground = new fabric.Image(DeckListIcon.toCanvasElement(), imgOptions);
@@ -643,6 +650,9 @@ export const buildDeckList = async (
 
         if (promisesToWait.length > 0) {
             await Promise.all(promisesToWait);
+            if (!isCurrent()) {
+                return;
+            }
         }
 
         for (const [index, accolade] of accoladesToShow.entries()) {
@@ -670,9 +680,19 @@ export const buildDeckList = async (
  * @param size
  * @param showDeckName
  */
-export const buildCardBack = async (canvas, deck, size, showDeckName, shownWidth = 0) => {
+export const buildCardBack = async (
+    canvas,
+    deck,
+    size,
+    showDeckName,
+    shownWidth = 0,
+    isCurrent = () => true
+) => {
     if (!cacheLoaded) {
         await cacheImages();
+    }
+    if (!isCurrent()) {
+        return;
     }
     initCanvas(canvas);
     const width = 300;

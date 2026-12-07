@@ -224,6 +224,39 @@ describe('scheduleFlip', function () {
 
         expect(scheduled.find((item) => item.uuid === 'n').duration).not.toBe(flipConfig.duration);
     });
+
+    it('holds a creature destroyed in a fight, and the neighbours closing its gap wait for it', function () {
+        const dying = {
+            type: 'ghost',
+            uuid: 'd',
+            travel: true,
+            old: { left: 100, top: 300 },
+            now: { left: 600, top: 0 },
+            fromSource: 'play area',
+            toSource: 'discard'
+        };
+        const neighbour = {
+            type: 'move',
+            uuid: 'n',
+            travel: false,
+            old: { left: 200, top: 300 },
+            now: { left: 100, top: 300 },
+            toSource: 'play area'
+        };
+        const held = new Map([['d', { wait: 200, hide: 0 }]]);
+        const scheduled = scheduleFlip([dying, neighbour], flipConfig, held);
+        const leaving = scheduled.find((item) => item.uuid === 'd');
+
+        expect(leaving.delay).toBeGreaterThan(200);
+        expect(scheduled.find((item) => item.uuid === 'n').delay).toBe(leaving.delay);
+    });
+
+    it('holds a creature that leaves with nowhere to go', function () {
+        const exit = { type: 'exit', uuid: 'd', old: { left: 0, top: 0 }, fromSource: 'play area' };
+        const held = new Map([['d', { wait: 200, hide: 0 }]]);
+
+        expect(scheduleFlip([exit], flipConfig, held)[0].delay).toBeGreaterThan(200);
+    });
 });
 
 describe('keyframesFor', function () {

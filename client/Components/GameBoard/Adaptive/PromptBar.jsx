@@ -428,7 +428,12 @@ const PromptBar = ({
                 waiting={waiting}
                 selecting={selecting}
                 promptKey={promptKey}
-                optionCount={buttons.length}
+                optionCount={
+                    buttons.length +
+                    lookups.length +
+                    (forcePass ? 1 : 0) +
+                    React.Children.toArray(children).length
+                }
                 targeting={
                     targeting && (
                         <PromptTargeting

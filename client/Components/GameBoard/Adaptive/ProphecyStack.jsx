@@ -125,6 +125,15 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
             setOpen(null);
         }
     }, [phone, selecting, name]);
+    const isOpen = Boolean(open);
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+        const resized = () => setOpen(boardArea(name).backdrop);
+        window.addEventListener('resize', resized);
+        return () => window.removeEventListener('resize', resized);
+    }, [isOpen, name]);
 
     if (cards.length === 0) {
         return null;

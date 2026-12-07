@@ -1,5 +1,5 @@
 import DamageImage from '../../assets/img/damage.png';
-import { capturedCard, motionOff } from '../../flip';
+import { capturedCard, fitOf, holdLeaving, motionOff } from '../../flip';
 
 const travel = 360;
 const fade = 180;
@@ -84,7 +84,10 @@ const copySurface = (surface) => {
     // A cloned canvas starts blank, and in-play cards are drawn on one
     const canvases = surface.querySelectorAll('canvas');
     copy.querySelectorAll('canvas').forEach((canvas, index) => {
-        canvas.getContext('2d')?.drawImage(canvases[index], 0, 0);
+        const source = canvases[index];
+        if (source?.width && source.height) {
+            canvas.getContext('2d')?.drawImage(source, 0, 0);
+        }
     });
     copy.style.margin = '0';
     copy.style.visibility = 'visible';
@@ -93,25 +96,35 @@ const copySurface = (surface) => {
 
 // The attacker is drawn above the board, as a crowded row clips whatever leaves it
 const lunge = (uuid, contact) => {
-    const surface = surfaceOf(uuid);
-    if (!surface) {
+    const live = surfaceOf(uuid);
+    // One destroyed in the fight has left the board, and lunges as it was before
+    const was = capturedCard(uuid);
+    const surface = live ?? was?.el?.querySelector('[data-card-surface]');
+    const face = live ? live.getBoundingClientRect() : was?.face;
+    if (!surface || !face) {
         return false;
     }
-    const home = centre(surface.getBoundingClientRect());
-    const turning = surface.getAnimations().filter((animation) => animation.id === 'turn');
+    const home = centre(face);
+    const turning = live ? live.getAnimations().filter((animation) => animation.id === 'turn') : [];
     turning.forEach((animation) => animation.cancel());
     const startAngle = turning.length > 0 ? '-90deg' : '0deg';
 
-    const width = surface.offsetWidth;
-    const height = surface.offsetHeight;
+    const width = live ? live.offsetWidth : face.width;
+    const height = live ? live.offsetHeight : face.height;
     const host = document.createElement('div');
     host.className = 'fight-lunge';
+    const fit = fitOf(surface, { inPlay: true });
+    if (fit) {
+        host.style.setProperty('--fit', fit);
+    }
     place(host, home, width, height);
     host.append(copySurface(surface));
     document.body.append(host);
-    surface.style.visibility = 'hidden';
+    if (live) {
+        live.style.visibility = 'hidden';
+    }
 
-    const start = centre(capturedCard(uuid) ?? surface.getBoundingClientRect());
+    const start = live && was ? centre(was) : home;
     const at = (point) => `${point.x - home.x}px ${point.y - home.y}px`;
     const pulled = {
         x: contact.x - (contact.x - start.x) * 0.06,
@@ -146,7 +159,9 @@ const lunge = (uuid, contact) => {
     );
     animation.onfinish = animation.oncancel = () => {
         host.remove();
-        surface.style.visibility = '';
+        if (live) {
+            live.style.visibility = '';
+        }
     };
     return true;
 };
@@ -306,6 +321,12 @@ export const playFights = (before, after, fights) => {
         }
 
         const delay = dropped ? 0 : lungeTime * contactAt;
+        if (struck.destroyed) {
+            holdLeaving(fight.defender, { wait: delay });
+        }
+        if (back.destroyed) {
+            holdLeaving(fight.attacker, dropped ? {} : { wait: lungeTime, hide: lungeTime });
+        }
         ring(meet, delay);
         if (!struck.destroyed) {
             knock(fight.defender, { x: dx, y: dy }, delay);

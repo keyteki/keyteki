@@ -207,16 +207,29 @@ export const playDropped = (game, name, uuid, target) => {
     playCard(game, name, card);
 };
 
-const fightWith = (game, card, target) => {
+const fightWith = (game, name, card, target) => {
     card.exhausted = true;
-    card.tokens = { ...card.tokens, damage: (card.tokens?.damage ?? 0) + 1 };
-    target.tokens = { ...target.tokens, damage: (target.tokens?.damage ?? 0) + 2 };
     const id = (game.fights?.at(-1)?.id ?? 0) + 1;
     game.fights = [
         ...(game.fights ?? []),
         { id, attacker: card.uuid, defender: target.uuid }
     ].slice(-3);
     log(game, card, ' fights ', target);
+    const sides = [
+        [name, card, target],
+        [opponentOf(game, name), target, card]
+    ];
+    for (const [owner, one, other] of sides) {
+        const damage = (one.tokens?.damage ?? 0) + (other.modifiedPower ?? 1);
+        one.tokens = { ...one.tokens, damage };
+        const destroyed =
+            damage >= (one.modifiedPower ?? 1) &&
+            take(game, owner, 'play area', (it) => it.uuid === one.uuid);
+        if (destroyed) {
+            discard(game, owner, destroyed);
+            log(game, one, ' is destroyed');
+        }
+    }
 };
 
 export const withUses = (game, name) => {
@@ -253,7 +266,7 @@ const applyDropped = (game, name, uuid, use, targetUuid) => {
             (one) => one.uuid === targetUuid
         );
         if (target) {
-            fightWith(game, card, target);
+            fightWith(game, name, card, target);
         }
     }
 };
@@ -491,7 +504,7 @@ export const mockActions = {
                 const card = firstCreature(game, name, (one) => !one.exhausted);
                 const target = firstCreature(game, opponentOf(game, name));
                 if (card && target) {
-                    fightWith(game, card, target);
+                    fightWith(game, name, card, target);
                 }
             }
         },

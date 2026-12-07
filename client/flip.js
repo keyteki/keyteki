@@ -20,6 +20,19 @@ const rectOf = (el) => {
 
 const surfaceOf = (el) => el.querySelector('[data-card-surface]');
 
+// Where an element sits at its own size, ignoring any turn or scale it is part way through
+const untransformedRectOf = (el) => {
+    const rect = el.getBoundingClientRect();
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    return {
+        left: rect.left + (rect.width - width) / 2,
+        top: rect.top + (rect.height - height) / 2,
+        width,
+        height
+    };
+};
+
 const pileTargetOf = (el) => el.querySelector('[data-pile-target]') || el;
 
 const measureCards = (root = document) => {
@@ -28,9 +41,11 @@ const measureCards = (root = document) => {
         if (el.closest('[data-popup]')) {
             return;
         }
+        const face = surfaceOf(el);
         cards.set(el.dataset.flip, {
             el,
             ...rectOf(el),
+            face: face ? untransformedRectOf(face) : null,
             source: el.dataset.flipSource,
             owner: el.closest('[data-flip-owner]')?.dataset.flipOwner,
             parent: el.parentElement?.closest('[data-flip]')?.dataset.flip
@@ -166,7 +181,14 @@ export const planFlip = ({
         const pile = pileOf(uuid) || deckOf(was.owner);
         if (!pile) {
             if (was.el) {
-                plan.push({ type: 'exit', el: was.el, rect: was });
+                plan.push({
+                    type: 'exit',
+                    uuid,
+                    el: was.el,
+                    rect: was,
+                    old: { left: was.left, top: was.top },
+                    fromSource: was.source
+                });
             }
             continue;
         }
@@ -256,7 +278,7 @@ const causesShift = (traveller, shifter) => {
 export const holdAfterReturns = (plan, config = flipConfig) =>
     plan.filter((item) => item.returning).length > 1 ? config.duration + config.shuffleGap : 0;
 
-export const scheduleFlip = (plan, config = flipConfig) => {
+export const scheduleFlip = (plan, config = flipConfig, held = new Map()) => {
     const hold = holdAfterReturns(plan, config);
     const travellers = plan
         .filter((item) => item.type !== 'exit' && item.travel && !item.returning)
@@ -265,7 +287,7 @@ export const scheduleFlip = (plan, config = flipConfig) => {
     const delays = sequenceDelays(travellers.length, config);
     const duration = sequence ? config.sequenceDuration : config.duration;
 
-    const scheduled = plan.map((item) => {
+    const timedPlan = plan.map((item) => {
         if (item.type === 'exit') {
             return { ...item, delay: 0, duration: config.exitDuration };
         }
@@ -283,11 +305,34 @@ export const scheduleFlip = (plan, config = flipConfig) => {
         }
         return { ...item, delay: 0, duration: config.duration };
     });
+    const scheduled = timedPlan.map((item) => {
+        const hold = item.uuid && held.get(item.uuid);
+        return hold ? { ...item, delay: item.delay + hold.wait + dieTime, held: hold } : item;
+    });
 
-    if (!sequence) {
+    return waitForLeaving(sequence ? sequenced(scheduled) : scheduled);
+};
+
+const waitForLeaving = (scheduled) => {
+    const leavers = scheduled.filter((item) => item.held);
+    if (leavers.length === 0) {
         return scheduled;
     }
+    return scheduled.map((item) => {
+        if (item.type !== 'move' || item.travel || item.held) {
+            return item;
+        }
+        const causes = leavers.filter((leaver) => leaver.old && causesShift(leaver, item));
+        if (causes.length === 0) {
+            return item;
+        }
+        const delay = Math.max(item.delay, ...causes.map((leaver) => leaver.delay));
+        const end = Math.max(item.delay + item.duration, delay + flipConfig.duration);
+        return { ...item, delay, duration: end - delay };
+    });
+};
 
+const sequenced = (scheduled) => {
     const timed = scheduled.filter((item) => item.type !== 'exit' && item.travel);
     return scheduled.map((item) => {
         if (item.type !== 'move' || item.travel) {
@@ -363,6 +408,46 @@ export const setDropOrigin = (origin) => {
 
 export const capturedCard = (uuid) => pending?.cards.get(uuid);
 
+const leaving = new Map();
+const dieTime = 340;
+
+export const holdLeaving = (uuid, { wait = 0, hide = 0 } = {}) => {
+    leaving.set(uuid, { wait, hide });
+};
+
+// Timed from when the card's hold began, which a sequence of other moves may have put back
+const dying = (el, { delay, held: { wait, hide } }, flight) => {
+    const start = delay - wait - dieTime;
+    const total = wait + dieTime + flight;
+    const at = (time) => Math.min(1, time / total);
+    if (hide > 0) {
+        el.animate(
+            [{ opacity: 0 }, { opacity: 0, offset: at(hide) }, { opacity: 1, offset: at(hide) }],
+            { duration: total, delay: start, fill: 'backwards' }
+        );
+    }
+    (surfaceOf(el) ?? el).animate(
+        [
+            { rotate: '0deg', translate: '0 0', filter: 'none' },
+            { rotate: '0deg', translate: '0 0', filter: 'none', offset: at(wait) },
+            {
+                rotate: '0deg',
+                translate: '0 0',
+                filter: 'brightness(1.6) drop-shadow(0 0 14px #ef4444)',
+                offset: at(wait + dieTime * 0.25)
+            },
+            {
+                rotate: '-16deg',
+                translate: '0 10px',
+                filter: 'grayscale(0.7) brightness(0.7) drop-shadow(0 0 10px #ef4444)',
+                offset: at(wait + dieTime)
+            },
+            { rotate: '0deg', translate: '0 0', filter: 'grayscale(0.3)' }
+        ],
+        { id: 'dying', duration: total, delay: start, easing: 'ease-out', composite: 'add' }
+    );
+};
+
 export const captureCards = () => {
     if (motionOff()) {
         pending = null;
@@ -427,10 +512,22 @@ const mirrorCanvases = (from, to) => {
     draw();
 };
 
-const copyOf = (el) => {
+const playFit = () => {
+    const play = document.querySelector('[data-region="play"]');
+    return play ? getComputedStyle(play).getPropertyValue('--fit') : '';
+};
+
+export const fitOf = (el, { inPlay = false } = {}) => {
+    if (el.isConnected) {
+        return getComputedStyle(el).getPropertyValue('--fit');
+    }
+    return inPlay ? playFit() : '';
+};
+
+const copyOf = (el, options) => {
     const copy = el.cloneNode(true);
     // Cards take their size from the board area they are in, which a copy above the page is not
-    const fit = el.isConnected && getComputedStyle(el).getPropertyValue('--fit');
+    const fit = fitOf(el, options);
     if (fit) {
         copy.style.setProperty('--fit', fit);
     }
@@ -438,6 +535,22 @@ const copyOf = (el) => {
         node.removeAttribute('data-flip');
         node.style?.removeProperty('visibility');
     }
+    return copy;
+};
+
+// A card that has left the board has its canvas cleared soon after, so one kept on screen longer is drawn from a copy
+const snapshotOf = (el) => {
+    const copy = copyOf(el, { inPlay: true });
+    const sources = el.querySelectorAll('canvas');
+    copy.querySelectorAll('canvas').forEach((canvas, index) => {
+        const source = sources[index];
+        if (!source?.width || !source.height) {
+            return;
+        }
+        canvas.width = source.width;
+        canvas.height = source.height;
+        canvas.getContext('2d')?.drawImage(source, 0, 0);
+    });
     return copy;
 };
 
@@ -547,18 +660,20 @@ const animateGhost = (item) => {
         fill: 'both'
     });
     whenOver(animation, () => el.remove());
+    return el;
 };
 
-const animateExit = ({ el, rect, duration }) => {
+const animateExit = ({ el, rect, duration, delay = 0 }) => {
     detach(el, rect);
     const animation = el.animate(
         [
             { opacity: 1, transform: 'scale(1)' },
             { opacity: 0, transform: 'scale(0.9)' }
         ],
-        { duration, easing: 'ease-in', fill: 'forwards' }
+        { duration, delay, easing: 'ease-in', fill: 'both' }
     );
     whenOver(animation, () => el.remove());
+    return el;
 };
 
 const rise = [{ scale: 1 }, { scale: 1.08, offset: 0.5 }, { scale: 1 }];
@@ -602,6 +717,8 @@ export const playPendingFlip = (root = document) => {
     const captured = pending;
     pending = null;
     dropOrigin = null;
+    const held = new Map(leaving);
+    leaving.clear();
     if (!captured || motionOff()) {
         return;
     }
@@ -635,13 +752,16 @@ export const playPendingFlip = (root = document) => {
     }
 
     drawHoldUntil = Math.max(drawHoldUntil, performance.now() + holdAfterReturns(plan));
-    for (const item of scheduleFlip(plan)) {
-        if (item.type === 'exit') {
-            animateExit(item);
-            continue;
-        }
-        if (item.type === 'ghost') {
-            animateGhost(item);
+    for (const scheduled of scheduleFlip(plan, flipConfig, held)) {
+        const item =
+            scheduled.held && scheduled.el && scheduled.type !== 'move'
+                ? { ...scheduled, el: snapshotOf(scheduled.el) }
+                : scheduled;
+        if (item.type === 'exit' || item.type === 'ghost') {
+            const el = item.type === 'exit' ? animateExit(item) : animateGhost(item);
+            if (item.held) {
+                dying(el, item, item.duration * 0.3);
+            }
             continue;
         }
 
@@ -659,6 +779,9 @@ export const playPendingFlip = (root = document) => {
             delay: item.delay,
             fill: 'backwards'
         });
+        if (item.held) {
+            dying(target, item, duration * 0.3);
+        }
 
         if (flies) {
             const land = performance.now() + item.delay + duration;

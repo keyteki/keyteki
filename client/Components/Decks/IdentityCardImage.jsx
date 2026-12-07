@@ -51,6 +51,7 @@ const IdentityCardImage = ({ deck, size, showAccolades = true }) => {
             return;
         }
 
+        let current = true;
         canvas.clear();
         (async () => {
             try {
@@ -61,12 +62,16 @@ const IdentityCardImage = ({ deck, size, showAccolades = true }) => {
                     t,
                     size,
                     showAccolades,
-                    shownWidth
+                    shownWidth,
+                    () => current
                 );
             } catch {
                 // ignore
             }
         })();
+        return () => {
+            current = false;
+        };
     }, [deck?.uuid, i18n.language, t, size, showAccolades, deck, shownWidth]);
 
     return <canvas className='h-full w-full' ref={setCanvasRef} />;
