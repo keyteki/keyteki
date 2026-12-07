@@ -19,13 +19,7 @@ const IdentityCard = ({ deck, showDeckName, onMouseOut, onMouseOver }) => {
             className='state'
             onMouseOver={() =>
                 onMouseOver({
-                    image: (
-                        <IdentityCardImage
-                            deck={deck}
-                            size='x-large'
-                            showAccolades={showAccolades}
-                        />
-                    ),
+                    image: <IdentityCardImage deck={deck} showAccolades={showAccolades} />,
                     size: 'x-large',
                     orientation: 'horizontal',
                     zoomClass: 'identity-zoom-card'

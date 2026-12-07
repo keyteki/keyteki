@@ -1,4 +1,3 @@
-import * as fabricModule from 'fabric';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -6,8 +5,6 @@ import { buildCard, cardImageFailed, houselessCards } from '../../archonMaker';
 import { CardFallback, CardSkeleton } from './CardSkeleton';
 import { useShownWidth } from './useShownWidth';
 
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
-const canvasLinger = 3000;
 const slowImageMs = 3000;
 
 // Images already drawn on this page show at once, without the outline coming back while they are drawn again
@@ -23,14 +20,14 @@ const loadedImages = new Set();
  *
  * @param {CardImageProps} props
  */
-const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) => {
+const CardImage = ({ card, cardBack, halfSize, onMouseOver, onMouseOut }) => {
     const { i18n } = useTranslation();
     const user = useSelector((state) => state.account.user);
     const showAccolades =
         user?.settings?.optionSettings?.showAccolades !== undefined
             ? user.settings.optionSettings.showAccolades
             : true;
-    const fabricRef = useRef(null);
+    const canvasRef = useRef(null);
     const [observeWidth, shownWidth] = useShownWidth();
     const renderIdRef = useRef(0);
     const enhancementSignature = Array.isArray(card?.enhancements)
@@ -117,55 +114,33 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
     }, [current, localizedImageUrl, card?.facedown]);
     const setCanvasRef = useCallback(
         (node) => {
+            canvasRef.current = node;
             observeWidth(node);
-            if (!node) {
-                const canvas = fabricRef.current;
-                fabricRef.current = null;
-                // Disposing clears the canvas, and a card leaving the board flies off with it
-                if (canvas) {
-                    setTimeout(() => canvas.dispose(), canvasLinger);
-                }
-                return;
-            }
-
-            if (!fabricRef.current) {
-                try {
-                    fabricRef.current = new fabric.StaticCanvas(node, {
-                        enableRetinaScaling: false
-                    });
-                    fabricRef.current.renderOnAddRemove = false;
-                } catch {
-                    fabricRef.current = null;
-                }
-            }
         },
         [observeWidth]
     );
 
     useEffect(() => {
-        const canvas = fabricRef.current;
+        const canvas = canvasRef.current;
         if (!canvas || !card || card.facedown || shownWidth === null) {
             return;
         }
 
         const renderId = ++renderIdRef.current;
-        canvas.clear();
+        const isCurrent = () => renderId === renderIdRef.current;
 
         (async () => {
             try {
-                await buildCard(canvas, {
-                    ...card,
-                    size,
-                    halfSize,
-                    showAccolades,
-                    shownWidth,
-                    url: localizedImageUrl
-                });
+                await buildCard(
+                    canvas,
+                    { ...card, halfSize, showAccolades, shownWidth, url: localizedImageUrl },
+                    isCurrent
+                );
             } catch {
-                // ignore
+                // A card that fails to draw shows its fallback
             }
 
-            if (renderId !== renderIdRef.current) {
+            if (!isCurrent()) {
                 return;
             }
             if (cardImageFailed(localizedImageUrl, halfSize)) {
@@ -210,7 +185,6 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
         pseudoDamage,
         wardBroken,
         facedown,
-        size,
         halfSize,
         showAccolades,
         localizedImageUrl,

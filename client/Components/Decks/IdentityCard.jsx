@@ -43,17 +43,13 @@ const IdentityCard = ({ deck }) => {
             }}
             onMouseOut={() => setImageZoom(false)}
         >
-            <IdentityCardImage deck={deck} size={'x-large'} showAccolades={showAccolades} />
+            <IdentityCardImage deck={deck} showAccolades={showAccolades} />
             {imageZoom && (
                 <div
                     className='archon-zoom'
                     style={{ left: mousePos.x + 5 + 'px', top: mousePos.y + 'px' }}
                 >
-                    <IdentityCardImage
-                        deck={deck}
-                        size={'xx-large'}
-                        showAccolades={showAccolades}
-                    />
+                    <IdentityCardImage deck={deck} showAccolades={showAccolades} />
                 </div>
             )}
         </div>

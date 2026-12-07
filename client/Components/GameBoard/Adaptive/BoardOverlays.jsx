@@ -206,7 +206,6 @@ const Seat = ({ player, you, delay, won, lost, width, children }) => {
                 >
                     <IdentityCardImage
                         deck={deck}
-                        size='normal'
                         showAccolades={user?.settings?.optionSettings?.showAccolades !== false}
                     />
                 </div>

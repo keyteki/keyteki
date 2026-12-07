@@ -1,9 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as fabricModule from 'fabric';
-
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
-
 import { useShownWidth } from '../GameBoard/useShownWidth';
 import { buildDeckList } from '../../archonMaker';
 
@@ -15,64 +11,38 @@ import { buildDeckList } from '../../archonMaker';
 /**
  * @param {IdentityCardProps} props
  */
-const IdentityCardImage = ({ deck, size, showAccolades = true }) => {
-    const fabricRef = useRef();
+const IdentityCardImage = ({ deck, showAccolades = true }) => {
+    const canvasRef = useRef(null);
     const [observeWidth, shownWidth] = useShownWidth();
     const { t, i18n } = useTranslation();
-
     const setCanvasRef = useCallback(
         (node) => {
+            canvasRef.current = node;
             observeWidth(node);
-            if (!node) {
-                if (fabricRef.current) {
-                    fabricRef.current.dispose();
-                    fabricRef.current = null;
-                }
-                return;
-            }
-
-            if (!fabricRef.current) {
-                try {
-                    fabricRef.current = new fabric.StaticCanvas(node, {
-                        enableRetinaScaling: false
-                    });
-                    fabricRef.current.renderOnAddRemove = false;
-                } catch {
-                    fabricRef.current = null;
-                }
-            }
         },
         [observeWidth]
     );
 
     useEffect(() => {
-        const canvas = fabricRef.current;
+        const canvas = canvasRef.current;
         if (!canvas || !deck || shownWidth === null) {
             return;
         }
 
         let current = true;
-        canvas.clear();
-        (async () => {
-            try {
-                await buildDeckList(
-                    canvas,
-                    deck,
-                    i18n.language,
-                    t,
-                    size,
-                    showAccolades,
-                    shownWidth,
-                    () => current
-                );
-            } catch {
-                // ignore
-            }
-        })();
+        buildDeckList(
+            canvas,
+            deck,
+            i18n.language,
+            t,
+            showAccolades,
+            shownWidth,
+            () => current
+        ).catch(() => {});
         return () => {
             current = false;
         };
-    }, [deck?.uuid, i18n.language, t, size, showAccolades, deck, shownWidth]);
+    }, [deck, i18n.language, t, showAccolades, shownWidth]);
 
     return <canvas className='h-full w-full' ref={setCanvasRef} />;
 };

@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const moment = require('moment');
 const EmailService = require('../services/EmailService');
 const fs = require('fs');
-const { fabric } = require('fabric');
+const { createCanvas, loadImage } = require('canvas');
 
 const logger = require('../log.js');
 const { wrapAsync } = require('../util.js');
@@ -130,54 +130,28 @@ async function getRandomAvatar(user) {
     await fs.promises.writeFile(buildPngPath('public/img/avatar', user.username), avatar);
 }
 
-function processImage(image, width, height) {
-    return new Promise((resolve, reject) => {
-        const canvas = new fabric.StaticCanvas();
-        canvas.setWidth(width);
-        canvas.setHeight(height);
-        fabric.Image.fromURL(
-            'data:image/png;base64,' + image,
-            (img) => {
-                if (!img || img.getElement() == null) {
-                    reject(new Error('Error occurred in fabric'));
-                } else {
-                    img.scaleToWidth(width)
-                        .scaleToHeight(height)
-                        .set({
-                            originX: 'center',
-                            originY: 'center',
-                            left: width / 2,
-                            top: height / 2
-                        });
-                    canvas.add(img);
-                    canvas.renderAll();
-                    resolve(canvas);
-                }
-            },
-            { crossOrigin: 'anonymous' }
-        );
-    });
+async function processImage(image, width, height) {
+    const img = await loadImage(Buffer.from(image, 'base64'));
+    const canvas = createCanvas(width, height);
+    const drawWidth = (img.width * height) / img.height;
+    canvas.getContext('2d').drawImage(img, (width - drawWidth) / 2, 0, drawWidth, height);
+
+    return canvas.toBuffer('image/png');
 }
 
 async function processAvatar(newUser, user) {
-    let hash = crypto.randomBytes(16).toString('hex');
+    const hash = crypto.randomBytes(16).toString('hex');
 
     removePng('public/img/avatar', user.settings.avatar);
 
-    let canvas;
+    const fileName = `${sanitizePathSegment(user.username)}-${hash}`;
     try {
-        canvas = await processImage(newUser.avatar, 24, 24);
+        const png = await processImage(newUser.avatar, 24, 24);
+        await fs.promises.writeFile(buildPngPath('public/img/avatar', fileName), png);
     } catch (err) {
         logger.error(err);
         return null;
     }
-
-    let fileName = `${sanitizePathSegment(user.username)}-${hash}`;
-    const stream = canvas.createPNGStream();
-    const out = fs.createWriteStream(buildPngPath('public/img/avatar', fileName));
-    stream.on('data', (chunk) => {
-        out.write(chunk);
-    });
 
     return fileName;
 }

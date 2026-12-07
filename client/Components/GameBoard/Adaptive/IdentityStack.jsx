@@ -43,7 +43,7 @@ const IdentityStack = ({
     const zoom = () =>
         shown &&
         onMouseOver({
-            image: <IdentityCardImage deck={deck} size='x-large' showAccolades={showAccolades} />,
+            image: <IdentityCardImage deck={deck} showAccolades={showAccolades} />,
             size: 'x-large',
             orientation: 'horizontal',
             zoomClass: 'identity-zoom-card'
@@ -84,7 +84,7 @@ const IdentityStack = ({
                 onMouseOut={onMouseOut}
             >
                 {absent ? null : shown ? (
-                    <IdentityCardImage deck={deck} size='normal' showAccolades={showAccolades} />
+                    <IdentityCardImage deck={deck} showAccolades={showAccolades} />
                 ) : (
                     cardBack
                 )}

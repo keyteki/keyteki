@@ -220,12 +220,12 @@ const Board = ({ cards, currentGame, user }) => {
     const showTheirDeckName = showDeckName(false);
     const showOurDeckName = showDeckName(!spectating);
     const theirCardBack = useMemo(
-        () => <CardBack size={cardSize} deck={theirDeck} showDeckName={showTheirDeckName} />,
-        [cardSize, theirDeck, showTheirDeckName]
+        () => <CardBack deck={theirDeck} showDeckName={showTheirDeckName} />,
+        [theirDeck, showTheirDeckName]
     );
     const ourCardBack = useMemo(
-        () => <CardBack size={cardSize} deck={ourDeck} showDeckName={showOurDeckName} />,
-        [cardSize, ourDeck, showOurDeckName]
+        () => <CardBack deck={ourDeck} showDeckName={showOurDeckName} />,
+        [ourDeck, showOurDeckName]
     );
 
     const rootRef = useRef(null);
