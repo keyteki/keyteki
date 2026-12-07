@@ -108,7 +108,7 @@ export const planAmber = (before, after) => {
     return flights;
 };
 
-const barOf = (name) =>
+export const barOf = (name) =>
     document.querySelector(`.player-stats[data-flip-owner="${CSS.escape(name)}"]`);
 
 const rectOf = (place) => {
@@ -164,9 +164,11 @@ const flyOne = (from, to, delay) => {
     animation.onfinish = animation.oncancel = () => icon.remove();
 };
 
+// Returns, for each player whose keys Æmber flew to, how long until the last of it lands
 export const playAmber = (before, after) => {
+    const landsOnKeys = {};
     if (motionOff()) {
-        return;
+        return landsOnKeys;
     }
     let delay = afterCards;
     for (const flight of planAmber(before, after)) {
@@ -179,6 +181,10 @@ export const playAmber = (before, after) => {
         for (let index = 0; index < shown; index++) {
             flyOne(centre(from), centre(to), delay + index * stagger);
         }
+        if (flight.to.keys) {
+            landsOnKeys[flight.to.keys] = delay + (shown - 1) * stagger + duration;
+        }
         delay += shown * stagger;
     }
+    return landsOnKeys;
 };

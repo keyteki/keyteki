@@ -42,6 +42,7 @@ import { useHud } from '../../hud';
 import { forgetBoard, showBoard } from '../../counterMemory';
 import { captureCards, holdFlip, playPendingFlip, setDropOrigin } from '../../flip';
 import { playAmber } from './amberFlight';
+import { playForges } from './keyForge';
 import { forgetFights, playFights } from './fightFlight';
 import { useMotionEnabled } from '../../motion';
 import { forgetShuffles, playShuffles } from '../../shuffle';
@@ -414,7 +415,7 @@ const Board = ({ cards, currentGame, user }) => {
         if (carriedRef.current?.dropped) {
             finishCarrying();
         }
-        playAmber(playersBefore.current, players);
+        playForges(playersBefore.current, players, playAmber(playersBefore.current, players));
         playFights(playersBefore.current, players, fights.current);
         playersBefore.current = players;
         playPendingFlip();
