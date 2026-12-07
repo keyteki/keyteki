@@ -70,8 +70,8 @@ const BannerEditor = ({ banner, onDone }) => {
     const [addBanner, { isLoading: isAdding }] = useAddBannerMutation();
     const [saveBanner, { isLoading: isSaving }] = useSaveBannerMutation();
     const [uploadImage, { isLoading: isUploading }] = useUploadBannerImageMutation();
-    const [deleteBanner] = useDeleteBannerMutation();
-    const isSubmitting = isAdding || isSaving || isUploading;
+    const [deleteBanner, { isLoading: isDeleting }] = useDeleteBannerMutation();
+    const isSubmitting = isAdding || isSaving || isUploading || isDeleting;
     const isBusy = isPreparing || isSubmitting;
 
     const pendingImageUrl = useMemo(

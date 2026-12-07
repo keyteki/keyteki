@@ -27,9 +27,11 @@ const LobbyBanners = () => {
     const [paused, setPaused] = useState(false);
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
+    const [brokenImages, setBrokenImages] = useState([]);
     const reducedMotion = useBrowserReducedMotion();
 
-    const banners = data?.banners ?? [];
+    // Replacing or deleting a banner drops its image at once, but this list can be minutes old
+    const banners = (data?.banners ?? []).filter((banner) => !brokenImages.includes(banner.image));
     const count = banners.length;
     const rotating = count > 1 && !paused && !hovered && !focused && !reducedMotion;
 
@@ -74,7 +76,15 @@ const LobbyBanners = () => {
                 aria-label={t('{{current}} of {{count}}', { current: current + 1, count })}
                 aria-live={rotating ? 'off' : 'polite'}
             >
-                <BannerSlide banner={banner} imageUrl={bannerImageUrl(banner.image)}>
+                <BannerSlide
+                    banner={banner}
+                    imageUrl={bannerImageUrl(banner.image)}
+                    onImageError={() =>
+                        setBrokenImages((images) =>
+                            images.includes(banner.image) ? images : [...images, banner.image]
+                        )
+                    }
+                >
                     {count > 1 && (
                         <div className='absolute bottom-1 right-1 flex items-center gap-0.5 rounded-md bg-black/70 px-1'>
                             <Button
