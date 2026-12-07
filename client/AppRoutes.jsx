@@ -7,6 +7,7 @@ import AllianceBuilderPage from './pages/AllianceBuilder';
 import BanlistAdmin from './pages/BanlistAdmin';
 import BlockList from './pages/BlockList';
 import Decks from './pages/Decks';
+import DeckPage from './pages/DeckPage';
 import ForgotPassword from './pages/ForgotPassword';
 import HowToPlay from './pages/HowToPlay';
 import Lobby from './pages/Lobby';
@@ -61,6 +62,7 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route path='/blocklist' element={<BlockList />} />
             <Route path='/decks' element={<Decks />} />
             <Route path='/decks/alliance' element={<AllianceBuilderPage />} />
+            <Route path='/decks/:deckId' element={<DeckPage />} />
             <Route path='/forgot' element={<ForgotPassword />} />
             <Route path='/how-to-play' element={<HowToPlay />} />
             <Route path='/login' element={<Login />} />

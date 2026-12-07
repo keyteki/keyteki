@@ -26,7 +26,6 @@ const DecksComponent = () => {
     const [selectedDecks, setSelectedDecks] = useState([]);
     const [deleteError, setDeleteError] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [isViewOpen, setIsViewOpen] = useState(false);
     const isWide = useMediaQuery('(min-width: 1024px)');
     const [deleteDecks] = useDeleteDecksMutation();
     const isDeckDeleted = useSelector((state) => state.cards.deckDeleted);
@@ -81,7 +80,7 @@ const DecksComponent = () => {
             onDeleteDecks={() => setShowDeleteModal(true)}
             onImportDeck={() => setShowImportModal(true)}
             onNavigateAllianceDeck={() => navigate('/decks/alliance')}
-            onDeckSelected={() => setIsViewOpen(true)}
+            onDeckSelected={(deck) => !isWide && navigate(`/decks/${deck.id}`)}
             onSelectionChange={(nextDecks) => {
                 setSelectedDecks((currentDecks) => {
                     const currentIds = currentDecks.map((deck) => String(deck.id)).sort();
@@ -126,21 +125,6 @@ const DecksComponent = () => {
                     </Frame>
                 )}
             </div>
-
-            {!isWide && selectedDeck && (
-                <Dialog
-                    isOpen={isViewOpen}
-                    onOpenChange={setIsViewOpen}
-                    title={selectedDeck.name}
-                    size='lg'
-                    bodyClassName='flex flex-col gap-4 pb-6'
-                >
-                    <div className='flex flex-wrap gap-2'>
-                        <ViewDeckActions deck={selectedDeck} />
-                    </div>
-                    <ViewDeck deck={selectedDeck} />
-                </Dialog>
-            )}
 
             <Dialog
                 isOpen={showImportModal}

@@ -19,7 +19,7 @@ const Frame = forwardRef(function Frame(
                 <header className='flex flex-wrap items-start gap-x-6 gap-y-3 px-5.5 pt-7.5 sm:px-8'>
                     <div className='min-w-[min(100%,18rem)] flex-1'>
                         {title && (
-                            <h2 className='text-balance font-display font-semibold text-2xl text-ink'>
+                            <h2 className='text-balance font-display font-semibold text-2xl leading-[1.15] text-ink'>
                                 {title}
                             </h2>
                         )}

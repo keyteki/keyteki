@@ -9,7 +9,7 @@ import DeckSummary from './DeckSummary';
 import ConfirmDialog from '../Site/ConfirmDialog';
 import { useDeleteDeckMutation, useRefreshAccoladesMutation } from '../../redux/api';
 
-export const ViewDeckActions = ({ deck }) => {
+export const ViewDeckActions = ({ deck, onDeleted }) => {
     const [deleteDeck] = useDeleteDeckMutation();
     const [refreshAccolades] = useRefreshAccoladesMutation();
     const { t } = useTranslation();
@@ -57,7 +57,12 @@ export const ViewDeckActions = ({ deck }) => {
                 okLabel={t('Delete')}
                 cancelLabel={t('Cancel')}
                 isDestructive
-                onOk={() => deleteDeck(deck.id)}
+                onOk={async () => {
+                    const result = await deleteDeck(deck.id);
+                    if (!result.error) {
+                        onDeleted?.();
+                    }
+                }}
             />
         </>
     );
