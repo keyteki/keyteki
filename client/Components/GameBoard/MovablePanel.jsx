@@ -17,10 +17,10 @@ const anchorRect = (panel) => {
     }
 };
 
-const MovablePanel = ({ children, name, onCloseClick, side, title, size }) => {
+const MovablePanel = ({ children, name, storageName = name, onCloseClick, side, title, size }) => {
     const { t } = useTranslation();
     const { panelRef, handleRef } = useDragMove({
-        storageKey: `${name}-${side}`,
+        storageKey: `${storageName}-${side}`,
         getDefaultPosition: (panel) => {
             const anchor = anchorRect(panel);
             if (!anchor) {

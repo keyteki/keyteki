@@ -18,12 +18,12 @@ const parkingSpot = () => {
 };
 
 // A pile's popup, drawn in its owner's sheet rather than a panel of its own
-const BoardSheet = ({ name, side, title, playerName, onCloseClick, children }) => {
+const BoardSheet = ({ name, side, title, playerName, group, onCloseClick, children }) => {
     const sheetId = `${playerName}:${name}`;
     const key = playerName ?? `side:${side}`;
     const closeRef = useRef(onCloseClick);
     closeRef.current = onCloseClick;
-    const details = { side, name, title, playerName };
+    const details = { side, name, title, playerName, group };
     const detailsRef = useRef(details);
     detailsRef.current = details;
     const { sheets, contentNodes } = useSheetState();

@@ -2030,9 +2030,7 @@ span.stat-digit {
     width: calc(var(--fit, 1) * 30px);
     height: calc(var(--fit, 1) * 30px);
     translate: -50% 0;
-    border-radius: 9999px;
-    background: var(--color-panel);
-    box-shadow: 0 0 0 2px var(--color-gold), 0 2px 6px #0008;
+    filter: drop-shadow(0 2px 3px #0009);
 }
 
 .identity-stack.has-token {
@@ -2072,8 +2070,16 @@ span.stat-digit {
 .prophecy-toggle .prophecy-face {
     pointer-events: none;
 }
+[data-board-layout='narrow'] .prophecy-toggle .prophecy-grid {
+    --prophecy-fit: var(--fit, 1);
+    grid-template-columns: repeat(4, auto);
+    gap: calc(var(--fit, 1) * 4px);
+}
 .prophecy-face {
     position: relative;
+    cursor: default;
+    user-select: none;
+    -webkit-touch-callout: none;
     width: calc(var(--card-base-width) * var(--prophecy-fit));
     height: calc(var(--card-base-height) * var(--prophecy-fit));
     border-radius: calc(var(--prophecy-fit) * 6px);
@@ -2121,6 +2127,51 @@ span.stat-digit {
     font-weight: 600;
     line-height: 1rem;
     text-align: center;
+    cursor: inherit;
+}
+button.prophecy-under {
+    cursor: pointer;
+}
+button.prophecy-under:hover {
+    background: var(--color-gold);
+    color: var(--color-panel);
+}
+button.prophecy-under::before {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
+}
+.prophecy-pile {
+    display: contents;
+}
+.prophecy-pile .panel {
+    --pile-scale: 1;
+    --card-height: calc(var(--card-base-height) * var(--pile-scale));
+    --card-width: calc(var(--card-base-width) * var(--pile-scale));
+    z-index: 20;
+    width: max-content;
+    min-width: calc(var(--pile-cards) * (var(--card-width) + 13px) + 16px);
+    max-width: min(90vw, calc(5 * (var(--card-width) + 13px) + 16px));
+}
+.prophecy-pile .panel > :first-child > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.prophecy-pile .inner {
+    height: auto;
+}
+.prophecy-pile .panel.small {
+    --pile-scale: 0.6;
+}
+.prophecy-pile .panel.large {
+    --pile-scale: 1.4;
+}
+.prophecy-pile .panel.x-large {
+    --pile-scale: 2;
+}
+.prophecy-pile .panel .inner {
+    padding: 6px;
 }
 .prophecy-sheet {
     --fit: var(--card-fit);
@@ -2680,6 +2731,29 @@ span.stat-digit {
 .prompt-bar.panel .prompt-chip {
     height: 2.125rem;
     font-size: 0.875rem;
+}
+.prompt-bar.panel .prompt-chips.stacked {
+    max-height: 60dvh;
+    overflow-y: auto;
+}
+.prompt-bar.panel .prompt-body > .prompt-chip {
+    align-self: stretch;
+}
+.prompt-pending {
+    animation: prompt-pending-in 150ms ease-out 150ms both;
+}
+@keyframes prompt-pending-in {
+    from {
+        opacity: 0;
+    }
+}
+[data-motion='off'] .prompt-pending {
+    animation-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .prompt-pending {
+        animation-duration: 0s;
+    }
 }
 .prompt-key {
     display: none;

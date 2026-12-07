@@ -151,11 +151,14 @@ export const computeScales = ({
     const fitted = Math.min(budget.max, heightFit, stripLimit, Math.max(rowFit, budget.min)) * size;
     const scale = toStep(clamp(fitted, absoluteMin, budget.max * Math.max(1, size)));
     const pileFit = Math.min(scale * budget.pileRatio, stripFit * budget.pileRatio);
+    const pile = toStep(Math.max(pileFit, absoluteMin));
 
     return {
         card: scale,
-        pile: toStep(Math.max(pileFit, absoluteMin)),
-        hand: toStep(Math.max(scale * budget.handRatio, absoluteMin)),
+        pile,
+        // Without a row of its own, the hand sits in the strip beside the piles and is drawn at their size
+        hand:
+            budget.rows.hand === 0 ? pile : toStep(Math.max(scale * budget.handRatio, absoluteMin)),
         overflows: scale > heightFit + step
     };
 };

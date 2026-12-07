@@ -228,7 +228,7 @@ const SheetFrame = ({ sheetKey, sheet, open, piles }) => {
         }
     }, [sheet.id, piles]);
 
-    const playerPiles = sheet.playerName ? pilesOf(piles, sheet.playerName) : [];
+    const playerPiles = sheet.playerName ? pilesOf(piles, sheet.playerName, sheet.group) : [];
     pilesRef.current = playerPiles;
     const shown = visible && open;
     const pulled = pull * (fromTop ? -1 : 1);

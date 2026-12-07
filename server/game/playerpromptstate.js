@@ -9,6 +9,7 @@ class PlayerPromptState {
         this.buttons = [];
         this.controls = [];
         this.promptId = undefined;
+        this.actionWindow = false;
 
         this.selectableCards = [];
         this.cardDamage = {};
@@ -60,6 +61,7 @@ class PlayerPromptState {
         });
         this.controls = prompt.controls || [];
         this.promptId = prompt.promptId;
+        this.actionWindow = !!prompt.actionWindow;
     }
 
     cancelPrompt() {
@@ -71,6 +73,7 @@ class PlayerPromptState {
         this.controls = [];
         this.promptedPiles = [];
         this.promptId = undefined;
+        this.actionWindow = false;
     }
 
     getCardSelectionState(card) {

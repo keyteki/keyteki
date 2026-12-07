@@ -316,7 +316,7 @@ const Board = ({ cards, currentGame, user }) => {
                 height: rect.height
             }
         });
-        dragStore.start(data.card.uuid);
+        dragStore.start(data);
         draggedRef.current = data;
     }, []);
 
@@ -589,6 +589,7 @@ const Board = ({ cards, currentGame, user }) => {
                     <ProphecyStack
                         player={player}
                         isController={isMe}
+                        pileProps={pilePropsOf(player, isMe, cardBack, side)}
                         manualMode={manualMode}
                         onCardClick={onCardClick}
                         onClickProphecy={onClickProphecy}
@@ -735,7 +736,7 @@ const Board = ({ cards, currentGame, user }) => {
             onButtonClick={onCommand}
             onMouseOver={cardHoverStore.show}
             onMouseOut={cardHoverStore.clear}
-            showLog={!showMessages}
+            showLog={phone && !showMessages}
         />
     );
 

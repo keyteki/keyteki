@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
 import { cardHoverStore } from './cardHoverStore';
+import { canDrop } from './dropTargets';
 
-const idle = { uuid: null };
+const idle = { uuid: null, drag: null };
 
 let state = idle;
 const listeners = new Set();
@@ -18,10 +19,10 @@ const change = (next) => {
 };
 
 export const dragStore = {
-    start: (uuid) => {
+    start: (drag) => {
         cardHoverStore.suppress(true);
         document.documentElement.dataset.dragging = '';
-        change({ uuid });
+        change({ uuid: drag.card.uuid, drag });
     },
     finish: () => {
         cardHoverStore.suppress(false);
@@ -35,3 +36,6 @@ export const useIsCarried = (uuid) =>
     useSyncExternalStore(subscribe, () => !!uuid && state.uuid === uuid);
 
 export const useIsDragging = () => useSyncExternalStore(subscribe, () => !!state.uuid);
+
+export const useCanDragTo = (target) =>
+    useSyncExternalStore(subscribe, () => !!state.drag && canDrop({ ...state.drag, target }));

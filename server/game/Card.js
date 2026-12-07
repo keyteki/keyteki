@@ -1573,10 +1573,11 @@ class Card extends EffectSource {
 
         const tokenCard = this.isToken() && this.tokenCard();
         const tokenCardOrThis = tokenCard ? tokenCard : this;
+        const ownTurn = activePlayer === this.game.activePlayer && isController;
+        // Only the play phase's action window acts on a click or drag, so while any other prompt is open nothing is playable
+        const inDialog = ownTurn && !activePlayer.promptState.actionWindow;
         const legalActions =
-            activePlayer === this.game.activePlayer &&
-            this.game.activePlayer.activeHouse &&
-            isController
+            ownTurn && !inDialog && this.game.activePlayer.activeHouse
                 ? this.getLegalActions(activePlayer, false)
                 : [];
         const state = {
@@ -1584,7 +1585,7 @@ class Card extends EffectSource {
             anomaly: tokenCardOrThis.anomaly,
             enhancements: tokenCardOrThis.enhancements,
             image: tokenCardOrThis.image,
-            canPlay: legalActions.length > 0,
+            canPlay: inDialog ? undefined : legalActions.length > 0,
             cardback: this.owner.deckData.cardback,
             childCards: childCards,
             controlled: this.owner !== this.controller,
