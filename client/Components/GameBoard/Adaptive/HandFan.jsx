@@ -68,14 +68,11 @@ export const fanLayout = (count, area) => {
 const placed = ({ x, y, rotate }, scale = 1) =>
     `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${scale})`;
 
-const FanCard = ({ card, place, home, scale, closing, onClosed, cardProps }) => {
+const FanCard = ({ card, place, home, scale, closing, cardProps }) => {
     const ref = useRef(null);
     useLayoutEffect(() => {
         const el = ref.current;
         if (!el || motionOff()) {
-            if (closing) {
-                onClosed?.();
-            }
             return;
         }
         const from = placed(home, home.scale / scale);
@@ -86,11 +83,8 @@ const FanCard = ({ card, place, home, scale, closing, onClosed, cardProps }) => 
                 : [{ transform: from }, { transform: to }],
             { duration: fanTime, easing: 'ease-in-out', fill: 'forwards' }
         );
-        if (closing) {
-            animation.onfinish = () => onClosed?.();
-        }
         return () => animation.cancel();
-    }, [closing, home, place, scale, onClosed]);
+    }, [closing, home, place, scale]);
 
     return (
         <div
@@ -126,6 +120,9 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
         setLayout({ ...fanLayout(cards.length, boardArea(playerName)), home });
         setState('open');
     }, [cards.length, playerName]);
+    // `open` changes with the hand size; these effects follow selection and revealed cards only.
+    const openRef = useRef(open);
+    openRef.current = open;
     const close = useCallback(
         () => setState((current) => (current === 'open' ? 'closing' : current)),
         []
@@ -133,16 +130,16 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
 
     useEffect(() => {
         if (selecting) {
-            open();
+            openRef.current();
         } else {
             close();
         }
-    }, [selecting, open, close]);
+    }, [selecting, close]);
     useEffect(() => {
         if (shownToUs) {
-            open();
+            openRef.current();
         }
-    }, [shownToUs, open]);
+    }, [shownToUs]);
     useEffect(() => {
         if (state !== 'closed' && cards.length === 0) {
             setState('closed');
@@ -150,6 +147,17 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
             open();
         }
     }, [state, cards.length, layout, open]);
+    useLayoutEffect(() => {
+        if (state !== 'closing') {
+            return;
+        }
+        if (motionOff()) {
+            setState('closed');
+            return;
+        }
+        const timer = setTimeout(() => setState('closed'), fanTime);
+        return () => clearTimeout(timer);
+    }, [state]);
 
     useEffect(() => {
         if (state !== 'open' || selecting) {
@@ -169,7 +177,6 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
     }, [state, selecting, close]);
 
     const out = state !== 'closed' && layout;
-    const onClosed = useCallback(() => setState('closed'), []);
 
     return (
         <>
@@ -217,7 +224,6 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
                                 home={layout.home}
                                 scale={layout.scale}
                                 closing={state === 'closing'}
-                                onClosed={index === cards.length - 1 ? onClosed : undefined}
                                 cardProps={{
                                     cardBack,
                                     size,

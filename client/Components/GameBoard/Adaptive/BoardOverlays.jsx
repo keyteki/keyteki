@@ -43,6 +43,7 @@ const markSeen = (gameId, key) => {
 const still = () => document.hidden || motionSettingOff();
 const after = (delay) => ({ '--after-delay': `${delay}ms` });
 const nameOf = (player) => player?.user?.username ?? player?.name;
+const textOf = (value) => (value && typeof value === 'object' ? value.text : value);
 
 const reasons = {
     keys: 'Forged three keys',
@@ -94,14 +95,16 @@ const useOverlayQueue = ({ gameId, setup, ready, winner, enabled }) => {
         return () => replayListeners.delete(replay);
     }, [enabled, winner]);
 
-    const done = useCallback(() => {
-        setCurrent((shown) => {
-            if (shown) {
-                markSeen(gameId, shown.key);
+    const done = useCallback(
+        (closing) => {
+            if (!closing) {
+                return;
             }
-            return null;
-        });
-    }, [gameId]);
+            markSeen(gameId, closing.key);
+            setCurrent((shown) => (shown === closing ? null : shown));
+        },
+        [gameId]
+    );
 
     return { current, done };
 };
@@ -398,19 +401,32 @@ const BoardOverlays = ({ thisPlayer, otherPlayer, spectating, onButtonClick }) =
         winner: game?.winner,
         enabled
     });
-    const [fading, setFading] = useState(false);
-    const key = current?.key;
-    useEffect(() => setFading(false), [key]);
+    const [closing, setClosing] = useState(null);
+    const closeTimer = useRef(null);
+    const fading = closing !== null && closing === current;
     const close = useCallback(() => {
-        setFading(true);
-        setTimeout(done, still() ? 0 : fadeTime);
-    }, [done]);
+        if (!current) {
+            return;
+        }
+        const closingOverlay = current;
+        setClosing(closingOverlay);
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(
+            () => {
+                closeTimer.current = null;
+                setClosing((shown) => (shown === closingOverlay ? null : shown));
+                done(closingOverlay);
+            },
+            still() ? 0 : fadeTime
+        );
+    }, [current, done]);
+    useEffect(() => () => clearTimeout(closeTimer.current), []);
 
     if (!enabled || !current || players.length < 2) {
         return null;
     }
     const me = spectating ? null : thisPlayer;
-    const prompt = me ? thisPlayer.promptTitle : undefined;
+    const prompt = me ? textOf(thisPlayer.promptTitle) : undefined;
     // 'Game over' is a rematch or continue request waiting on an answer
     const buttons = endPrompts.includes(prompt) ? thisPlayer.buttons ?? [] : [];
     const question = prompt === 'Game over' ? thisPlayer.menuTitle : null;
