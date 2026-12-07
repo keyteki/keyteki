@@ -24,7 +24,7 @@ export const lookupControls = ['card-name', 'trait-name'];
 export const houseOf = (button) =>
     [button.icon, button.text, button.arg].find((value) => Constants.Houses.includes(value));
 
-const textOf = (value) => (value && typeof value === 'object' ? value.text : value);
+export const textOf = (value) => (value && typeof value === 'object' ? value.text : value);
 
 // Server text names its source card in English; elsewhere the card's own locale name is put in
 export const useLocalizedText = () => {

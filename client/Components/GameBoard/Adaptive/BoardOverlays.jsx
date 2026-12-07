@@ -13,6 +13,7 @@ import { useGameExit } from '../../Navigation/GameContextMenu';
 import UserAvatar from '../../Site/UserAvatar';
 import { formatTime, timeOf } from '../clockTime';
 import { KeyImages } from '../Keys';
+import { textOf } from '../usePromptActions';
 import { useLayoutMode } from './useBoardLayout';
 
 const fadeTime = 250;
@@ -94,14 +95,18 @@ const useOverlayQueue = ({ gameId, setup, ready, winner, enabled }) => {
         return () => replayListeners.delete(replay);
     }, [enabled, winner]);
 
-    const done = useCallback(() => {
-        setCurrent((shown) => {
-            if (shown) {
+    const done = useCallback(
+        (closing) => {
+            setCurrent((shown) => {
+                if (!shown || shown !== closing) {
+                    return shown;
+                }
                 markSeen(gameId, shown.key);
-            }
-            return null;
-        });
-    }, [gameId]);
+                return null;
+            });
+        },
+        [gameId]
+    );
 
     return { current, done };
 };
@@ -399,18 +404,22 @@ const BoardOverlays = ({ thisPlayer, otherPlayer, spectating, onButtonClick }) =
         enabled
     });
     const [fading, setFading] = useState(false);
-    const key = current?.key;
-    useEffect(() => setFading(false), [key]);
+    const fadeTimer = useRef(null);
+    useEffect(() => {
+        setFading(false);
+        return () => clearTimeout(fadeTimer.current);
+    }, [current]);
     const close = useCallback(() => {
         setFading(true);
-        setTimeout(done, still() ? 0 : fadeTime);
-    }, [done]);
+        clearTimeout(fadeTimer.current);
+        fadeTimer.current = setTimeout(() => done(current), still() ? 0 : fadeTime);
+    }, [done, current]);
 
     if (!enabled || !current || players.length < 2) {
         return null;
     }
     const me = spectating ? null : thisPlayer;
-    const prompt = me ? thisPlayer.promptTitle : undefined;
+    const prompt = me ? textOf(thisPlayer.promptTitle) : undefined;
     // 'Game over' is a rematch or continue request waiting on an answer
     const buttons = endPrompts.includes(prompt) ? thisPlayer.buttons ?? [] : [];
     const question = prompt === 'Game over' ? thisPlayer.menuTitle : null;
