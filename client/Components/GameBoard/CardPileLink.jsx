@@ -92,17 +92,19 @@ const CardPileLink = ({
         [source, onPopupChange]
     );
 
+    // A pile closed by hand stays closed until a prompt starts or stops wanting it open
+    const wantsOpen = !!isPromptTarget || hasSelectable;
+    useEffect(() => {
+        setManualPopup(false);
+    }, [wantsOpen]);
+
     useEffect(() => {
         if (manualPopup) {
             return;
         }
 
-        if (isPromptTarget || cards?.some((card) => card.selectable)) {
-            updatePopupVisibility(true);
-        } else {
-            updatePopupVisibility(false);
-        }
-    }, [cards, isPromptTarget, manualPopup, updatePopupVisibility]);
+        updatePopupVisibility(wantsOpen);
+    }, [wantsOpen, manualPopup, updatePopupVisibility]);
 
     let classNameStr = classNames('card-pile-link', className, {
         horizontal: orientation === 'horizontal' || orientation === 'exhausted',
@@ -136,8 +138,8 @@ const CardPileLink = ({
                 onCardClick && onCardClick(card);
             }}
             onCloseClick={() => {
-                updatePopupVisibility(!showPopup);
-                setManualPopup(!showPopup);
+                updatePopupVisibility(false);
+                setManualPopup(true);
             }}
             onMouseOut={onMouseOut}
             onMouseOver={onMouseOver}
@@ -163,7 +165,7 @@ const CardPileLink = ({
     const togglePopup = () => {
         if (!disablePopup) {
             updatePopupVisibility(!showPopup);
-            setManualPopup(!showPopup);
+            setManualPopup(true);
         }
     };
 
@@ -222,7 +224,7 @@ const CardPileLink = ({
             onClick={() => {
                 if (!disablePopup) {
                     updatePopupVisibility(!showPopup);
-                    setManualPopup(!showPopup);
+                    setManualPopup(true);
                 }
             }}
         >

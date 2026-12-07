@@ -7,7 +7,7 @@ import { Constants } from '../../../constants';
 import CardImage from '../CardImage';
 import CardMenu from '../CardMenu';
 import { boardArea } from './HandFan';
-import { tokenImageUrl } from './IdentityStack';
+import { TokenImage } from './IdentityStack';
 import { useLayoutMode } from './useBoardLayout';
 
 const ProphecyCard = ({
@@ -23,8 +23,7 @@ const ProphecyCard = ({
     onMouseOver,
     onMouseOut
 }) => {
-    const { t, i18n } = useTranslation();
-    const image = card.facedown ? Constants.DefaultCard : tokenImageUrl(i18n.language, card.image);
+    const { t } = useTranslation();
     const active = card.activeProphecy;
     const canActivate = !active && Boolean(card.canActivateProphecy);
     const clickable = isController && (card.canActivateProphecy || manualMode);
@@ -42,7 +41,7 @@ const ProphecyCard = ({
     const zoom = (shown) =>
         onMouseOver({
             image: shown.facedown ? (
-                <img src={image} className='block h-full w-full' />
+                <img src={Constants.DefaultCard} className='block h-full w-full' />
             ) : (
                 <CardImage card={{ ...shown, location: 'zoom' }} />
             ),
@@ -65,7 +64,11 @@ const ProphecyCard = ({
             onMouseOut={onMouseOut}
             title={card.facedown ? t('Face-down prophecy') : t(card.name)}
         >
-            <img src={image} alt='' draggable={false} />
+            {card.facedown ? (
+                <img src={Constants.DefaultCard} alt='' draggable={false} />
+            ) : (
+                <TokenImage image={card.image} alt='' draggable={false} />
+            )}
             {active && under.length > 0 && (
                 <span
                     className='prophecy-under'

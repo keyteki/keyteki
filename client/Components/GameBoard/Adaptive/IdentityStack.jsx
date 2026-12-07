@@ -1,12 +1,29 @@
 import classNames from 'classnames';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Constants } from '../../../constants';
 import IdentityCardImage from '../../Decks/IdentityCardImage';
 
-export const tokenImageUrl = (locale, image) =>
-    `/img/cards/${locale === 'en' ? '' : locale}/${image}.png`;
+// Keep in step with the image paths in CardImage
+const tokenImageUrl = (locale, image) =>
+    `/img/cards/${locale === 'en' ? '' : `${locale}/`}${image.replace(/\*/g, '_')}.png`;
+
+// Falls back to the English image when there is none for the language
+export const TokenImage = ({ image, ...props }) => {
+    const { i18n } = useTranslation();
+    const localised = tokenImageUrl(i18n.language, image);
+    const english = tokenImageUrl('en', image);
+    const [failed, setFailed] = useState(null);
+
+    return (
+        <img
+            {...props}
+            src={failed === localised ? english : localised}
+            onError={() => setFailed(localised)}
+        />
+    );
+};
 
 const IdentityStack = ({
     player,
@@ -17,7 +34,7 @@ const IdentityStack = ({
     onMouseOver,
     onMouseOut
 }) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const token = player.tokenCard;
     const deck = player.deckData || {};
     const house = player.activeHouse;
@@ -32,10 +49,15 @@ const IdentityStack = ({
             zoomClass: 'identity-zoom-card'
         });
 
-    const tokenImage = token && tokenImageUrl(i18n.language, token.image);
     const zoomToken = () =>
         onMouseOver({
-            image: <img src={tokenImage} alt={t(token.name)} className='block h-full w-full' />,
+            image: (
+                <TokenImage
+                    image={token.image}
+                    alt={t(token.name)}
+                    className='block h-full w-full'
+                />
+            ),
             size: 'normal'
         });
 
@@ -46,10 +68,10 @@ const IdentityStack = ({
             title={shown ? deck.name : undefined}
         >
             {token && (
-                <img
+                <TokenImage
                     className='identity-token'
                     data-token-card=''
-                    src={tokenImage}
+                    image={token.image}
                     alt={t(token.name)}
                     title={t(token.name)}
                     onMouseOver={zoomToken}
