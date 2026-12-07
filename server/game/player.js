@@ -323,7 +323,7 @@ class Player extends GameObject {
      * @param {String} source
      * @param {String} target
      * @param {String} [flank] - 'left' or 'right' when a creature was dropped on that flank of the play area, or
-     * 'deploy' when it was dropped between creatures
+     * 'deploy' when it was dropped between creatures, or the creature to attack when target is 'fight'
      */
     drop(cardId, source, target, flank) {
         let sourceList = this.getSourceList(source);

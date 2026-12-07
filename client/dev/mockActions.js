@@ -207,6 +207,46 @@ export const playDropped = (game, name, uuid, target) => {
     playCard(game, name, card);
 };
 
+export const withUses = (game, name) => {
+    const ready = (card) => card.type === 'creature' && !card.exhausted;
+    const opponent = opponentOf(game, name);
+    const targets = opponent ? creatures(game, opponent).map((card) => card.uuid) : [];
+    for (const card of creatures(game, name).filter(ready)) {
+        card.uses = {
+            reap: !card.stunned,
+            fight: card.stunned ? [] : targets,
+            action: false,
+            unstun: !!card.stunned
+        };
+    }
+    return game;
+};
+
+const applyDropped = (game, name, uuid, use, targetUuid) => {
+    const card = firstCreature(game, name, (one) => one.uuid === uuid && !one.exhausted);
+    if (!card) {
+        return;
+    }
+    card.exhausted = true;
+    if (card.stunned) {
+        card.stunned = false;
+        log(game, who(name), ' removes the stun from ', card);
+    } else if (use === 'reap') {
+        gainAmber(game, name, 1);
+        log(game, who(name), ' reaps with ', card);
+    } else if (use === 'fight') {
+        const target = firstCreature(
+            game,
+            opponentOf(game, name),
+            (one) => one.uuid === targetUuid
+        );
+        if (target) {
+            target.tokens = { ...target.tokens, damage: (target.tokens?.damage ?? 0) + 1 };
+            log(game, who(name), ' fights ', target, ' with ', card);
+        }
+    }
+};
+
 const drawCards = (game, name, count) => {
     for (let index = 0; index < count; index++) {
         toHand(game, name, fromDeck(game, name));
@@ -544,6 +584,8 @@ export const applyMessage = (game, name, message, args) => {
             moveCard(game, name, uuid, source, target);
         } else if (source === 'hand') {
             playDropped(game, name, uuid, target);
+        } else if (source === 'play area') {
+            applyDropped(game, name, uuid, target, parentUuid);
         }
         return true;
     }

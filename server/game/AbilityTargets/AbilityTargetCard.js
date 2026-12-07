@@ -74,7 +74,8 @@ class AbilityTargetCard extends AbilityTarget {
         // Auto-resolve when this is a non-optional, non-pretarget single-card target
         // and there is exactly one legal target. This skips a redundant prompt where
         // the player has no real choice. Players who prefer to click through every
-        // forced choice can opt out via the `orderForcedAbilities` setting.
+        // forced choice can opt out via the `orderForcedAbilities` setting, unless the target was already
+        // chosen by dropping a creature on it.
         // Skip auto-resolve when an infinite loop is active so the player gets
         // the prompt with the 'Move to discard' escape button.
         // TODO: Remove the orderForcedAbilities setting, which requires updating many tests that expect additional prompts.
@@ -84,7 +85,7 @@ class AbilityTargetCard extends AbilityTarget {
             !infiniteLoopActive &&
             this.selector instanceof SingleCardSelector &&
             legalTargets.length === 1 &&
-            !context.player?.optionSettings?.orderForcedAbilities
+            (context.targetChosen || !context.player?.optionSettings?.orderForcedAbilities)
         ) {
             const card = this.selector.formatSelectParam(legalTargets);
             context.targets[this.name] = card;

@@ -22,7 +22,8 @@ import {
     opponentName,
     spectatorName,
     viewer,
-    withLongText
+    withLongText,
+    withUses
 } from './mockActions';
 
 const fixtureNames = Object.keys(boardFixtures);
@@ -92,7 +93,9 @@ const withTimeLimit = (game) => ({
 });
 const shownState = () => {
     const { long, spectate, alone, limit } = server.options;
-    let game = server.truth.manualMode ? withMenus(server.truth) : server.truth;
+    let game = server.truth.manualMode
+        ? withMenus(server.truth)
+        : withUses(structuredClone(server.truth), viewer);
     game = limit ? withTimeLimit(game) : game;
     game = long ? withLongText(game) : game;
     game = alone ? withoutOpponent(game) : game;

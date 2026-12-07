@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { canDrop as canDropOn } from './dropTargets';
+import { canDrop as canDropOn, canUse } from './dropTargets';
 
 const flankLabels = {
     left: 'Left flank',
@@ -16,18 +16,57 @@ const shortLabels = {
     right: 'Right'
 };
 
+const UseZone = ({ use, label, half }) => {
+    const { t } = useTranslation();
+    const { active, isOver, setNodeRef } = useDroppable({
+        id: useUniqueId(`drop-${use}`),
+        data: { source: use }
+    });
+    const drag = active?.data.current;
+
+    return (
+        <div
+            ref={setNodeRef}
+            className={classNames('drop-target use-zone', `use-${use}`, { half })}
+        >
+            <div
+                className={classNames('overlay', {
+                    'drop-ok': isOver && canDropOn({ ...drag, target: use })
+                })}
+            />
+            <span className='flank-label'>{t(label)}</span>
+        </div>
+    );
+};
+
+const UseZones = ({ card }) => {
+    const reaps = canUse(card, 'reap');
+    const acts = canUse(card, 'action');
+    const both = reaps && acts;
+
+    return (
+        <>
+            {reaps && (
+                <UseZone use='reap' label={card.uses.reap ? 'Reap' : 'Remove stun'} half={both} />
+            )}
+            {acts && <UseZone use='action' label='Action' half={both} />}
+        </>
+    );
+};
+
 const Droppable = ({
     children,
     className: outerClass,
     source,
     flank,
     creatureCount = 0,
+    mine = false,
     withDeploy = false
 }) => {
     const { t } = useTranslation();
     const { active, isOver, setNodeRef } = useDroppable({
         id: useUniqueId(`drop-${source}${flank ? `-${flank}` : ''}`),
-        data: { source, flank }
+        data: { source, at: flank }
     });
     const drag = active?.data.current;
     const canDrop =
@@ -41,6 +80,7 @@ const Droppable = ({
     const split = creatureCount > 0 && canDrop && drag.card.type === 'creature';
     // Deploying needs a creature on each side of the new one
     const deploy = split && creatureCount > 1 && (drag.card.canDeploy || !!drag.manualMode);
+    const using = mine && drag?.source === 'play area' && !drag.manualMode && canUse(drag.card);
 
     const className = classNames('overlay', {
         'drop-ok': isOver && canDrop,
@@ -71,6 +111,7 @@ const Droppable = ({
                     <Droppable source={source} flank='right' withDeploy={deploy} />
                 </>
             )}
+            {using && <UseZones card={drag.card} />}
             {children}
         </div>
     );

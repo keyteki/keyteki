@@ -34,4 +34,23 @@ describe('dropTargets', function () {
         expect(drop('discard', 'discard')).toBe(false);
         expect(drop('discard', 'underneath')).toBe(false);
     });
+
+    it('drags a creature in play to reap, fight a listed creature or use its action', function () {
+        const creature = { uses: { reap: true, fight: ['enemy'], action: false, unstun: false } };
+        const drop = (target, at) =>
+            canDrop({ card: creature, source: 'play area', target, at, manualMode: false });
+
+        expect(canDrag(creature, 'play area', false)).toBe(true);
+        expect(drop('reap')).toBe(true);
+        expect(drop('fight', 'enemy')).toBe(true);
+        expect(drop('fight', 'other')).toBe(false);
+        expect(drop('action')).toBe(false);
+        expect(drop('hand')).toBe(false);
+    });
+
+    it('drags a stunned creature to reap to remove its stun', function () {
+        const stunned = { uses: { reap: false, fight: [], action: false, unstun: true } };
+
+        expect(canDrop({ card: stunned, source: 'play area', target: 'reap' })).toBe(true);
+    });
 });

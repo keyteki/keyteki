@@ -68,8 +68,20 @@ const areaOf = (collision) => {
     return rect ? rect.width * rect.height : Infinity;
 };
 
+const useTargets = ['reap', 'action', 'fight'];
+
 // The innermost drop zone under the pointer wins, so a pile's popup beats the board behind it
 const detectCollisions = (args) => {
+    const drag = args.active.data.current;
+    if (drag?.source === 'play area' && !drag.manualMode) {
+        // The hand and piles overlap the board, and would otherwise take a creature meant to reap
+        return pointerWithin({
+            ...args,
+            droppableContainers: args.droppableContainers.filter((container) =>
+                useTargets.includes(container.data.current?.source)
+            )
+        }).sort((a, b) => areaOf(a) - areaOf(b));
+    }
     const underPointer = pointerWithin(args);
     return underPointer.length > 0
         ? underPointer.sort((a, b) => areaOf(a) - areaOf(b))
@@ -351,7 +363,7 @@ const Board = ({ cards, currentGame, user }) => {
     const onDragEnd = useCallback(
         (event) => {
             const data = event.active.data.current;
-            const { source: target, flank } = event.over?.data.current ?? {};
+            const { source: target, at } = event.over?.data.current ?? {};
             if (!data) {
                 finishCarrying();
                 return;
@@ -359,7 +371,13 @@ const Board = ({ cards, currentGame, user }) => {
 
             const under = data.manualMode ? underRef.current : null;
             waitWhereDropped(data.card.uuid, data.source);
-            if (!under && !canDrop({ ...data, target })) {
+            // A creature let go over its own spot was more likely a slipped click than a reap
+            const moved = Math.hypot(event.delta.x, event.delta.y);
+            const slipped =
+                data.source === 'play area' &&
+                !data.manualMode &&
+                moved < (carriedRef.current?.grab.height ?? 0) / 2;
+            if (slipped || (!under && !canDrop({ ...data, target, at }))) {
                 putBack();
                 return;
             }
@@ -371,7 +389,7 @@ const Board = ({ cards, currentGame, user }) => {
                 data.card.uuid,
                 data.source,
                 under ? 'under' : target,
-                under ?? flank ?? null
+                under ?? at ?? null
             );
         },
         [finishCarrying, putBack, sendGameMessage]

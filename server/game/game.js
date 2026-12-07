@@ -524,7 +524,8 @@ class Game extends EventEmitter {
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
      * @param {String} [at] - when target is 'under', the uuid of the card in play it was put under; when target is
-     * 'play area', the flank ('left' or 'right') it was dropped on, or 'deploy' for between creatures
+     * 'play area', the flank ('left' or 'right') it was dropped on, or 'deploy' for between creatures; when target is
+     * 'fight', the uuid of the creature to fight
      * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
     drop(playerName, cardId, source, target, at, promptId) {
@@ -536,6 +537,11 @@ class Game extends EventEmitter {
 
         if (target === 'under') {
             player.dropUnder(cardId, source, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        if (target === 'fight') {
+            player.drop(cardId, source, target, this.findAnyCardInPlayByUuid(at));
             return;
         }
 

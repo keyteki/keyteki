@@ -1218,6 +1218,53 @@ pre {
     width: 40%;
     border-right: 2px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
 }
+.player-board .drop-target.use-zone {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    z-index: 19;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.player-board .drop-target.use-zone.half {
+    right: 50%;
+}
+.player-board .drop-target.use-action.half {
+    left: 50%;
+    right: 0;
+}
+.player-board .use-zone .overlay {
+    inset: 0.25rem;
+    width: auto;
+    height: auto;
+    border: 2px dashed color-mix(in oklab, var(--foreground) 55%, transparent);
+    border-radius: 0.75rem;
+    background: color-mix(in oklab, var(--foreground) 12%, transparent);
+    opacity: 1;
+}
+.player-board .use-zone .overlay.drop-ok {
+    border-style: solid;
+    border-color: #198754;
+    background: color-mix(in oklab, #198754 45%, transparent);
+}
+.use-zone .flank-label {
+    font-size: 1.125rem;
+    padding: 0.375rem 1.25rem;
+}
+.fight-target {
+    position: absolute;
+    inset: -3px;
+    z-index: 20;
+    border-radius: 8px;
+    pointer-events: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 70%, transparent);
+}
+.fight-target.over {
+    background: color-mix(in oklab, var(--danger) 35%, transparent);
+    box-shadow: 0 0 0 3px var(--danger), 0 0 18px var(--danger);
+}
 .flank-label {
     position: relative;
     z-index: 9999;

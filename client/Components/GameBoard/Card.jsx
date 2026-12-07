@@ -1,4 +1,4 @@
-import { useDraggable } from '@dnd-kit/core';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -8,7 +8,7 @@ import CardImage from './CardImage';
 import CardMenu from './CardMenu';
 import { cardHoverStore } from './cardHoverStore';
 import SquishableCardPanel from './SquishableCardPanel';
-import { canDrag as canDragCard } from './dropTargets';
+import { canDrag as canDragCard, canDrop } from './dropTargets';
 import { useIsCarried } from './dragStore';
 import { pulseCard, turnCard } from '../../flip';
 import { useRenderCount } from '../../perf';
@@ -118,12 +118,24 @@ const CardView = ({
         disabled: isSpectating || !canDragCard(card, source, !!canDrag),
         data: { card, source, manualMode: !!canDrag }
     });
+    const {
+        active: dragging,
+        isOver: fightOver,
+        setNodeRef: setFightNode
+    } = useDroppable({
+        id: useUniqueId(`fight-${card?.uuid}`),
+        disabled: source !== 'play area' || isMe || card?.type !== 'creature',
+        data: { source: 'fight', at: card?.uuid }
+    });
+    const fightable =
+        !!dragging && canDrop({ ...dragging.data.current, target: 'fight', at: card?.uuid });
     const frameRef = useCallback(
         (node) => {
             setDragNode(node);
+            setFightNode(node);
             cardFrameRef.current = node;
         },
-        [setDragNode]
+        [setDragNode, setFightNode]
     );
 
     const isAllowedMenuSource = () => {
@@ -318,6 +330,7 @@ const CardView = ({
                 {...listeners}
             >
                 {getCardOrdering()}
+                {fightable && <div className={classNames('fight-target', { over: fightOver })} />}
                 <div
                     ref={surfaceRef}
                     data-card-surface=''

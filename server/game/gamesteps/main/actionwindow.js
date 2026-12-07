@@ -25,6 +25,18 @@ class ActionWindow extends UiPrompt {
     }
 
     onCardDragged(player, card, from, to, flank) {
+        if (
+            player === this.game.activePlayer &&
+            card.controller === player &&
+            from === 'play area' &&
+            card.type === 'creature' &&
+            ['reap', 'fight', 'action'].includes(to)
+        ) {
+            this.useDraggedCreature(player, card, to, flank);
+            this.game.queueSimpleStep(() => this.checkForPhaseEnding());
+            return true;
+        }
+
         if (player === this.game.activePlayer && card.controller === player && from === 'hand') {
             if (to === 'play area') {
                 const playActions = card
@@ -61,6 +73,45 @@ class ActionWindow extends UiPrompt {
         }
 
         return false;
+    }
+
+    useDraggedCreature(player, card, use, target) {
+        const legalActions = card.getLegalActions(player);
+        const resolve = (action) => this.game.resolveAbility(action.createContext(player));
+
+        if (use === 'reap') {
+            const action =
+                legalActions.find((action) => action.reap) ||
+                legalActions.find((action) => action.unstun);
+            if (action) {
+                resolve(action);
+            }
+        } else if (use === 'fight') {
+            if (!target || !legalActions.some((action) => action.fight)) {
+                return;
+            }
+
+            const fight = card.getFightAction((creature) => creature === target);
+            const context = fight.createContext(player);
+            if (!fight.meetsRequirements(context, [])) {
+                context.targetChosen = true;
+                this.game.resolveAbility(context);
+            }
+        } else {
+            const abilities = legalActions.filter(
+                (action) => !action.reap && !action.fight && !action.unstun
+            );
+            if (abilities.length === 1) {
+                resolve(abilities[0]);
+            } else if (abilities.length > 1) {
+                this.game.promptWithHandlerMenu(player, {
+                    activePromptTitle: 'Choose an ability:',
+                    source: card,
+                    choices: abilities.map((action) => action.title).concat('Cancel'),
+                    handlers: abilities.map((action) => () => resolve(action)).concat(() => true)
+                });
+            }
+        }
     }
 
     onTideClicked(player) {

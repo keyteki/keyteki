@@ -1357,6 +1357,25 @@ class Card extends EffectSource {
         });
     }
 
+    /**
+     * What a creature in play can be dragged to do: reap, fight one of the listed creatures, use an action
+     * ability, or remove its stun
+     */
+    getUses(player, legalActions) {
+        const fight = legalActions.find((action) => action.fight);
+        const fightTarget = fight?.targets[0];
+        return {
+            reap: legalActions.some((action) => action.reap),
+            fight: fightTarget
+                ? fightTarget
+                      .getAllLegalTargets(fight.createContext(player))
+                      .map((card) => card.uuid)
+                : [],
+            action: legalActions.some((action) => !action.reap && !action.fight && !action.unstun),
+            unstun: legalActions.some((action) => action.unstun)
+        };
+    }
+
     getReapAction() {
         return this.action({
             title: 'Reap with this creature',
@@ -1554,17 +1573,18 @@ class Card extends EffectSource {
 
         const tokenCard = this.isToken() && this.tokenCard();
         const tokenCardOrThis = tokenCard ? tokenCard : this;
+        const legalActions =
+            activePlayer === this.game.activePlayer &&
+            this.game.activePlayer.activeHouse &&
+            isController
+                ? this.getLegalActions(activePlayer, false)
+                : [];
         const state = {
             id: tokenCardOrThis.id,
             anomaly: tokenCardOrThis.anomaly,
             enhancements: tokenCardOrThis.enhancements,
             image: tokenCardOrThis.image,
-            canPlay: !!(
-                activePlayer === this.game.activePlayer &&
-                this.game.activePlayer.activeHouse &&
-                isController &&
-                this.getLegalActions(activePlayer, false).length > 0
-            ),
+            canPlay: legalActions.length > 0,
             cardback: this.owner.deckData.cardback,
             childCards: childCards,
             controlled: this.owner !== this.controller,
@@ -1611,6 +1631,10 @@ class Card extends EffectSource {
             uuid: this.uuid, // TODO - fix vulnerability with token cards
             isToken: !!tokenCard,
             activeProphecy: this.activeProphecy,
+            uses:
+                this.location === 'play area' && this.type === 'creature' && legalActions.length > 0
+                    ? this.getUses(activePlayer, legalActions)
+                    : undefined,
             canDeploy:
                 isController && this.location === 'hand' && this.type === 'creature'
                     ? this.canDeploy()

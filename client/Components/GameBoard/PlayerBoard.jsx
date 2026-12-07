@@ -135,6 +135,7 @@ const PlayerBoard = (props) => {
         <div className={className} data-flip-owner={props.owner}>
             <Droppable
                 source='play area'
+                mine={props.isMe}
                 creatureCount={
                     props.isMe ? rows.find((row) => row.name === 'creatures')?.cards.length ?? 0 : 0
                 }
