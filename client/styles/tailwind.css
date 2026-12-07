@@ -1285,9 +1285,6 @@ pre {
     justify-content: space-between;
     flex-direction: column;
 }
-.game-board.select-cursor {
-    cursor: url('assets/img/crosshairs.cur'), default;
-}
 .game-board .card {
     position: relative;
     margin: 5px;

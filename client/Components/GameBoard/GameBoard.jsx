@@ -209,7 +209,6 @@ const Board = ({ cards, currentGame, user }) => {
     const highDensity = hasDenseRow(thisPlayer) || hasDenseRow(otherPlayer);
 
     const boardClass = classNames('game-board', {
-        'select-cursor': !spectating && thisPlayer?.selectCard,
         spectating,
         'high-density': highDensity
     });
