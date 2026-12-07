@@ -162,6 +162,8 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
     openRef.current = open;
     useEffect(() => {
         if (phone && selecting) {
+            // The drawer sits over the overlay, so the prophecy couldn't be chosen
+            setUnderOf(null);
             if (!openRef.current) {
                 openedToSelect.current = true;
                 setOpen(boardArea(name).backdrop);

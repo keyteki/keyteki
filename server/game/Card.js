@@ -1574,8 +1574,12 @@ class Card extends EffectSource {
         const tokenCard = this.isToken() && this.tokenCard();
         const tokenCardOrThis = tokenCard ? tokenCard : this;
         const ownTurn = activePlayer === this.game.activePlayer && isController;
-        // Only the play phase's action window acts on a click or drag, so while any other prompt is open nothing is playable
-        const inDialog = ownTurn && !activePlayer.promptState.actionWindow;
+        // Only the play phase's action window acts on a click or drag, so while any other prompt is open nothing is
+        // playable, except another hand card while one's Play/Discard/Cancel prompt is open
+        const inDialog =
+            ownTurn &&
+            !activePlayer.promptState.actionWindow &&
+            !this.game.canReselectHandCard(activePlayer, this);
         const legalActions =
             ownTurn && !inDialog && this.game.activePlayer.activeHouse
                 ? this.getLegalActions(activePlayer, false)

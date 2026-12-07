@@ -4,7 +4,7 @@ describe('Cards that can be used', function () {
             player1: {
                 house: 'brobnar',
                 inPlay: ['troll', 'dust-pixie'],
-                hand: ['punch']
+                hand: ['punch', 'anger', 'ganger-chieftain']
             },
             player2: {
                 inPlay: ['krump', 'lamindra']
@@ -28,6 +28,22 @@ describe('Cards that can be used', function () {
         expect(this.summaryFor(this.troll, this.player1).uses).toBeUndefined();
         this.player1.clickCard(this.krump);
         expect(this.summaryFor(this.troll, this.player1).canPlay).toBe(true);
+    });
+
+    it('stay marked in hand while another hand card’s play prompt is open', function () {
+        this.player1.clickCard(this.punch);
+        expect(this.player1).toHavePromptButton('Cancel');
+        expect(this.summaryFor(this.anger, this.player1).canPlay).toBe(true);
+        expect(this.summaryFor(this.punch, this.player1).canPlay).toBeUndefined();
+        expect(this.summaryFor(this.troll, this.player1).canPlay).toBeUndefined();
+    });
+
+    it('can be dropped from hand while another hand card’s play prompt is open', function () {
+        this.player1.clickCard(this.punch);
+        expect(this.player1).toHavePromptButton('Cancel');
+        this.game.drop('player1', this.gangerChieftain.uuid, 'hand', 'play area', 'right');
+        this.game.continue();
+        expect(this.gangerChieftain.location).toBe('play area');
     });
 
     it('are not marked for the player waiting for their turn', function () {

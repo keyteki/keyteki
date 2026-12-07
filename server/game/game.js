@@ -425,32 +425,40 @@ class Game extends EventEmitter {
             return;
         }
 
+        if (this.canReselectHandCard(player, card)) {
+            this.dismissHandCardPrompt();
+        }
+
+        this.pipeline.handleCardClicked(player, card);
+    }
+
+    /**
+     * Whether a "Play/Discard/Cancel" prompt for another hand card is open, which a click or drop on this card
+     * dismisses so that this card is handled instead
+     * @param {import('./player')} player
+     * @param {import('./Card')} card
+     */
+    canReselectHandCard(player, card) {
         const currentPrompt = player.currentPrompt();
         const menuTitleText =
             typeof currentPrompt?.menuTitle === 'string'
                 ? currentPrompt.menuTitle
                 : currentPrompt?.menuTitle?.text;
-        const canReselectHandCard =
+        return (
             card.location === 'hand' &&
-            currentPrompt &&
+            !!currentPrompt &&
             typeof menuTitleText === 'string' &&
             menuTitleText.startsWith('Play ') &&
             Array.isArray(currentPrompt.buttons) &&
             currentPrompt.buttons.some((button) => button.text === 'Cancel') &&
-            currentPrompt.promptTitle &&
-            currentPrompt.promptTitle !== card.name;
+            !!currentPrompt.promptTitle &&
+            currentPrompt.promptTitle !== card.name
+        );
+    }
 
-        if (canReselectHandCard) {
-            // If a "Play/Discard/Cancel" style hand prompt is open, allow direct
-            // reselection by dismissing it and handling the newly clicked card.
-            this.pipeline.cancelStep();
-            this.pipeline.continue();
-            this.pipeline.handleCardClicked(player, card);
-            return;
-        }
-
-        // Check to see if the current step in the pipeline is waiting for input
-        this.pipeline.handleCardClicked(player, card);
+    dismissHandCardPrompt() {
+        this.pipeline.cancelStep();
+        this.pipeline.continue();
     }
 
     facedownCardClicked(playerName, location, controllerName, isProvince = false) {
@@ -533,6 +541,11 @@ class Game extends EventEmitter {
 
         if (!player || player.isStalePrompt(promptId)) {
             return;
+        }
+
+        const card = player.getSourceList(source)?.find((card) => card.uuid === cardId);
+        if (card && this.canReselectHandCard(player, card)) {
+            this.dismissHandCardPrompt();
         }
 
         if (target === 'under') {
