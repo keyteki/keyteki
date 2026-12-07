@@ -731,6 +731,8 @@ class UserService extends EventEmitter {
                 return 15; // 'TournamentPreviousWinner'
             case 'keepsSupporterWithNoPatreon':
                 return 16; // 'KeepSupporterStatus'
+            case 'canManageBanners':
+                return 17; // 'BannerManager'
         }
     }
 
@@ -746,6 +748,7 @@ class UserService extends EventEmitter {
             canManageBanlist: false,
             canManageMotd: false,
             canManageTournaments: false,
+            canManageBanners: false,
             isAdmin: false,
             isContributor: false,
             isSupporter: false,
@@ -803,6 +806,9 @@ class UserService extends EventEmitter {
                     break;
                 case 'KeepSupporterStatus':
                     ret.keepsSupporterWithNoPatreon = true;
+                    break;
+                case 'BannerManager':
+                    ret.canManageBanners = true;
                     break;
             }
         }

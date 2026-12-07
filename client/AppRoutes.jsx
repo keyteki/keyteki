@@ -5,6 +5,7 @@ import About from './pages/About';
 import Activation from './pages/Activation';
 import AllianceBuilderPage from './pages/AllianceBuilder';
 import BanlistAdmin from './pages/BanlistAdmin';
+import BannersAdmin from './pages/BannersAdmin';
 import BlockList from './pages/BlockList';
 import Decks from './pages/Decks';
 import DeckPage from './pages/DeckPage';
@@ -103,6 +104,10 @@ const AppRoutes = ({ currentGame, user }) => {
                 )}
             />
             <Route path='/admin/motd' element={requirePermission('canManageMotd', <MotdAdmin />)} />
+            <Route
+                path='/admin/banners'
+                element={requirePermission('canManageBanners', <BannersAdmin />)}
+            />
             <Route
                 path='/patreon'
                 element={<Patreon code={getParam('code')} state={getParam('state')} />}

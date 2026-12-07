@@ -1,36 +1,13 @@
+import { ImageError, encodeCanvas, loadBitmap } from '../../imageEncoding';
+
 // Keep in step with server/api/backgrounds.js
 export const MaxBackgroundBytes = 2 * 1024 * 1024;
 const MaxBackgroundDimension = 4096;
 const CoverWidth = 1920;
 const CoverHeight = 1080;
 
-export const AcceptedImageFiles = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
-
-export class BackgroundError extends Error {}
-
-const toBlob = (canvas, type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
-
-async function encodeCanvas(canvas) {
-    let blob = await toBlob(canvas, 'image/webp');
-    // Browsers that can't encode WebP fall back to PNG, which is much larger than JPEG for a photo
-    if (!blob || blob.type !== 'image/webp') {
-        blob = await toBlob(canvas, 'image/jpeg');
-    }
-
-    if (!blob) {
-        throw new BackgroundError('That image could not be converted.');
-    }
-
-    return blob;
-}
-
 export async function prepareBackground(file) {
-    let bitmap;
-    try {
-        bitmap = await createImageBitmap(file);
-    } catch {
-        throw new BackgroundError('That file could not be read. Try a PNG, JPEG or WebP image.');
-    }
+    const bitmap = await loadBitmap(file);
 
     const scale = Math.min(
         1,
@@ -48,7 +25,7 @@ export async function prepareBackground(file) {
     const blob = await encodeCanvas(canvas);
 
     if (blob.size > MaxBackgroundBytes) {
-        throw new BackgroundError('That image is too large, even after resizing.');
+        throw new ImageError('That image is too large, even after resizing.');
     }
 
     return blob;

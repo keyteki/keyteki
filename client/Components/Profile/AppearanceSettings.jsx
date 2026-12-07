@@ -7,12 +7,8 @@ import PendingButton from '../Site/PendingButton';
 import RadioField, { RadioOption, tileClassName } from '../Site/RadioField';
 import SettingSwitch from '../Site/SettingSwitch';
 import SettingReveal from './SettingReveal';
-import {
-    AcceptedImageFiles,
-    BackgroundError,
-    MaxBackgroundBytes,
-    prepareBackground
-} from './prepareBackground';
+import { MaxBackgroundBytes, prepareBackground } from './prepareBackground';
+import { AcceptedImageFiles, ImageError } from '../../imageEncoding';
 import { BuiltInBackgrounds, DefaultBackground } from '../../backgrounds';
 import { useRemoveBackgroundMutation, useUploadBackgroundMutation } from '../../redux/api';
 import { getThemePreference, setThemePreference, subscribeToTheme } from '../../theme';
@@ -35,7 +31,7 @@ const AppearanceSettings = ({ user, formProps }) => {
     const isBusy = isUploadBusy || isRemoving;
 
     const uploadErrorMessage = (err) => {
-        if (err instanceof BackgroundError) {
+        if (err instanceof ImageError) {
             return t(err.message);
         }
 

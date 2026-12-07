@@ -1,5 +1,6 @@
 const account = require('./account');
 const backgrounds = require('./backgrounds');
+const banners = require('./banners');
 const decks = require('./decks');
 const games = require('./games');
 const cards = require('./cards');
@@ -14,6 +15,7 @@ const unsubscribe = require('./unsubscribe');
 module.exports.init = function (server, options) {
     account.init(server, options);
     backgrounds.init(server, options);
+    banners.init(server, options);
     decks.init(server);
     games.init(server);
     cards.init(server);
