@@ -1,8 +1,13 @@
 import React from 'react';
 
-const BannerSlide = ({ banner, imageUrl, children }) => {
+const BannerSlide = ({ banner, imageUrl, onImageError, children }) => {
     const image = (
-        <img src={imageUrl} alt={banner.title} className='block aspect-6/1 w-full object-cover' />
+        <img
+            src={imageUrl}
+            alt={banner.title}
+            onError={onImageError}
+            className='block aspect-6/1 w-full object-cover'
+        />
     );
 
     return (
