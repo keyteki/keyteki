@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import CardImage from './CardImage';
 import CardPilePopup from './CardPilePopup';
 import Icon from '../Icon';
-import PileDepth, { pileRise } from './PileDepth';
 import { useCountMotion } from './useCountMotion';
 import { registerPile } from '../../flip';
 import { sheetStore } from './Adaptive/sheetStore';
@@ -191,11 +190,9 @@ const CardPileLink = ({
                 title={title}
                 onClick={togglePopup}
             >
-                {total > 0 && <PileDepth count={total} />}
                 {total > 0 && (
                     <div
                         className='pile-face'
-                        style={{ translate: `0 calc(-1 * ${pileRise(total)})` }}
                         onMouseOver={zoomCard}
                         onMouseOut={card ? onMouseOut : undefined}
                     >

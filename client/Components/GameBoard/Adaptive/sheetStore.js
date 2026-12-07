@@ -59,7 +59,7 @@ const subscribe = (listener) => {
 
 export const useSheetState = () => useSyncExternalStore(subscribe, () => state);
 
-export const pilesOf = (piles, player) =>
+export const pilesOf = (piles, player, group) =>
     piles
-        .filter((pile) => pile.player === player)
+        .filter((pile) => pile.player === player && pile.group === group)
         .sort((a, b) => pileOrder.indexOf(a.source) - pileOrder.indexOf(b.source));

@@ -182,7 +182,8 @@ class ActionWindow extends UiPrompt {
         return {
             menuTitle: 'Choose a card to play, discard or use',
             buttons: buttons,
-            promptTitle: 'Play phase'
+            promptTitle: 'Play phase',
+            actionWindow: true
         };
     }
 

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import CardPileLink from '../CardPileLink';
 import DrawDeck from '../DrawDeck';
 import Droppable from '../Droppable';
-import { useIsDragging } from '../dragStore';
+import { useCanDragTo } from '../dragStore';
 
 const PileCluster = ({
     player,
@@ -16,7 +16,7 @@ const PileCluster = ({
     promptedPiles
 }) => {
     const { t } = useTranslation();
-    const dragging = useIsDragging();
+    const canPurge = useCanDragTo('purged');
     const piles = player.cardPiles;
     const prompted = (location) =>
         promptedPiles?.some(
@@ -63,7 +63,7 @@ const PileCluster = ({
             />
             {pile('discard', piles.discard, t('Discard'), faTrash)}
             {pile('archives', piles.archives, t('Archives'), faBoxArchive)}
-            {(piles.purged?.length > 0 || (isMe && dragging)) &&
+            {(piles.purged?.length > 0 || (isMe && canPurge)) &&
                 pile('purged', piles.purged, t('Purged'), faFire)}
         </div>
     );

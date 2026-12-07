@@ -6,9 +6,15 @@ import { useTranslation } from 'react-i18next';
 import { Constants } from '../../../constants';
 import CardImage from '../CardImage';
 import CardMenu from '../CardMenu';
+import CardPilePopup from '../CardPilePopup';
+import { usePopupHost } from '../PopupContainer';
 import { boardArea } from './HandFan';
 import { TokenImage } from './IdentityStack';
+import { sheetStore } from './sheetStore';
 import { useLayoutMode } from './useBoardLayout';
+
+const prophecyGroup = 'prophecies';
+const pileSource = (prophecy) => `prophecy-${prophecy.uuid}`;
 
 const ProphecyCard = ({
     card,
@@ -21,7 +27,8 @@ const ProphecyCard = ({
     onClickProphecy,
     onMenuItemClick,
     onMouseOver,
-    onMouseOut
+    onMouseOut,
+    onShowUnder
 }) => {
     const { t } = useTranslation();
     const active = card.activeProphecy;
@@ -69,20 +76,24 @@ const ProphecyCard = ({
             ) : (
                 <TokenImage image={card.image} alt='' draggable={false} />
             )}
-            {active && under.length > 0 && (
-                <span
-                    className='prophecy-under'
-                    title={t('Cards under this prophecy')}
-                    onMouseOver={(event) => {
-                        if (isController) {
+            {active &&
+                under.length > 0 &&
+                (interactive && onShowUnder ? (
+                    <button
+                        type='button'
+                        className='prophecy-under'
+                        title={t('Cards under this prophecy')}
+                        onMouseOver={(event) => event.stopPropagation()}
+                        onClick={(event) => {
                             event.stopPropagation();
-                            zoom({ ...under[under.length - 1], facedown: false });
-                        }
-                    }}
-                >
-                    {under.length}
-                </span>
-            )}
+                            onShowUnder(card.uuid);
+                        }}
+                    >
+                        {under.length}
+                    </button>
+                ) : (
+                    <span className='prophecy-under'>{under.length}</span>
+                ))}
             {interactive && menuOpen && hasMenu && (
                 <CardMenu
                     menu={card.menu}
@@ -96,8 +107,10 @@ const ProphecyCard = ({
     );
 };
 
-const ProphecyStack = ({ player, isController, ...cardProps }) => {
+const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
     const { t } = useTranslation();
+    const usesSheets = usePopupHost() === 'sheet';
+    const [underOf, setUnderOf] = useState(null);
     const mode = useLayoutMode();
     const phone = mode === 'narrow' || mode === 'short';
     const [open, setOpen] = useState(null);
@@ -105,12 +118,45 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
     const cards = player.prophecyCards || [];
     const name = player.user?.username ?? player.name;
     const selecting = cards.some((card) => card.selectable);
+    const side = pileProps?.popupLocation;
+    const piles = JSON.stringify(
+        cards
+            .filter((card) => card.activeProphecy && card.childCards?.length > 0)
+            .map((card) => ({ uuid: card.uuid, name: card.name, count: card.childCards.length }))
+    );
+
+    useEffect(() => {
+        if (!usesSheets) {
+            return;
+        }
+        const unregister = JSON.parse(piles).map((prophecy) =>
+            sheetStore.register({
+                id: `${name}:${pileSource(prophecy)}`,
+                player: name,
+                group: prophecyGroup,
+                side,
+                source: pileSource(prophecy),
+                title: t(prophecy.name),
+                count: prophecy.count,
+                selectable: false,
+                open: () => setUnderOf(prophecy.uuid)
+            })
+        );
+        return () => unregister.forEach((done) => done());
+    }, [usesSheets, piles, name, side, t]);
 
     useEffect(() => {
         if (!phone) {
             setOpen(null);
         }
     }, [phone]);
+    const underCount =
+        cards.find((card) => card.uuid === underOf && card.activeProphecy)?.childCards?.length ?? 0;
+    useEffect(() => {
+        if (underOf && underCount === 0) {
+            setUnderOf(null);
+        }
+    }, [underOf, underCount]);
     const openedToSelect = useRef(false);
     const openRef = useRef(open);
     openRef.current = open;
@@ -139,7 +185,22 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
         return null;
     }
 
-    const grid = (interactive) => (
+    // Only a prophecy to activate or choose needs the overlay; otherwise a tap shows the cards under them
+    const actionable =
+        selecting ||
+        (isController &&
+            cards.some(
+                (card) =>
+                    card.canActivateProphecy || (cardProps.manualMode && card.menu?.length > 0)
+            ));
+    const firstPile = cards.find((card) => card.activeProphecy && card.childCards?.length > 0);
+    const underProphecy = cards.find((card) => card.uuid === underOf && card.activeProphecy);
+    // Cards under a prophecy are face down, but their controller may look at them
+    const underCards = (underProphecy?.childCards || []).map((card) =>
+        isController && card.id ? { ...card, facedown: false } : card
+    );
+
+    const grid = (interactive, showUnder = true) => (
         <div className='prophecy-grid'>
             {cards.map((card) => (
                 <ProphecyCard
@@ -150,6 +211,14 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
                     menuOpen={menuFor === card.uuid}
                     onToggleMenu={(uuid) =>
                         setMenuFor((current) => (current === uuid ? null : uuid))
+                    }
+                    onShowUnder={
+                        showUnder
+                            ? (uuid) => {
+                                  setOpen(null);
+                                  setUnderOf((current) => (current === uuid ? null : uuid));
+                              }
+                            : undefined
                     }
                     {...cardProps}
                 />
@@ -165,7 +234,15 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
                     className='prophecy-toggle'
                     aria-label={t('Prophecies')}
                     aria-expanded={Boolean(open)}
-                    onClick={() => setOpen(open ? null : boardArea(name).backdrop)}
+                    onClick={() => {
+                        if (open) {
+                            setOpen(null);
+                        } else if (usesSheets && isController && !actionable && firstPile) {
+                            setUnderOf(firstPile.uuid);
+                        } else {
+                            setOpen(boardArea(name).backdrop);
+                        }
+                    }}
                 >
                     {grid(false)}
                 </button>
@@ -186,10 +263,28 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
                         <div className='prophecy-sheet-title'>
                             {t("{{name}}'s prophecies", { name })}
                         </div>
-                        {grid(true)}
+                        {/* Closing the overlay to show a pile would leave a prophecy choice unanswerable */}
+                        {grid(true, !selecting)}
                     </div>,
                     document.body
                 )}
+            {underProphecy && underCards.length > 0 && (
+                <div
+                    className='prophecy-pile'
+                    style={{ '--pile-cards': Math.min(underCards.length, 5) }}
+                >
+                    <CardPilePopup
+                        {...pileProps}
+                        cards={underCards}
+                        group={prophecyGroup}
+                        houses={undefined}
+                        onCloseClick={() => setUnderOf(null)}
+                        source={pileSource(underProphecy)}
+                        storageName='prophecy-pile'
+                        title={t(underProphecy.name)}
+                    />
+                </div>
+            )}
         </div>
     );
 };

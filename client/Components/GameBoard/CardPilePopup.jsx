@@ -10,6 +10,7 @@ const CardPilePopup = ({
     cardBack,
     cards,
     disableMouseOver,
+    group,
     hasActiveHouse,
     houses,
     isMe,
@@ -25,6 +26,7 @@ const CardPilePopup = ({
     popupMenu,
     size,
     source,
+    storageName,
     title
 }) => {
     const inSheet = usePopupHost() === 'sheet';
@@ -140,9 +142,11 @@ const CardPilePopup = ({
             size={size}
             title={inSheet ? title : popupTitle}
             name={source}
+            storageName={storageName}
             onCloseClick={onCloseClick}
             side={popupLocation}
             playerName={playerName}
+            group={group}
         >
             <Droppable source={source}>
                 <div className={popupClass} onClick={(event) => event.stopPropagation()}>

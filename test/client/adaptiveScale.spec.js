@@ -121,6 +121,15 @@ describe('computeScales', function () {
         expect(large.card).toBeGreaterThan(normal.card);
     });
 
+    it('draws a hand in the strip at the size of the piles beside it', function () {
+        for (const scales of [
+            computeScales({ mode: 'wide', width: 1100, height: 900, widestRow: 8, cardScale: 1.4 }),
+            computeScales({ mode: 'short', width: 800, height: 400, widestRow: 4 })
+        ]) {
+            expect(scales.hand).toBe(scales.pile);
+        }
+    });
+
     it('fits to steps of 0.05', function () {
         const { card, pile, hand } = computeScales({ ...phone, widestRow: 5 });
         for (const scale of [card, pile, hand]) {

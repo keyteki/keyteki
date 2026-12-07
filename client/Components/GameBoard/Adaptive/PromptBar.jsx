@@ -42,7 +42,7 @@ const PhaseTrack = ({ phase, compact }) => {
     if (phase === 'setup') {
         return <div className='prompt-track'>{t('Setup')}</div>;
     }
-    const current = TurnSteps.findIndex((step) => step.phase === phase);
+    const current = TurnSteps.findIndex((step) => step.phases.includes(phase));
 
     return (
         <ol ref={trackRef} className='prompt-track'>
@@ -50,7 +50,7 @@ const PhaseTrack = ({ phase, compact }) => {
                 const label = t(step.label);
                 return (
                     <li
-                        key={step.phase}
+                        key={step.label}
                         aria-current={index === current ? 'step' : undefined}
                         className={classNames({
                             current: index === current,
@@ -76,6 +76,14 @@ const ButtonIcon = ({ icon }) =>
 
 const ShortcutKey = ({ shortcut }) =>
     shortcut ? <kbd className='prompt-key'>{shortcut}</kbd> : null;
+
+const PendingSpinner = () => (
+    <Spinner
+        size='sm'
+        color='current'
+        className='prompt-pending pointer-events-none absolute right-1 top-1 size-3'
+    />
+);
 
 const Chip = ({ button, full, onPress, onMouseOver, onMouseOut }) => (
     <button
@@ -104,13 +112,7 @@ const Chip = ({ button, full, onPress, onMouseOver, onMouseOut }) => (
         <ShortcutKey shortcut={button.shortcut} />
         {button.icon && <ButtonIcon icon={button.icon} />}
         <span className='truncate'>{button.text}</span>
-        {button.pending && (
-            <Spinner
-                size='sm'
-                color='current'
-                className='pointer-events-none absolute right-1 top-1 size-3'
-            />
-        )}
+        {button.pending && <PendingSpinner />}
     </button>
 );
 
@@ -147,13 +149,7 @@ const HouseChips = ({ buttons, onPress }) => {
                         <ShortcutKey shortcut={button.shortcut} />
                         <img src={Constants.HouseIconPaths[house]} alt='' />
                         <span>{t(house)}</span>
-                        {button.pending && (
-                            <Spinner
-                                size='sm'
-                                color='current'
-                                className='pointer-events-none absolute right-1 top-1 size-3'
-                            />
-                        )}
+                        {button.pending && <PendingSpinner />}
                     </button>
                 );
             })}
@@ -407,7 +403,7 @@ const PromptBar = ({
         mode,
         chips.length
     ]);
-    const overflow = shown < chips.length;
+    const overflow = !panel && shown < chips.length;
 
     const press = (button, event) => {
         setMoreOpen(false);
@@ -526,8 +522,12 @@ const PromptBar = ({
                                 <Chip key={index} button={button} {...chipProps} />
                             ))}
                         </div>
-                        <div className={classNames('prompt-chips', { stacked })}>
-                            {chips.slice(0, shown).map((button, index) => (
+                        <div
+                            className={classNames('prompt-chips', {
+                                stacked: stacked || panel
+                            })}
+                        >
+                            {chips.slice(0, panel ? chips.length : shown).map((button, index) => (
                                 <Chip key={index} button={button} {...chipProps} />
                             ))}
                             {overflow && (
