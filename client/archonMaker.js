@@ -222,7 +222,9 @@ async function cacheImages() {
     cachePromise = (async () => {
         await Promise.all([
             // Fabric caches the width of each character, so measuring before a font arrives fixes the wrong widths
-            ...['PoppinsMedium', 'Bombardier'].map((font) => document.fonts?.load(`20px ${font}`)),
+            ...['PoppinsMedium', 'Bombardier'].map((font) =>
+                document.fonts?.load(`20px ${font}`).catch(() => undefined)
+            ),
             loadEntries(Object.entries(Constants.HouseIconPaths), HouseIcons),
             loadEntries(Object.entries(Constants.CardTypesPaths), CardTypesIcons),
             loadEntries(Object.entries(Constants.IdBackHousePaths), IdBackHouseIcons),
@@ -282,7 +284,10 @@ async function cacheImages() {
         Tokens.ModifiedPower = modifiedPowerToken;
         Tokens.armor = armorToken;
         cacheLoaded = true;
-    })();
+    })().catch((error) => {
+        cachePromise = undefined;
+        throw error;
+    });
 
     return cachePromise;
 }
