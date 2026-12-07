@@ -828,35 +828,47 @@ pre {
     height: 100% !important;
 }
 
-.menu {
+.card-menu {
     position: absolute;
     width: 200px;
     left: 58px;
     top: -5px;
-    font-size: 12px;
-    line-height: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    border-radius: min(32px, calc(var(--radius-2xl) + 6px));
+    background: var(--overlay);
+    box-shadow: var(--overlay-shadow);
+    font-size: var(--text-sm);
     z-index: 200;
 }
 
-.menu-item {
-    border: 1px solid var(--border);
-    padding: 3px 6px;
-    border-radius: 4px;
-    margin-bottom: 4px;
+/* Drawn like HeroUI's menu items, whose .menu-item class this must not share */
+.card-menu-item {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-2xl);
     cursor: pointer;
-    background: color-mix(in oklab, var(--surface) 76%, var(--overlay));
     color: var(--foreground);
+    transition: transform 250ms var(--ease-out-quart);
 }
-.menu-item:hover {
-    border-color: var(--link);
+.card-menu-item:active {
+    transform: scale(0.98);
 }
-.menu-item.disabled {
-    background-color: color-mix(in oklab, var(--surface) 75%, black);
-    color: color-mix(in oklab, var(--foreground) 45%, transparent);
+@media (hover: hover) {
+    .card-menu-item:hover {
+        background: var(--default);
+    }
+}
+.card-menu-item.disabled {
+    opacity: 0.5;
     cursor: not-allowed;
 }
-.menu-item.disabled:hover {
-    border-color: var(--border);
+.card-menu-item.disabled:hover {
+    background: none;
 }
 
 .text {
@@ -1187,7 +1199,8 @@ pre {
     height: auto;
     z-index: 19;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    padding-top: 0.5rem;
     pointer-events: none;
 }
 .drop-target.flank-left {
@@ -1196,6 +1209,14 @@ pre {
 }
 .drop-target.flank-right {
     right: 0;
+}
+.player-board .drop-target.flank-thirds {
+    width: 30%;
+}
+.player-board .drop-target.flank-deploy {
+    left: 30%;
+    width: 40%;
+    border-right: 2px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
 }
 .flank-label {
     position: relative;
@@ -1224,7 +1245,7 @@ pre {
     position: relative;
     margin: 5px;
 }
-.game-board .menu {
+.game-board .card-menu {
     position: absolute;
     margin-left: 10px;
 }
@@ -1790,6 +1811,15 @@ span.stat-digit {
     .ability-targeting-targets {
         @apply flex min-w-0 flex-row items-center;
     }
+    .ability-targeting.compact {
+        @apply mb-0 w-auto shrink-0 gap-1 text-[0.625rem];
+    }
+    .ability-targeting.compact .ability-targeting-source {
+        @apply gap-1;
+    }
+    .ability-targeting.compact .ability-targeting-card {
+        @apply h-9 w-[1.6rem];
+    }
 }
 
 .card-pile {
@@ -2327,7 +2357,17 @@ span.stat-digit {
     height: 1.375rem;
     padding-block: 0.125rem;
 }
+.prompt-dock-head-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.prompt-dock-head-row:has(.ability-targeting) {
+    padding-left: 0.5rem;
+}
 .prompt-dock-head {
+    flex: 1;
+    min-width: 0;
     padding: 0.125rem 0.5rem 0;
     text-align: center;
 }

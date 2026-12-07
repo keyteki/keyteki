@@ -1,7 +1,6 @@
 import {
     faCogs,
     faComment,
-    faCopy,
     faEye,
     faEyeSlash,
     faKeyboard,
@@ -9,13 +8,14 @@ import {
     faPlus,
     faWrench
 } from '@fortawesome/free-solid-svg-icons';
-import { Popover, toast } from '@heroui/react';
+import { Popover } from '@heroui/react';
 import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { gameSendMessage } from '../../redux/socketActions';
 import Icon from '../Icon';
+import Button from '../Site/Button';
 
 import { Constants } from '../../constants';
 import UserAvatar from '../Site/UserAvatar';
@@ -150,23 +150,6 @@ const PlayerStats = ({
         return title[0].toUpperCase() + title.slice(1);
     };
 
-    const writeChatToClipboard = (event) => {
-        event?.preventDefault();
-        const messagePanel = document.querySelector('.game-log');
-        if (!messagePanel) {
-            toast.danger('Could not find game chat to copy.');
-            return;
-        }
-        if (!navigator.clipboard || !navigator.clipboard.writeText) {
-            toast.danger('Clipboard access is unavailable in this browser.');
-            return;
-        }
-        navigator.clipboard
-            .writeText(messagePanel.innerText)
-            .then(() => toast.success('Copied game chat to clipboard'))
-            .catch((err) => toast.danger(`Could not copy game chat: ${err}`));
-    };
-
     return (
         <div
             className={classNames('player-stats', boardZoom, { active: activePlayer })}
@@ -243,61 +226,50 @@ const PlayerStats = ({
                     items={[
                         showManualMode && {
                             key: 'mute',
-                            priority: 3,
+                            group: 'watch',
                             icon: muteSpectators ? faEyeSlash : faEye,
                             label: t(muteSpectators ? 'Unmute spectators' : 'Mute spectators'),
                             run: onMuteClick
                         },
-                        {
-                            key: 'copy',
-                            priority: 4,
-                            icon: faCopy,
-                            label: t('Copy the game log'),
-                            run: writeChatToClipboard
-                        },
                         showManualMode && {
                             key: 'manual',
-                            priority: 2,
+                            group: 'tools',
                             icon: faWrench,
                             label: t('Manual Mode'),
-                            named: true,
-                            className: classNames({ 'manual-mode-indicator': manualMode }),
-                            menuClassName: classNames({ 'text-danger': manualMode }),
+                            danger: manualMode,
                             run: onManualModeClick
                         },
                         showManualMode && {
                             key: 'settings',
-                            priority: 1,
+                            group: 'tools',
                             icon: faCogs,
                             label: t('Settings'),
-                            named: true,
                             run: onSettingsClick
                         },
                         onShortcutsClick && {
                             key: 'shortcuts',
-                            priority: 6,
+                            group: 'tools',
                             icon: faKeyboard,
                             label: t('Keyboard shortcuts'),
                             run: onShortcutsClick
                         }
                     ].filter(Boolean)}
                     after={
-                        <div className='state'>
-                            <a
-                                href='#'
-                                onClick={onMessagesClick}
-                                className='pl-1'
-                                title={t('Chat')}
-                                aria-label={t('Chat')}
-                            >
-                                <Icon icon={faComment}></Icon>
-                                {numMessages > 0 && (
-                                    <span className='ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[color:var(--brand)] px-1 text-xs text-[color:var(--accent-foreground)]'>
-                                        {numMessages}
-                                    </span>
-                                )}
-                            </a>
-                        </div>
+                        <Button
+                            isIconOnly
+                            size='sm'
+                            variant='ghost'
+                            className='relative h-full w-9 min-w-7 overflow-visible rounded-none'
+                            title={t('Chat')}
+                            onPress={onMessagesClick}
+                        >
+                            <Icon icon={faComment} className='text-base' />
+                            {numMessages > 0 && (
+                                <span className='absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white'>
+                                    {numMessages > 99 ? '99+' : numMessages}
+                                </span>
+                            )}
+                        </Button>
                     }
                 />
             )}

@@ -6,7 +6,24 @@ import { useTranslation } from 'react-i18next';
 
 import { canDrop as canDropOn } from './dropTargets';
 
-const Droppable = ({ children, className: outerClass, source, flank, flanks }) => {
+const flankLabels = {
+    left: 'Left flank',
+    right: 'Right flank'
+};
+const shortLabels = {
+    left: 'Left',
+    deploy: 'Deploy',
+    right: 'Right'
+};
+
+const Droppable = ({
+    children,
+    className: outerClass,
+    source,
+    flank,
+    creatureCount = 0,
+    withDeploy = false
+}) => {
     const { t } = useTranslation();
     const { active, isOver, setNodeRef } = useDroppable({
         id: useUniqueId(`drop-${source}${flank ? `-${flank}` : ''}`),
@@ -21,7 +38,9 @@ const Droppable = ({ children, className: outerClass, source, flank, flanks }) =
             target: source,
             manualMode: drag.manualMode
         });
-    const split = flanks && canDrop && drag.card.type === 'creature';
+    const split = creatureCount > 0 && canDrop && drag.card.type === 'creature';
+    // Deploying needs a creature on each side of the new one
+    const deploy = split && creatureCount > 1 && (drag.card.canDeploy || !!drag.manualMode);
 
     const className = classNames('overlay', {
         'drop-ok': isOver && canDrop,
@@ -33,7 +52,8 @@ const Droppable = ({ children, className: outerClass, source, flank, flanks }) =
     const dropClass = classNames('drop-target', outerClass, {
         [source]: source !== 'play area',
         'flank-zone': flank,
-        [`flank-${flank}`]: flank
+        [`flank-${flank}`]: flank,
+        'flank-thirds': flank && withDeploy
     });
 
     return (
@@ -41,13 +61,14 @@ const Droppable = ({ children, className: outerClass, source, flank, flanks }) =
             <div className={className} />
             {flank && (
                 <span className='flank-label'>
-                    {flank === 'left' ? t('Left flank') : t('Right flank')}
+                    {t(withDeploy ? shortLabels[flank] : flankLabels[flank])}
                 </span>
             )}
             {split && (
                 <>
-                    <Droppable source={source} flank='left' />
-                    <Droppable source={source} flank='right' />
+                    <Droppable source={source} flank='left' withDeploy={deploy} />
+                    {deploy && <Droppable source={source} flank='deploy' withDeploy />}
+                    <Droppable source={source} flank='right' withDeploy={deploy} />
                 </>
             )}
             {children}

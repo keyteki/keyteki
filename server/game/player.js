@@ -322,7 +322,8 @@ class Player extends GameObject {
      * @param {String} cardId - the uuid of the dropped card
      * @param {String} source
      * @param {String} target
-     * @param {String} [flank] - 'left' or 'right', when a creature was dropped on that flank of the play area
+     * @param {String} [flank] - 'left' or 'right' when a creature was dropped on that flank of the play area, or
+     * 'deploy' when it was dropped between creatures
      */
     drop(cardId, source, target, flank) {
         let sourceList = this.getSourceList(source);
@@ -365,12 +366,13 @@ class Player extends GameObject {
         );
 
         if (target === 'play area') {
-            if (card.type === 'creature' && flank) {
+            if (card.type === 'creature' && (flank === 'left' || flank === 'right')) {
                 this.moveCard(card, 'play area', { left: flank === 'left' });
             } else if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
                 let choices = ['Left', 'Right'];
 
                 if (this.creaturesInPlay.length > 1) {
+                    choices = flank === 'deploy' ? [] : choices;
                     choices.push('Deploy Left');
                     choices.push('Deploy Right');
                 }

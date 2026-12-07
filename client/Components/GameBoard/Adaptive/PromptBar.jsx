@@ -253,7 +253,16 @@ const OneLine = ({ className, text, children }) => {
     );
 };
 
-const DockBar = ({ prompt, heading, waiting, selecting, options, optionCount, promptKey }) => {
+const DockBar = ({
+    prompt,
+    heading,
+    waiting,
+    selecting,
+    options,
+    optionCount,
+    promptKey,
+    targeting
+}) => {
     const { t } = useTranslation();
     const waitingForServer = useWaitingForServer();
     const layerRef = useRef(null);
@@ -304,17 +313,20 @@ const DockBar = ({ prompt, heading, waiting, selecting, options, optionCount, pr
                 <TrackOrLog feed={heading.feed}>
                     <PhaseTrack phase={heading.phase} compact />
                 </TrackOrLog>
-                <div className='prompt-dock-head'>
-                    <div className='prompt-title'>
-                        {waitingForServer ? <WaitingChip inline /> : prompt.title}
+                <div className='prompt-dock-head-row'>
+                    {targeting}
+                    <div className='prompt-dock-head'>
+                        <div className='prompt-title'>
+                            {waitingForServer ? <WaitingChip inline /> : prompt.title}
+                        </div>
+                        <OneLine
+                            className={classNames('prompt-text', { waiting })}
+                            text={prompt.lines.join(' ')}
+                        >
+                            {prompt.lines.join(' ')}
+                            {heading.selected}
+                        </OneLine>
                     </div>
-                    <OneLine
-                        className={classNames('prompt-text', { waiting })}
-                        text={prompt.lines.join(' ')}
-                    >
-                        {prompt.lines.join(' ')}
-                        {heading.selected}
-                    </OneLine>
                 </div>
                 <div className={classNames('prompt-options', { 'drawn-back': drawnBack })}>
                     <div ref={layerRef} className='prompt-options-layer' aria-hidden={drawnBack}>
@@ -417,6 +429,16 @@ const PromptBar = ({
                 selecting={selecting}
                 promptKey={promptKey}
                 optionCount={buttons.length}
+                targeting={
+                    targeting && (
+                        <PromptTargeting
+                            control={targeting}
+                            compact
+                            onMouseOver={onMouseOver}
+                            onMouseOut={onMouseOut}
+                        />
+                    )
+                }
                 options={
                     <>
                         {houseChoice && <HouseChips buttons={houseButtons} onPress={press} />}
@@ -462,9 +484,10 @@ const PromptBar = ({
                 <PhaseTrack phase={phase} compact={mode !== 'panel'} />
             </TrackOrLog>
             <div className='prompt-body'>
-                {targeting && panel && (
+                {targeting && (
                     <PromptTargeting
                         control={targeting}
+                        compact={!panel}
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                     />

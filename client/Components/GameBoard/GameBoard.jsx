@@ -498,8 +498,7 @@ const Board = ({ cards, currentGame, user }) => {
         }
     }, [chatFocusAsked]);
 
-    const onManualModeClick = (event) => {
-        event?.preventDefault();
+    const onManualModeClick = () => {
         sendGameMessage('toggleManualMode');
     };
 

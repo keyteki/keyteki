@@ -34,9 +34,40 @@ describe('Dropping a creature on a flank', function () {
         expect(this.player1).toHavePrompt('Which flank do you want to place this creature on?');
     });
 
-    it('still asks a creature with deploy, so it can be deployed', function () {
-        this.drop(this.lionBautrem, 'left');
+    it('plays a creature with deploy on the flank it was dropped on', function () {
+        this.drop(this.lionBautrem, 'right');
+        expect(this.player1.player.creaturesInPlay[2]).toBe(this.lionBautrem);
+        expect(this.player1).toHavePrompt('Choose a card to play, discard or use');
+    });
+
+    it('offers only the deploy choices when dropped between creatures', function () {
+        this.drop(this.lionBautrem, 'deploy');
         expect(this.player1).toHavePromptButton('Deploy Left');
+        expect(this.player1).toHavePromptButton('Deploy Right');
+        expect(this.player1).not.toHavePromptButton('Left');
+        expect(this.player1).not.toHavePromptButton('Right');
+        this.player1.clickPrompt('Deploy Left');
+        this.player1.clickCard(this.greyMonk);
+        expect(this.player1.player.creaturesInPlay[1]).toBe(this.lionBautrem);
+    });
+
+    it('offers every choice when a creature without deploy is dropped between creatures', function () {
+        this.drop(this.sequis, 'deploy');
+        expect(this.player1).toHavePrompt('Which flank do you want to place this creature on?');
+        expect(this.player1).toHavePromptButton('Left');
+    });
+
+    it('tells the client which creatures in hand can deploy', function () {
+        expect(this.lionBautrem.getSummary(this.player1.player).canDeploy).toBe(true);
+        expect(this.sequis.getSummary(this.player1.player).canDeploy).toBe(false);
+        expect(this.lionBautrem.getSummary(this.player2.player).canDeploy).toBeUndefined();
+    });
+
+    it('offers only the deploy choices in manual mode when dropped between creatures', function () {
+        this.game.manualMode = true;
+        this.drop(this.sequis, 'deploy');
+        expect(this.player1).toHavePromptButton('Deploy Right');
+        expect(this.player1).not.toHavePromptButton('Left');
     });
 
     it('places it on that flank in manual mode', function () {

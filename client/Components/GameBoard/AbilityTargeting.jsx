@@ -42,11 +42,14 @@ const AbilityTargeting = (props) => {
     const count = props.targets.length;
     // Overlap margin: spread cards across available width, overlapping when
     // they don't fit. 100% = parent width, 4rem = card width (w-16).
-    const overlapMargin =
-        count > 1 ? { marginLeft: `calc((100% - ${count} * 4rem) / ${count - 1})` } : undefined;
+    const overlapMargin = props.compact
+        ? { marginLeft: '-0.75rem' }
+        : count > 1
+        ? { marginLeft: `calc((100% - ${count} * 4rem) / ${count - 1})` }
+        : undefined;
 
     return (
-        <div className='ability-targeting'>
+        <div className={`ability-targeting${props.compact ? ' compact' : ''}`}>
             {props.source?.image && (
                 <div className='ability-targeting-source'>
                     {renderSimpleCard(props.source)}
@@ -54,7 +57,11 @@ const AbilityTargeting = (props) => {
                 </div>
             )}
             {count > 0 && (
-                <div className={`ability-targeting-targets${count > 1 ? ' flex-1' : ''}`}>
+                <div
+                    className={`ability-targeting-targets${
+                        count > 1 && !props.compact ? ' flex-1' : ''
+                    }`}
+                >
                     {props.targets.map((target, index) => (
                         <React.Fragment key={target.uuid || index}>
                             {renderSimpleCard(target, index > 0 ? overlapMargin : undefined)}
@@ -68,6 +75,7 @@ const AbilityTargeting = (props) => {
 
 AbilityTargeting.displayName = 'AbilityTargeting';
 AbilityTargeting.propTypes = {
+    compact: PropTypes.bool,
     onMouseOut: PropTypes.func,
     onMouseOver: PropTypes.func,
     source: PropTypes.object,

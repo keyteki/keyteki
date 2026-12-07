@@ -108,7 +108,8 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
         .filter((card) => card.code)
         .map((card) => card.uuid)
         .join(',');
-    const seenRef = useRef(new Set());
+    // Cards already shown when the board loads don't open the fan, only ones revealed after
+    const seenRef = useRef(new Set(shownToUs ? shownToUs.split(',') : []));
 
     const open = useCallback(() => {
         if (cards.length === 0) {

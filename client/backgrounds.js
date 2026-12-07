@@ -20,8 +20,11 @@ export const boardBackgroundUrl = (settings) => {
         return settings.customBackgroundUrl;
     }
 
+    // Older settings may name a house by its id, or the blank background as blank
+    const name = settings?.background === 'blank' ? 'none' : settings?.background;
+    const house = Constants.Houses.indexOf(name);
+    const wanted = house >= 0 ? Constants.HousesNames[house] : name;
     return (
-        BuiltInBackgrounds.find((background) => background.name === settings?.background)
-            ?.imageUrl ?? KeyforgeBg
+        BuiltInBackgrounds.find((background) => background.name === wanted)?.imageUrl ?? KeyforgeBg
     );
 };

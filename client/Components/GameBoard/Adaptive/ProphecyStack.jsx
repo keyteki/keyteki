@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -111,9 +111,18 @@ const ProphecyStack = ({ player, isController, ...cardProps }) => {
             setOpen(null);
         }
     }, [phone]);
+    const openedToSelect = useRef(false);
+    const openRef = useRef(open);
+    openRef.current = open;
     useEffect(() => {
         if (phone && selecting) {
-            setOpen(boardArea(name).backdrop);
+            if (!openRef.current) {
+                openedToSelect.current = true;
+                setOpen(boardArea(name).backdrop);
+            }
+        } else if (openedToSelect.current) {
+            openedToSelect.current = false;
+            setOpen(null);
         }
     }, [phone, selecting, name]);
 

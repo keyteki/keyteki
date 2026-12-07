@@ -135,9 +135,8 @@ const PlayerBoard = (props) => {
         <div className={className} data-flip-owner={props.owner}>
             <Droppable
                 source='play area'
-                flanks={
-                    props.isMe &&
-                    rows.some((row) => row.name === 'creatures' && row.cards.length > 0)
+                creatureCount={
+                    props.isMe ? rows.find((row) => row.name === 'creatures')?.cards.length ?? 0 : 0
                 }
             >
                 {rows.map((row) => (

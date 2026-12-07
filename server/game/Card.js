@@ -1055,6 +1055,22 @@ class Card extends EffectSource {
         return !!this.getKeywordValue(keyword);
     }
 
+    giganticOtherHalfHasKeyword(keyword) {
+        if (!this.gigantic || !this.controller) {
+            return false;
+        }
+        const otherHalf = this.controller.allCards.find((c) => c.id === this.compositeId);
+        return !!(otherHalf && otherHalf.printedKeywords[keyword]);
+    }
+
+    canDeploy(context) {
+        return (
+            this.anyEffect('enterPlayAnywhere', context) ||
+            this.hasKeyword('deploy') ||
+            this.giganticOtherHalfHasKeyword('deploy')
+        );
+    }
+
     getKeywordValue(keyword) {
         keyword = keyword.toLowerCase();
         if (this.getEffects('removeKeyword').includes(keyword)) {
@@ -1595,6 +1611,10 @@ class Card extends EffectSource {
             uuid: this.uuid, // TODO - fix vulnerability with token cards
             isToken: !!tokenCard,
             activeProphecy: this.activeProphecy,
+            canDeploy:
+                isController && this.location === 'hand' && this.type === 'creature'
+                    ? this.canDeploy()
+                    : undefined,
             canActivateProphecy:
                 this.type === 'prophecy' ? this.controller.canActivateProphecy(this) : false,
             accolades: (this.owner.deckData.accolades || []).filter((a) => a.shown)

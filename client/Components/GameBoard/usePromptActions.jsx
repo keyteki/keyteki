@@ -219,8 +219,9 @@ export const PromptLookup = ({ control, cards, onSelected }) => {
     );
 };
 
-export const PromptTargeting = ({ control, onMouseOver, onMouseOut }) => (
+export const PromptTargeting = ({ control, compact, onMouseOver, onMouseOut }) => (
     <AbilityTargeting
+        compact={compact}
         source={control.source}
         targets={control.targets}
         onMouseOver={onMouseOver}
