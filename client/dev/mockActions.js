@@ -207,6 +207,18 @@ export const playDropped = (game, name, uuid, target) => {
     playCard(game, name, card);
 };
 
+const fightWith = (game, card, target) => {
+    card.exhausted = true;
+    card.tokens = { ...card.tokens, damage: (card.tokens?.damage ?? 0) + 1 };
+    target.tokens = { ...target.tokens, damage: (target.tokens?.damage ?? 0) + 2 };
+    const id = (game.fights?.at(-1)?.id ?? 0) + 1;
+    game.fights = [
+        ...(game.fights ?? []),
+        { id, attacker: card.uuid, defender: target.uuid }
+    ].slice(-3);
+    log(game, card, ' fights ', target);
+};
+
 export const withUses = (game, name) => {
     const ready = (card) => card.type === 'creature' && !card.exhausted;
     const opponent = opponentOf(game, name);
@@ -241,8 +253,7 @@ const applyDropped = (game, name, uuid, use, targetUuid) => {
             (one) => one.uuid === targetUuid
         );
         if (target) {
-            target.tokens = { ...target.tokens, damage: (target.tokens?.damage ?? 0) + 1 };
-            log(game, who(name), ' fights ', target, ' with ', card);
+            fightWith(game, card, target);
         }
     }
 };
@@ -480,15 +491,7 @@ export const mockActions = {
                 const card = firstCreature(game, name, (one) => !one.exhausted);
                 const target = firstCreature(game, opponentOf(game, name));
                 if (card && target) {
-                    card.exhausted = true;
-                    card.tokens = { ...card.tokens, damage: (card.tokens.damage ?? 0) + 1 };
-                    target.tokens = { ...target.tokens, damage: (target.tokens.damage ?? 0) + 2 };
-                    const id = (game.fights?.at(-1)?.id ?? 0) + 1;
-                    game.fights = [
-                        ...(game.fights ?? []),
-                        { id, attacker: card.uuid, defender: target.uuid }
-                    ].slice(-3);
-                    log(game, card, ' fights ', target);
+                    fightWith(game, card, target);
                 }
             }
         },

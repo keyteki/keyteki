@@ -73,6 +73,138 @@ const strike = (from, to) => {
     );
 };
 
+const lungeTime = 620;
+const contactAt = 0.42;
+const reach = 0.35;
+
+const surfaceOf = (uuid) => cardEl(uuid)?.querySelector('[data-card-surface]') ?? null;
+
+const copySurface = (surface) => {
+    const copy = surface.cloneNode(true);
+    // A cloned canvas starts blank, and in-play cards are drawn on one
+    const canvases = surface.querySelectorAll('canvas');
+    copy.querySelectorAll('canvas').forEach((canvas, index) => {
+        canvas.getContext('2d')?.drawImage(canvases[index], 0, 0);
+    });
+    copy.style.margin = '0';
+    copy.style.visibility = 'visible';
+    return copy;
+};
+
+// The attacker is drawn above the board, as a crowded row clips whatever leaves it
+const lunge = (uuid, contact) => {
+    const surface = surfaceOf(uuid);
+    if (!surface) {
+        return false;
+    }
+    const home = centre(surface.getBoundingClientRect());
+    const turning = surface.getAnimations().filter((animation) => animation.id === 'turn');
+    turning.forEach((animation) => animation.cancel());
+    const startAngle = turning.length > 0 ? '-90deg' : '0deg';
+
+    const width = surface.offsetWidth;
+    const height = surface.offsetHeight;
+    const host = document.createElement('div');
+    host.className = 'fight-lunge';
+    place(host, home, width, height);
+    host.append(copySurface(surface));
+    document.body.append(host);
+    surface.style.visibility = 'hidden';
+
+    const start = centre(capturedCard(uuid) ?? surface.getBoundingClientRect());
+    const at = (point) => `${point.x - home.x}px ${point.y - home.y}px`;
+    const pulled = {
+        x: contact.x - (contact.x - start.x) * 0.06,
+        y: contact.y - (contact.y - start.y) * 0.06
+    };
+    // translate and scale rather than transform, which would be turned along with the card
+    const animation = host.animate(
+        [
+            {
+                translate: at(start),
+                rotate: startAngle,
+                easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)'
+            },
+            {
+                translate: at(contact),
+                scale: '1.08',
+                rotate: startAngle,
+                offset: contactAt,
+                easing: 'ease-out'
+            },
+            { translate: at(pulled), scale: '0.97', rotate: startAngle, offset: contactAt + 0.1 },
+            {
+                translate: at(start),
+                scale: '1',
+                rotate: startAngle,
+                offset: 0.8,
+                easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)'
+            },
+            { translate: '0px 0px', scale: '1', rotate: '0deg' }
+        ],
+        { duration: lungeTime, easing: 'ease-in-out' }
+    );
+    animation.onfinish = animation.oncancel = () => {
+        host.remove();
+        surface.style.visibility = '';
+    };
+    return true;
+};
+
+const knock = (uuid, toward, delay) => {
+    const distance = Math.hypot(toward.x, toward.y) || 1;
+    const push = { x: (toward.x / distance) * 16, y: (toward.y / distance) * 16 };
+    const tilt = toward.x >= 0 ? 4 : -4;
+    surfaceOf(uuid)?.animate(
+        [
+            { translate: '0 0', rotate: '0deg' },
+            { translate: `${push.x}px ${push.y}px`, rotate: `${tilt}deg`, offset: 0.25 },
+            { translate: `${-push.x * 0.2}px ${-push.y * 0.2}px`, rotate: '0deg', offset: 0.65 },
+            { translate: '0 0', rotate: '0deg' }
+        ],
+        { id: 'fight-knock', duration: 380, delay, easing: 'ease-out', composite: 'add' }
+    );
+};
+
+const ring = (at, delay) => {
+    const el = document.createElement('div');
+    el.className = 'fight-impact';
+    place(el, at, 70);
+    document.body.append(el);
+    finish(
+        el.animate(
+            [
+                { transform: 'scale(0.3)', opacity: 0.9 },
+                { transform: 'scale(1.6)', opacity: 0 }
+            ],
+            { duration: impact * 0.6, delay, easing: 'ease-out', fill: 'backwards' }
+        ),
+        el
+    );
+};
+
+const damageNumber = (at, dealt, delay) => {
+    if (dealt <= 0) {
+        return;
+    }
+    const number = document.createElement('div');
+    number.className = 'fight-damage';
+    number.textContent = `−${dealt}`;
+    place(number, at, 80, 40);
+    document.body.append(number);
+    finish(
+        number.animate(
+            [
+                { transform: 'translateY(0) scale(0.6)', opacity: 0 },
+                { transform: 'translateY(-10px) scale(1.25)', opacity: 1, offset: 0.2 },
+                { transform: 'translateY(-44px) scale(1)', opacity: 0 }
+            ],
+            { duration: impact * 1.4, delay, easing: 'ease-out', fill: 'backwards' }
+        ),
+        number
+    );
+};
+
 const hit = (uuid, at, dealt) => {
     const ring = document.createElement('div');
     ring.className = 'fight-impact';
@@ -149,13 +281,37 @@ export const playFights = (before, after, fights) => {
             const now = damageOf(after, uuid);
             return { dealt: now.inPlay ? now.damage - was.damage : 0, destroyed: !now.inPlay };
         };
-        strike(a, d);
-        hit(fight.defender, d, dealtTo(fight.defender).dealt);
+        const struck = dealtTo(fight.defender);
         const back = dealtTo(fight.attacker);
-        if (back.dealt > 0 || back.destroyed) {
-            strike(d, a);
-            hit(fight.attacker, a, back.dealt);
+
+        // A creature dragged onto its target is let go there, and hits from where it was dropped
+        const dropped = capturedCard(fight.attacker)?.carried;
+        const start = dropped ? centre(capturedCard(fight.attacker)) : a;
+        const dx = d.x - start.x;
+        const dy = d.y - start.y;
+        const contact = {
+            x: start.x + dx * (1 - reach),
+            y: start.y + dy * (1 - reach)
+        };
+        const meet = { x: start.x + dx * (1 - reach / 2), y: start.y + dy * (1 - reach / 2) };
+
+        if (!dropped && !lunge(fight.attacker, contact)) {
+            strike(a, d);
+            hit(fight.defender, d, struck.dealt);
+            if (back.dealt > 0 || back.destroyed) {
+                strike(d, a);
+                hit(fight.attacker, a, back.dealt);
+            }
+            continue;
         }
+
+        const delay = dropped ? 0 : lungeTime * contactAt;
+        ring(meet, delay);
+        if (!struck.destroyed) {
+            knock(fight.defender, { x: dx, y: dy }, delay);
+        }
+        damageNumber(d, struck.dealt, delay);
+        damageNumber(a, back.dealt, delay + 120);
     }
 };
 

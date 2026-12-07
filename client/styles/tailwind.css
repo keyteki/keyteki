@@ -1755,6 +1755,15 @@ pre {
 .fight-token {
     filter: drop-shadow(0 2px 4px #000c);
 }
+.fight-lunge {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.5));
+}
+.fight-lunge > .game-card {
+    position: relative;
+}
 .fight-impact {
     border-radius: 9999px;
     border: 3px solid var(--color-danger-solid);
