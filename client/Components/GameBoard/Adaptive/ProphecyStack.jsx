@@ -213,7 +213,11 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
                         setMenuFor((current) => (current === uuid ? null : uuid))
                     }
                     onShowUnder={(uuid) => {
-                        setOpen(null);
+                        // The chooser only opens when selecting changes, so closing it
+                        // here leaves that prompt with nowhere to click.
+                        if (!selecting) {
+                            setOpen(null);
+                        }
                         setUnderOf((current) => (current === uuid ? null : uuid));
                     }}
                     {...cardProps}
@@ -273,8 +277,6 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
                         cards={underCards}
                         group={prophecyGroup}
                         houses={undefined}
-                        manualMode={false}
-                        onCardClick={undefined}
                         onCloseClick={() => setUnderOf(null)}
                         source={pileSource(underProphecy)}
                         storageName='prophecy-pile'
