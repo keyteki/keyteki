@@ -2229,7 +2229,7 @@ span.stat-digit {
     padding-inline-start: calc(var(--card-base-height) * var(--pile-fit) + 1rem);
 }
 .board-root {
-    --board-prompt-width: calc(clamp(12rem, 20vw, 16rem) * 1.15);
+    --board-prompt-width: calc(clamp(12rem, 20vw, 18rem) * 1.15);
 }
 .board-root[data-layout='wide'] .board-play {
     position: relative;
@@ -2246,6 +2246,7 @@ span.stat-digit {
 }
 .prompt-house span {
     max-width: 100%;
+    font-size: calc(1em * var(--shrink, 1));
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -2505,19 +2506,20 @@ span.stat-digit {
 }
 .prompt-track {
     display: flex;
-    justify-content: center;
-    gap: 0.75rem;
+    justify-content: safe center;
+    gap: calc(0.75rem * var(--shrink, 1));
     margin: 0 auto;
     padding: 0.25rem 0.5rem 0.2rem;
     width: min(80%, 36rem);
     border-bottom: 1px solid var(--color-gold-hair);
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: calc(0.75rem * var(--shrink, 1));
     font-weight: 600;
     color: var(--color-ink-faint);
 }
 .prompt-bar.panel .prompt-track {
-    font-size: 0.8125rem;
+    font-size: calc(0.8125rem * var(--shrink, 1));
+    width: min(92%, 36rem);
 }
 .prompt-track li {
     display: flex;

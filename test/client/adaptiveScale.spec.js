@@ -108,7 +108,7 @@ describe('computeScales', function () {
 
     it('keeps room beside the rows for the desktop prompt', function () {
         expect(promptRoomOf('narrow', 390)).toBe(0);
-        expect(promptRoomOf('wide', 1440)).toBeCloseTo(16 * 16 * 1.15);
+        expect(promptRoomOf('wide', 1440)).toBeCloseTo(18 * 16 * 1.15);
         const wide = { mode: 'wide', width: 1100, height: 900, widestRow: 8 };
         expect(
             computeScales({ ...wide, promptRoom: promptRoomOf('wide', 1440) }).card

@@ -17,6 +17,7 @@ import { useWaitingForServer } from '../serverWait';
 import WaitingChip from '../WaitingChip';
 import { TrackOrLog } from './LogFeed';
 import { useLogFeed } from './useLogFeed';
+import { useShrinkToFit } from './useShrinkToFit';
 import { useRenderCount } from '../../../perf';
 
 const keyIcons = Object.fromEntries(
@@ -36,13 +37,15 @@ const stackedChips = 5;
 
 const PhaseTrack = ({ phase, compact }) => {
     const { t } = useTranslation();
+    const trackRef = useRef(null);
+    useShrinkToFit(trackRef, { key: `${phase}|${compact}` });
     if (phase === 'setup') {
         return <div className='prompt-track'>{t('Setup')}</div>;
     }
     const current = TurnSteps.findIndex((step) => step.phase === phase);
 
     return (
-        <ol className='prompt-track'>
+        <ol ref={trackRef} className='prompt-track'>
             {TurnSteps.map((step, index) => {
                 const label = t(step.label);
                 return (
@@ -116,9 +119,16 @@ const houseColumns = (count) => (count <= 3 ? count : count === 4 ? 2 : 3);
 const HouseChips = ({ buttons, onPress }) => {
     const { t } = useTranslation();
     const many = buttons.length > 6;
+    const housesRef = useRef(null);
+    useShrinkToFit(housesRef, {
+        selector: '.prompt-house span',
+        least: 0.7,
+        key: buttons.map((button) => button.house).join(',')
+    });
 
     return (
         <div
+            ref={housesRef}
             className={classNames('prompt-houses', { many })}
             style={many ? undefined : { '--house-columns': houseColumns(buttons.length) }}
             data-prompt-houses=''

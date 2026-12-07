@@ -8,6 +8,7 @@ import { boardRescaleEvent } from './Adaptive/useBoardLayout';
 
 const sizeScales = { small: 0.6, normal: 1, large: 1.4, 'x-large': 2 };
 const cardGap = 7;
+const leastShrink = 0.7;
 
 const scaleOf = (el, fallback) => {
     const value = el && parseFloat(getComputedStyle(el).getPropertyValue('--fit'));
@@ -22,8 +23,12 @@ const useFittedCards = (areaRef, enabled, baseWidth, fallback) => {
             return;
         }
         const measure = () => {
-            const width = baseWidth * scaleOf(area, fallback) + cardGap;
-            setFitted(Math.max(1, Math.floor(((area.clientWidth + cardGap) / width) * 100) / 100));
+            const fit = scaleOf(area, fallback);
+            const slots =
+                Math.floor((area.clientWidth / ((baseWidth + cardGap) * fit)) * 100) / 100;
+            setFitted((current) =>
+                current?.fit === fit && current?.slots === slots ? current : { fit, slots }
+            );
         };
         measure();
         const observer = new ResizeObserver(measure);
@@ -45,10 +50,17 @@ const SquishableCardPanel = (props) => {
     const baseWidth = props.halfSize ? 75 : 65;
     const baseHeight = props.halfSize ? 75 * 0.875 : 91;
     const fitted = useFittedCards(areaRef, props.fitWidth, baseWidth, scale);
-    const maxCards = props.fitWidth && fitted ? Math.min(fitted, props.maxCards) : props.maxCards;
+    const shrink =
+        props.fitWidth && fitted && cards.length > fitted.slots
+            ? Math.max(leastShrink, fitted.slots / cards.length)
+            : 1;
+    const maxCards =
+        props.fitWidth && fitted
+            ? Math.min(Math.max(1, fitted.slots / shrink), props.maxCards)
+            : props.maxCards;
     const unit = (px) => `calc(${px}px * var(--fit, ${scale}))`;
 
-    const needsSquish = cards.length > maxCards;
+    const needsSquish = cards.length > maxCards + 0.01;
     const hasMixOfVisibleCards =
         cards.some((card) => !!card.code) && cards.some((card) => !card.code);
     const sortedCards =
@@ -99,6 +111,7 @@ const SquishableCardPanel = (props) => {
               )}))`
             : `calc(${unit(baseWidth + cardGap)} * ${Math.min(props.maxCards, cards.length || 5)})`,
         height: unit(baseHeight),
+        ...(shrink < 1 ? { '--fit': fitted.fit * shrink } : {}),
         ...(props.style || {})
     };
 

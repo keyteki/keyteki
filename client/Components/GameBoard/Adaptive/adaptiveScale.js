@@ -33,7 +33,7 @@ export const classifyLayout = (size, previous) => {
 
 // The desktop prompt's room beside the play areas, as --board-prompt-width in tailwind.css
 export const promptRoomOf = (mode, viewportWidth, rem = 16) =>
-    mode === 'wide' ? Math.min(Math.max(12 * rem, viewportWidth * 0.2), 16 * rem) * 1.15 : 0;
+    mode === 'wide' ? Math.min(Math.max(12 * rem, viewportWidth * 0.2), 18 * rem) * 1.15 : 0;
 
 export const hidesNavbar = (mode) => mode === 'narrow' || mode === 'short';
 
