@@ -5,6 +5,30 @@ const UseAction = require('../../GameActions/UseAction');
 const ActivateProphecyAction = require('../../GameActions/ActivateProphecyAction');
 
 class ActionWindow extends UiPrompt {
+    static handPlayActions(player, card) {
+        return card.getLegalActions(player).filter((action) => action.title.includes('Play'));
+    }
+
+    static handDiscardContext(player, card) {
+        const discardAction = new DiscardAction(card);
+        const context = discardAction.createContext(player);
+        return discardAction.meetsRequirements(context, []) ? null : context;
+    }
+
+    /**
+     * Whether dropping a card from hand on the play area or the discard does anything, as onCardDragged handles it
+     * @param {import('../../player')} player
+     * @param {import('../../Card')} card
+     * @param {string} to
+     */
+    static handDropActs(player, card, to) {
+        if (to === 'play area') {
+            return ActionWindow.handPlayActions(player, card).length > 0;
+        }
+
+        return to === 'discard' && !!ActionWindow.handDiscardContext(player, card);
+    }
+
     onCardClicked(player, card) {
         if (player === this.game.activePlayer && card.controller === player) {
             if (card.location === 'play area') {
@@ -39,9 +63,7 @@ class ActionWindow extends UiPrompt {
 
         if (player === this.game.activePlayer && card.controller === player && from === 'hand') {
             if (to === 'play area') {
-                const playActions = card
-                    .getLegalActions(player)
-                    .filter((action) => action.title.includes('Play'));
+                const playActions = ActionWindow.handPlayActions(player, card);
                 const playContext = (action) =>
                     Object.assign(action.createContext(player), { droppedOnFlank: flank });
                 if (playActions.length === 1) {
@@ -59,9 +81,8 @@ class ActionWindow extends UiPrompt {
                     });
                 }
             } else if (to === 'discard') {
-                let discardAction = new DiscardAction(card);
-                let context = discardAction.createContext(player);
-                if (!discardAction.meetsRequirements(context, [])) {
+                const context = ActionWindow.handDiscardContext(player, card);
+                if (context) {
                     this.game.resolveAbility(context);
                 }
             } else {

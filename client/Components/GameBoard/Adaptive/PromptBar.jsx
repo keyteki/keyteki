@@ -35,10 +35,10 @@ const keyIcons = Object.fromEntries(
 
 const stackedChips = 5;
 
-const PhaseTrack = ({ phase, compact }) => {
+const PhaseTrack = ({ phase }) => {
     const { t } = useTranslation();
     const trackRef = useRef(null);
-    useShrinkToFit(trackRef, { key: `${phase}|${compact}` });
+    useShrinkToFit(trackRef, { key: phase });
     if (phase === 'setup') {
         return <div className='prompt-track'>{t('Setup')}</div>;
     }
@@ -59,7 +59,7 @@ const PhaseTrack = ({ phase, compact }) => {
                         title={label}
                     >
                         {index === current && <Gem size={9} />}
-                        {compact && index !== current ? label[0] : label}
+                        {label}
                     </li>
                 );
             })}
@@ -317,7 +317,7 @@ const DockBar = ({
                 onClick={toggle}
             >
                 <TrackOrLog feed={heading.feed}>
-                    <PhaseTrack phase={heading.phase} compact />
+                    <PhaseTrack phase={heading.phase} />
                 </TrackOrLog>
                 <div className='prompt-dock-head-row'>
                     {targeting}
@@ -492,7 +492,7 @@ const PromptBar = ({
     return (
         <div data-prompt-bar={mode} className={classNames('prompt-bar', mode, { selecting })}>
             <TrackOrLog feed={feed}>
-                <PhaseTrack phase={phase} compact={mode !== 'panel'} />
+                <PhaseTrack phase={phase} />
             </TrackOrLog>
             <div className='prompt-body'>
                 {targeting && (

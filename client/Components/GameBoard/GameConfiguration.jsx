@@ -1,6 +1,8 @@
+import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import Icon from '../Icon';
 import Group from '../Site/Group';
 import SettingSwitch from '../Site/SettingSwitch';
 
@@ -10,6 +12,9 @@ const GameConfiguration = ({ values, onChange }) => {
 
     return (
         <div className='flex flex-col gap-7 pb-4'>
+            <p className='text-sm text-ink-dim'>
+                {t('These change this game only. Your defaults are in your profile.')}
+            </p>
             <Group title={t('Prompts')} description={t('Choices the game can make for you.')}>
                 <SettingSwitch
                     label={t('Prompt to order simultaneous abilities')}
@@ -35,6 +40,22 @@ const GameConfiguration = ({ values, onChange }) => {
                     isSelected={values.useHalfSizedCards}
                     onValueChange={toggle('useHalfSizedCards')}
                 />
+            </Group>
+            <Group
+                title={t('Sizes')}
+                description={t(
+                    'Card and interface sizes are set in your profile, and apply to every game.'
+                )}
+            >
+                <a
+                    href='/profile/appearance'
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex items-center gap-1.5 text-sm text-gold underline-offset-2 hover:underline'
+                >
+                    {t('Change sizes in Appearance settings')}
+                    <Icon icon={faArrowUpRightFromSquare} className='text-xs' />
+                </a>
             </Group>
         </div>
     );
