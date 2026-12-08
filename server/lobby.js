@@ -537,8 +537,8 @@ class Lobby {
         }
 
         if (gameDetails.quickJoin) {
-            let sortedGames = sortBy(Object.values(this.games), (game) => game.createdAt);
-            let gameToJoin = sortedGames.find(
+            const allowBots = gameDetails.allowBots !== false;
+            const openGames = sortBy(Object.values(this.games), (game) => game.createdAt).filter(
                 (game) =>
                     !game.started &&
                     game.gameType === gameDetails.gameType &&
@@ -546,8 +546,11 @@ class Lobby {
                     Object.values(game.players).length < 2 &&
                     !game.password &&
                     !game.gamePrivate &&
-                    game.isVisibleFor(socket.user)
+                    game.isVisibleFor(socket.user) &&
+                    (game.allowBots || !socket.user.isBot) &&
+                    (allowBots || !game.hasBot())
             );
+            const gameToJoin = openGames.find((game) => !game.hasBot()) || openGames[0];
 
             if (gameToJoin) {
                 let message = gameToJoin.join(socket.id, socket.user);
@@ -985,6 +988,7 @@ class Lobby {
 
         let newGame = new PendingGame(game.owner, {
             adaptive: game.adaptive,
+            allowBots: game.allowBots,
             gameFormat: game.gameFormat,
             gameTimeLimit: game.gameTimeLimit,
             gameType: game.gameType,
@@ -1114,6 +1118,7 @@ class Lobby {
 
         let newGame = new PendingGame(game.owner, {
             adaptive: game.adaptive,
+            allowBots: game.allowBots,
             gameFormat: game.gameFormat,
             gameTimeLimit: game.gameTimeLimit,
             gameType: game.gameType,
@@ -1359,8 +1364,15 @@ class Lobby {
             }
 
             let syncGame = new PendingGame(new User(owner.user), {
-                spectators: game.allowSpectators,
-                name: game.name
+                allowBots: game.allowBots,
+                allowSpectators: game.allowSpectators,
+                gameTimeLimit: game.gameTimeLimit,
+                hideDeckLists: game.hideDeckLists,
+                muteSpectators: game.muteSpectators,
+                name: game.name,
+                showHand: game.showHand,
+                swap: game.swap,
+                useGameTimeLimit: game.useGameTimeLimit
             });
             syncGame.adaptive = game.adaptive;
             syncGame.createdAt = game.startedAt;

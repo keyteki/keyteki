@@ -28,6 +28,7 @@ const defaultPermissions = {
     canManageTournaments: false,
     canManageBanners: false,
     isAdmin: false,
+    isBot: false,
     isContributor: false,
     isSupporter: false,
     isWinner: false,
@@ -63,7 +64,12 @@ const permissionGroups = [
                 hint: "Don't remove supporter when Patreon expires or unlinks."
             },
             { name: 'isWinner', label: 'Tournament Winner' },
-            { name: 'isPreviousWinner', label: 'Previous Tournament Winner' }
+            { name: 'isPreviousWinner', label: 'Previous Tournament Winner' },
+            {
+                name: 'isBot',
+                label: 'AI bot',
+                hint: 'Marks the account as a bot to other players and keeps its games out of deck records.'
+            }
         ]
     }
 ];

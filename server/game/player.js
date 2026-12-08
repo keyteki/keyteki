@@ -1518,6 +1518,10 @@ class Player extends GameObject {
     getState(activePlayer) {
         let isActivePlayer = activePlayer === this;
         let promptState = isActivePlayer ? this.promptState.getState() : {};
+        // Read by each hand card's getSummary below, so the prompt is only inspected once per state
+        this.stateHandCardPromptTitle = isActivePlayer
+            ? this.game.handCardPromptTitle(promptState)
+            : undefined;
         let state = {
             activeHouse: this.activeHouse,
             cardPiles: {
@@ -1582,6 +1586,8 @@ class Player extends GameObject {
         if (this.clock) {
             state.clock = this.clock.getState();
         }
+
+        this.stateHandCardPromptTitle = undefined;
 
         return Object.assign(state, promptState);
     }

@@ -1207,7 +1207,9 @@
     "Remove stun": "Betäubung entfernen",
     "Deploy": "Einsetzen",
     "Game settings": "Spieleinstellungen",
-    "For this game only. Your defaults are in your profile.": "Nur für dieses Spiel. Deine Standardeinstellungen findest du in deinem Profil.",
+    "These change this game only. Your defaults are in your profile.": "Diese Einstellungen gelten nur für dieses Spiel. Deine Standardeinstellungen findest du in deinem Profil.",
+    "Card and interface sizes are set in your profile, and apply to every game.": "Karten- und Oberflächengrößen werden in deinem Profil festgelegt und gelten für jedes Spiel.",
+    "Change sizes in Appearance settings": "Größen in den Darstellungseinstellungen ändern",
     "Show the start and end of a game": "Beginn und Ende einer Partie zeigen",
     "Forged three keys": "Drei Schlüssel geschmiedet",
     "Their opponent conceded": "Der Gegner hat aufgegeben",
@@ -1254,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Tastenkürzel werden beim Tippen ignoriert. Du kannst sie in deinem Profil ausschalten.",
     "Game log copied": "Spielprotokoll kopiert",
     "The game log could not be copied": "Das Spielprotokoll konnte nicht kopiert werden",
-    "Spectators can’t chat in this game": "Zuschauer können in diesem Spiel nicht chatten"
+    "Spectators can’t chat in this game": "Zuschauer können in diesem Spiel nicht chatten",
+    "Bot": "Bot",
+    "AI bot": "KI-Bot",
+    "This player is an AI bot": "Dieser Spieler ist ein KI-Bot",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} ist ein KI-Bot, kein Mensch. Wenn du gegen jemand anderen spielen möchtest, verlasse dieses Spiel.",
+    "Allow bot opponents": "Bot-Gegner erlauben",
+    "AI bots can join this game.": "KI-Bots können diesem Spiel beitreten.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Spiele mit Menschen werden immer zuerst gewählt. Schalte dies aus, um nur mit Menschen zusammengebracht zu werden.",
+    "Games with bots": "Spiele mit Bots"
 }

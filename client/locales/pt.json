@@ -1207,7 +1207,9 @@
     "Remove stun": "Remover atordoamento",
     "Deploy": "Implantar",
     "Game settings": "Configurações da partida",
-    "For this game only. Your defaults are in your profile.": "Somente para esta partida. Seus padrões estão no seu perfil.",
+    "These change this game only. Your defaults are in your profile.": "Isto muda apenas esta partida. Seus padrões estão no seu perfil.",
+    "Card and interface sizes are set in your profile, and apply to every game.": "Os tamanhos das cartas e da interface são definidos no seu perfil e valem para todas as partidas.",
+    "Change sizes in Appearance settings": "Alterar tamanhos nas configurações de aparência",
     "Show the start and end of a game": "Mostrar o início e o fim do jogo",
     "Forged three keys": "Forjou três chaves",
     "Their opponent conceded": "O adversário desistiu",
@@ -1254,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Os atalhos são ignorados enquanto você digita. Você pode desativá-los no seu perfil.",
     "Game log copied": "Registro da partida copiado",
     "The game log could not be copied": "Não foi possível copiar o registro da partida",
-    "Spectators can’t chat in this game": "Espectadores não podem conversar nesta partida"
+    "Spectators can’t chat in this game": "Espectadores não podem conversar nesta partida",
+    "Bot": "Bot",
+    "AI bot": "Bot de IA",
+    "This player is an AI bot": "Este jogador é um bot de IA",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} é um bot de IA, não uma pessoa. Se quiser jogar contra outra pessoa, saia deste jogo.",
+    "Allow bot opponents": "Permitir oponentes bots",
+    "AI bots can join this game.": "Bots de IA podem entrar neste jogo.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Jogos com pessoas são sempre escolhidos primeiro. Desative para jogar apenas contra pessoas.",
+    "Games with bots": "Jogos com bots"
 }

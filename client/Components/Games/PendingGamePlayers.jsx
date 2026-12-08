@@ -6,6 +6,7 @@ import UserAvatar from '../Site/UserAvatar';
 import DeckStatus from '../Decks/DeckStatus';
 import DeckRecord from '../Decks/DeckRecord';
 import { getRoleClass } from '../../util';
+import BotTag from '../Site/BotTag';
 
 const PendingGamePlayers = ({ currentGame, user, onSelectDeck }) => {
     const { t } = useTranslation();
@@ -38,6 +39,7 @@ const PendingGamePlayers = ({ currentGame, user, onSelectDeck }) => {
                             <span className={`truncate ${getRoleClass(player.role)}`}>
                                 {player.name}
                             </span>
+                            <BotTag role={player.role} />
                             {player.name === currentGame.owner && (
                                 <span className='text-xs text-ink-faint'>{t('Host')}</span>
                             )}

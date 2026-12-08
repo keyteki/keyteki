@@ -17,6 +17,7 @@ import { Constants } from '../../constants';
 import { getRoleClass } from '../../util';
 import Icon from '../Icon';
 import UserAvatar from '../Site/UserAvatar';
+import BotTag from '../Site/BotTag';
 import CardImage from './CardImage';
 
 const keyImage = (state, colour) =>
@@ -263,6 +264,7 @@ const Message = memo(function Message({
                         )}
                     >
                         {sender.name}
+                        <BotTag role={sender.role} iconOnly className='ms-1.5 text-xs' />
                     </span>
                     <span className='text-ink'>
                         <MessageText message={text} {...hover} />

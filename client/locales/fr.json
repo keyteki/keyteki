@@ -1207,7 +1207,9 @@
     "Remove stun": "Retirer l'étourdissement",
     "Deploy": "Déployer",
     "Game settings": "Paramètres de la partie",
-    "For this game only. Your defaults are in your profile.": "Pour cette partie uniquement. Vos réglages par défaut sont dans votre profil.",
+    "These change this game only. Your defaults are in your profile.": "Ces réglages ne changent que cette partie. Vos réglages par défaut sont dans votre profil.",
+    "Card and interface sizes are set in your profile, and apply to every game.": "La taille des cartes et de l'interface se règle dans votre profil et s'applique à toutes les parties.",
+    "Change sizes in Appearance settings": "Changer les tailles dans les réglages d'apparence",
     "Show the start and end of a game": "Montrer le début et la fin d'une partie",
     "Forged three keys": "A forgé trois clés",
     "Their opponent conceded": "Son adversaire a abandonné",
@@ -1254,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Les raccourcis sont ignorés pendant que vous écrivez. Vous pouvez les désactiver dans votre profil.",
     "Game log copied": "Journal de la partie copié",
     "The game log could not be copied": "Le journal de la partie n’a pas pu être copié",
-    "Spectators can’t chat in this game": "Les spectateurs ne peuvent pas discuter dans cette partie"
+    "Spectators can’t chat in this game": "Les spectateurs ne peuvent pas discuter dans cette partie",
+    "Bot": "Bot",
+    "AI bot": "Bot IA",
+    "This player is an AI bot": "Ce joueur est un bot IA",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} est un bot IA, pas une personne. Si vous voulez jouer contre quelqu'un d'autre, quittez cette partie.",
+    "Allow bot opponents": "Autoriser les adversaires bots",
+    "AI bots can join this game.": "Les bots IA peuvent rejoindre cette partie.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Les parties avec des personnes sont toujours choisies en premier. Désactivez cette option pour n'affronter que des personnes.",
+    "Games with bots": "Parties avec des bots"
 }

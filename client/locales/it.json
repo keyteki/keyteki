@@ -1225,7 +1225,9 @@
     "Remove stun": "Rimuovi stordimento",
     "Deploy": "Schiera",
     "Game settings": "Impostazioni partita",
-    "For this game only. Your defaults are in your profile.": "Solo per questa partita. Le tue impostazioni predefinite sono nel tuo profilo.",
+    "These change this game only. Your defaults are in your profile.": "Queste modifiche valgono solo per questa partita. Le tue impostazioni predefinite sono nel tuo profilo.",
+    "Card and interface sizes are set in your profile, and apply to every game.": "Le dimensioni delle carte e dell'interfaccia si impostano nel tuo profilo e valgono per ogni partita.",
+    "Change sizes in Appearance settings": "Cambia le dimensioni nelle impostazioni di aspetto",
     "Show the start and end of a game": "Mostra l'inizio e la fine della partita",
     "Forged three keys": "Ha forgiato tre chiavi",
     "Their opponent conceded": "L'avversario si è arreso",
@@ -1272,5 +1274,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Le scorciatoie vengono ignorate mentre scrivi. Puoi disattivarle nel tuo profilo.",
     "Game log copied": "Registro della partita copiato",
     "The game log could not be copied": "Impossibile copiare il registro della partita",
-    "Spectators can’t chat in this game": "Gli spettatori non possono chattare in questa partita"
+    "Spectators can’t chat in this game": "Gli spettatori non possono chattare in questa partita",
+    "Bot": "Bot",
+    "AI bot": "Bot IA",
+    "This player is an AI bot": "Questo giocatore è un bot IA",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} è un bot IA, non una persona. Se vuoi giocare contro qualcun altro, abbandona questa partita.",
+    "Allow bot opponents": "Consenti avversari bot",
+    "AI bots can join this game.": "I bot IA possono unirsi a questa partita.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Le partite con persone vengono sempre scelte per prime. Disattiva questa opzione per giocare solo contro persone.",
+    "Games with bots": "Partite con bot"
 }

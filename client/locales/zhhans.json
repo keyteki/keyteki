@@ -1207,7 +1207,9 @@
     "Remove stun": "移除眩晕",
     "Deploy": "部署",
     "Game settings": "游戏设置",
-    "For this game only. Your defaults are in your profile.": "仅适用于本局游戏。你的默认设置在个人资料中。",
+    "These change this game only. Your defaults are in your profile.": "这些更改仅适用于本局游戏。你的默认设置在个人资料中。",
+    "Card and interface sizes are set in your profile, and apply to every game.": "卡牌和界面大小在个人资料中设置，适用于所有游戏。",
+    "Change sizes in Appearance settings": "在外观设置中更改大小",
     "Show the start and end of a game": "显示游戏的开始和结束",
     "Forged three keys": "铸造了三把钥匙",
     "Their opponent conceded": "对手认输",
@@ -1254,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "输入时快捷键不会生效。可以在个人资料中关闭它们。",
     "Game log copied": "已复制游戏记录",
     "The game log could not be copied": "无法复制游戏记录",
-    "Spectators can’t chat in this game": "本局游戏中观众不能聊天"
+    "Spectators can’t chat in this game": "本局游戏中观众不能聊天",
+    "Bot": "机器人",
+    "AI bot": "AI 机器人",
+    "This player is an AI bot": "该玩家是 AI 机器人",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} 是 AI 机器人，不是真人。如果你想和其他人对战，请离开此游戏。",
+    "Allow bot opponents": "允许机器人对手",
+    "AI bots can join this game.": "AI 机器人可以加入此游戏。",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "总是优先选择有真人的游戏。关闭此项则只与真人匹配。",
+    "Games with bots": "有机器人的游戏"
 }

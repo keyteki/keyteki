@@ -1208,7 +1208,9 @@
     "Remove stun": "Remove stun",
     "Deploy": "Deploy",
     "Game settings": "Game settings",
-    "For this game only. Your defaults are in your profile.": "For this game only. Your defaults are in your profile.",
+    "These change this game only. Your defaults are in your profile.": "These change this game only. Your defaults are in your profile.",
+    "Card and interface sizes are set in your profile, and apply to every game.": "Card and interface sizes are set in your profile, and apply to every game.",
+    "Change sizes in Appearance settings": "Change sizes in Appearance settings",
     "Show the start and end of a game": "Show the start and end of a game",
     "Forged three keys": "Forged three keys",
     "Their opponent conceded": "Their opponent conceded",
@@ -1261,5 +1263,13 @@
     "Previous event": "Previous event",
     "Next event": "Next event",
     "Start rotating": "Start rotating",
-    "Stop rotating": "Stop rotating"
+    "Stop rotating": "Stop rotating",
+    "Bot": "Bot",
+    "AI bot": "AI bot",
+    "This player is an AI bot": "This player is an AI bot",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.",
+    "Allow bot opponents": "Allow bot opponents",
+    "AI bots can join this game.": "AI bots can join this game.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Games with people are always picked first. Turn this off to only be matched with people.",
+    "Games with bots": "Games with bots"
 }

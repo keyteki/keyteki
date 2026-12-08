@@ -21,16 +21,30 @@ const ProphecyMenu = ({ anchor, menu, onMenuItemClick, onClose }) => {
     const menuRef = useRef(null);
     const [place, setPlace] = useState(null);
     useLayoutEffect(() => {
-        const rect = anchor.getBoundingClientRect();
-        const right = rect.right + menuGap;
-        setPlace({
-            top: rect.top,
-            left:
-                right + menuWidth <= window.innerWidth
-                    ? right
-                    : Math.max(menuGap, rect.left - menuWidth - menuGap)
-        });
-    }, [anchor]);
+        const placeMenu = () => {
+            const rect = anchor.getBoundingClientRect();
+            const height = menuRef.current?.offsetHeight ?? 0;
+            const right = rect.right + menuGap;
+            const lowest = window.innerHeight - height - menuGap;
+            setPlace({
+                top: Math.max(
+                    menuGap,
+                    rect.top <= lowest ? rect.top : Math.min(lowest, rect.bottom - height)
+                ),
+                left:
+                    right + menuWidth <= window.innerWidth
+                        ? right
+                        : Math.max(menuGap, rect.left - menuWidth - menuGap)
+            });
+        };
+        placeMenu();
+        window.addEventListener('resize', placeMenu);
+        window.addEventListener('scroll', placeMenu, true);
+        return () => {
+            window.removeEventListener('resize', placeMenu);
+            window.removeEventListener('scroll', placeMenu, true);
+        };
+    }, [anchor, menu]);
     useEffect(() => {
         const away = (event) => {
             if (!menuRef.current?.contains(event.target) && !anchor.contains(event.target)) {
@@ -46,10 +60,10 @@ const ProphecyMenu = ({ anchor, menu, onMenuItemClick, onClose }) => {
         <div
             ref={menuRef}
             className='prophecy-menu'
-            style={place ?? undefined}
+            style={place ?? { visibility: 'hidden' }}
             onClick={(event) => event.stopPropagation()}
         >
-            {place && <CardMenu menu={menu} onMenuItemClick={onMenuItemClick} />}
+            <CardMenu menu={menu} onMenuItemClick={onMenuItemClick} />
         </div>,
         document.body
     );

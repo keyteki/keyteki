@@ -18,8 +18,16 @@ class GameService {
             await db.transaction(async (client) => {
                 const newGame = await db.queryTran(
                     client,
-                    'INSERT INTO "Games" ("GameId", "GameType", "GameFormat", "StartedAt") VALUES ($1, $2, $3, $4) RETURNING "Id"',
-                    [game.gameId, game.gameType, game.gameFormat, toUtc(game.startedAt)]
+                    'INSERT INTO "Games" ("GameId", "GameType", "GameFormat", "StartedAt", "HasBot") VALUES ($1, $2, $3, $4, ' +
+                        '(SELECT EXISTS (SELECT 1 FROM "Users" u JOIN "UserRoles" ur ON ur."UserId" = u."Id" ' +
+                        `JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE u."Username" = ANY($5) AND r."Name" = 'Bot'))) RETURNING "Id"`,
+                    [
+                        game.gameId,
+                        game.gameType,
+                        game.gameFormat,
+                        toUtc(game.startedAt),
+                        game.players.map((player) => player.name)
+                    ]
                 );
 
                 if (!newGame || newGame.length === 0) {

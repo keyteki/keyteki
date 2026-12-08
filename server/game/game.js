@@ -47,6 +47,7 @@ class Game extends EventEmitter {
         super();
 
         this.adaptive = { chains: 0, selection: [], biddingWinner: '' };
+        this.allowBots = details.allowBots;
         this.allowSpectators = details.allowSpectators;
         this.cancelPromptUsed = false;
         this.challonge = details.challonge;
@@ -433,28 +434,25 @@ class Game extends EventEmitter {
         this.pipeline.handleCardClicked(player, card);
     }
 
-    /**
-     * Whether a "Play/Discard/Cancel" prompt for another hand card is open, which a click or drop on this card
-     * dismisses so that this card is handled instead
-     * @param {import('./player')} player
-     * @param {import('./Card')} card
-     */
-    canReselectHandCard(player, card) {
-        const currentPrompt = player.currentPrompt();
+    handCardPromptTitle(prompt) {
         const menuTitleText =
-            typeof currentPrompt?.menuTitle === 'string'
-                ? currentPrompt.menuTitle
-                : currentPrompt?.menuTitle?.text;
-        return (
-            card.location === 'hand' &&
-            !!currentPrompt &&
+            typeof prompt?.menuTitle === 'string' ? prompt.menuTitle : prompt?.menuTitle?.text;
+        const isHandCardPrompt =
             typeof menuTitleText === 'string' &&
             menuTitleText.startsWith('Play ') &&
-            Array.isArray(currentPrompt.buttons) &&
-            currentPrompt.buttons.some((button) => button.text === 'Cancel') &&
-            !!currentPrompt.promptTitle &&
-            currentPrompt.promptTitle !== card.name
-        );
+            Array.isArray(prompt.buttons) &&
+            prompt.buttons.some((button) => button.text === 'Cancel') &&
+            !!prompt.promptTitle;
+
+        return isHandCardPrompt ? prompt.promptTitle : null;
+    }
+
+    canReselectHandCard(
+        player,
+        card,
+        promptTitle = this.handCardPromptTitle(player.currentPrompt())
+    ) {
+        return card.location === 'hand' && !!promptTitle && promptTitle !== card.name;
     }
 
     dismissHandCardPrompt() {
@@ -997,6 +995,10 @@ class Game extends EventEmitter {
         this.playStarted = true;
         this.startedAt = new Date();
         this.round = 1;
+
+        for (const player of this.getPlayers().filter((player) => player.role === 'bot')) {
+            this.addAlert('info', '{0} is an AI bot, not a person', player);
+        }
 
         this.continue();
     }
@@ -1851,12 +1853,15 @@ class Game extends EventEmitter {
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
+            gameTimeLimit: this.gameTimeLimit,
             gameType: this.gameType,
+            hideDeckLists: this.hideDeckLists,
             id: this.id,
             manualMode: this.manualMode,
             messages: this.gameChat.messages,
@@ -1876,6 +1881,7 @@ class Game extends EventEmitter {
             started: this.started,
             startedAt: this.startedAt,
             swap: this.swap,
+            useGameTimeLimit: this.useGameTimeLimit,
             winner: this.winner ? this.winner.name : undefined
         };
     }

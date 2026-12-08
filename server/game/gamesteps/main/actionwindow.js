@@ -15,12 +15,6 @@ class ActionWindow extends UiPrompt {
         return discardAction.meetsRequirements(context, []) ? null : context;
     }
 
-    /**
-     * Whether dropping a card from hand on the play area or the discard does anything, as onCardDragged handles it
-     * @param {import('../../player')} player
-     * @param {import('../../Card')} card
-     * @param {string} to
-     */
     static handDropActs(player, card, to) {
         if (to === 'play area') {
             return ActionWindow.handPlayActions(player, card).length > 0;

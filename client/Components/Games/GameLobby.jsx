@@ -54,6 +54,13 @@ const createMockLobbyGames = () => [
         players: mockPlayers(mockPlayer('Quixo'))
     }),
     mockGame({
+        id: 'mock-bot',
+        name: 'Practice against a bot',
+        createdAt: minutesAgo(1),
+        owner: 'ArchonBot',
+        players: mockPlayers(mockPlayer('ArchonBot', [], { role: 'bot' }))
+    }),
+    mockGame({
         id: 'mock-2',
         name: 'Vault Tour practice, bring your best',
         gameType: 'competitive',
@@ -345,7 +352,10 @@ const GameLobby = ({ gameId }) => {
                     groups={[
                         typeFilters,
                         formatFilters,
-                        [{ name: 'onlyShowNew', label: t('Only show new games'), isOptIn: true }]
+                        [
+                            { name: 'botGames', label: t('Games with bots') },
+                            { name: 'onlyShowNew', label: t('Only show new games'), isOptIn: true }
+                        ]
                     ]}
                     filter={currentFilter}
                     onFilterChanged={(filter) => {
