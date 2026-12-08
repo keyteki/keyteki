@@ -34,6 +34,7 @@ const ProphecyMenu = ({ anchor, menu, onMenuItemClick, onClose }) => {
     useEffect(() => {
         const away = (event) => {
             if (!menuRef.current?.contains(event.target) && !anchor.contains(event.target)) {
+                swallowNextClick();
                 onClose();
             }
         };
@@ -52,6 +53,22 @@ const ProphecyMenu = ({ anchor, menu, onMenuItemClick, onClose }) => {
         </div>,
         document.body
     );
+};
+
+// Tapping away only closes the menu: the click that follows mustn't reach the card or button under it
+const swallowNextClick = () => {
+    const swallow = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+    };
+    const stop = () => document.removeEventListener('click', swallow, true);
+    document.addEventListener('click', swallow, { capture: true, once: true });
+    // A touch tap's click can land a task or two after pointerup; a cancelled press has none
+    document.addEventListener('pointerup', () => setTimeout(stop, 400), {
+        capture: true,
+        once: true
+    });
+    document.addEventListener('pointercancel', stop, { capture: true, once: true });
 };
 
 const pileSource = (prophecy) => `prophecy-${prophecy.uuid}`;
@@ -192,10 +209,11 @@ const ProphecyStack = ({ player, isController, pileProps, ...cardProps }) => {
             setUnderOf(null);
         }
     }, [underOf, underCount]);
-    // The drawer covers the board, so the prophecy to choose couldn't be reached
+    // The drawer and menu cover the board, so the prophecy to choose couldn't be reached
     useEffect(() => {
         if (selecting) {
             setUnderOf(null);
+            setMenuFor(null);
         }
     }, [selecting]);
 
