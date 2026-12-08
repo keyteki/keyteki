@@ -375,45 +375,43 @@ const DeckList = ({
 
     return (
         <div className='flex h-full min-h-0 flex-col gap-3'>
-            {!standaloneDecks ? (
-                <div className='flex flex-wrap items-end gap-2'>
-                    <Field
-                        className='min-w-[min(100%,14rem)] flex-1 max-sm:[&>label]:sr-only'
-                        label={t('Name')}
-                        name='name'
-                        placeholder={t('Filter by name')}
-                        startContent={<Icon icon={faSearch} className='text-ink-faint' />}
-                        onChange={(event) => {
-                            nameFilterValue.current = event.target.value.toLowerCase();
-                            updateFilters(nameFilterValue.current, selectedExpansions);
-                        }}
+            <div className='flex flex-wrap items-end gap-2'>
+                <Field
+                    className='min-w-[min(100%,14rem)] flex-1 max-sm:[&>label]:sr-only'
+                    label={t('Name')}
+                    name='name'
+                    placeholder={t('Filter by name')}
+                    startContent={<Icon icon={faSearch} className='text-ink-faint' />}
+                    onChange={(event) => {
+                        nameFilterValue.current = event.target.value.toLowerCase();
+                        updateFilters(nameFilterValue.current, selectedExpansions);
+                    }}
+                />
+                <div className='min-w-[min(100%,12rem)] flex-1'>
+                    <DeckSetFilter
+                        expansions={expansions}
+                        label={t('Expansion')}
+                        selectedExpansions={selectedExpansions}
+                        t={t}
+                        onChange={onSetsChange}
                     />
-                    <div className='min-w-[min(100%,12rem)] flex-1'>
-                        <DeckSetFilter
-                            expansions={expansions}
-                            label={t('Expansion')}
-                            selectedExpansions={selectedExpansions}
-                            t={t}
-                            onChange={onSetsChange}
-                        />
-                    </div>
-                    {shouldUseRemoteDecks ? (
-                        <Button
-                            aria-label={t('Refresh')}
-                            className='shrink-0 text-ink-dim'
-                            isIconOnly
-                            variant='ghost'
-                            onPress={() => {
-                                setIsRefreshing(true);
-                                refetchRef.current?.();
-                                setTimeout(() => setIsRefreshing(false), 500);
-                            }}
-                        >
-                            <Icon icon={faRefresh} className={isRefreshing ? 'animate-spin' : ''} />
-                        </Button>
-                    ) : null}
                 </div>
-            ) : null}
+                {shouldUseRemoteDecks ? (
+                    <Button
+                        aria-label={t('Refresh')}
+                        className='shrink-0 text-ink-dim'
+                        isIconOnly
+                        variant='ghost'
+                        onPress={() => {
+                            setIsRefreshing(true);
+                            refetchRef.current?.();
+                            setTimeout(() => setIsRefreshing(false), 500);
+                        }}
+                    >
+                        <Icon icon={faRefresh} className={isRefreshing ? 'animate-spin' : ''} />
+                    </Button>
+                ) : null}
+            </div>
 
             <div className='min-h-0 flex-1'>
                 <ReactTable
