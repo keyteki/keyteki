@@ -33,7 +33,7 @@ const MonthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
  * @property {object} [Stats] Per-game stats from GameStats, only present for games since they were added
  * @property {string} [DeckUuid]
  * @property {number} [DeckId]
- * @property {string} [OwnedDeckUuid] The Master Vault id of the player's deck that DeckId points at
+ * @property {boolean} [OwnsPlayedDeck] Whether the player has a deck with the Master Vault id they played
  * @property {string} [DeckName]
  * @property {number} [OpponentId]
  * @property {number} [OpponentKeys]
@@ -166,10 +166,10 @@ function summarise(rows) {
         }
 
         const deckKey = row.DeckUuid || (row.DeckId ? `id:${row.DeckId}` : null);
-        // Adaptive can hand you your opponent's deck. DeckId is matched by deck name, so check the uuid too.
+        // Adaptive can hand you your opponent's deck. DeckId is matched by deck name and cleared on delete, so check the uuid.
         const playedOwnDeck =
             row.GameFormat !== 'adaptive-bo1' ||
-            (row.DeckUuid ? row.OwnedDeckUuid === row.DeckUuid : !!row.DeckId);
+            (row.DeckUuid ? !!row.OwnsPlayedDeck : !!row.DeckId);
         if (deckKey && playedOwnDeck) {
             let deck = decks.get(deckKey);
             if (!deck) {
@@ -329,7 +329,8 @@ class UserStatsService {
                 '(EXTRACT(HOUR FROM g."StartedAt") * 4 + FLOOR(EXTRACT(MINUTE FROM g."StartedAt") / 15))::int AS "QuarterHour", ' +
                 'EXTRACT(EPOCH FROM g."FinishedAt" - g."StartedAt")::int AS "Seconds", ' +
                 'g."GameType", g."GameFormat", g."WinReason", g."WinnerId" = gp."PlayerId" AS "Won", ' +
-                'gp."Turn", gp."Keys", gp."Stats", gp."DeckUuid", gp."DeckId", d."Uuid" AS "OwnedDeckUuid", d."Name" AS "DeckName", ' +
+                'gp."Turn", gp."Keys", gp."Stats", gp."DeckUuid", gp."DeckId", d."Name" AS "DeckName", ' +
+                'EXISTS (SELECT 1 FROM "Decks" od WHERE od."UserId" = gp."PlayerId" AND od."Uuid" = gp."DeckUuid") AS "OwnsPlayedDeck", ' +
                 'opp."PlayerId" AS "OpponentId", opp."Keys" AS "OpponentKeys" ' +
                 'FROM "GamePlayers" gp ' +
                 'JOIN "Games" g ON g."Id" = gp."GameId" ' +

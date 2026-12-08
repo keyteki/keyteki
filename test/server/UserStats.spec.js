@@ -29,7 +29,7 @@ const game = (overrides = {}) => ({
     Stats: null,
     DeckUuid: 'deck-a',
     DeckId: 1,
-    OwnedDeckUuid: 'deck-a',
+    OwnsPlayedDeck: true,
     DeckName: 'Deck A',
     OpponentId: Alice,
     OpponentKeys: 1,
@@ -217,7 +217,8 @@ describe('User stats', function () {
                         GameFormat: 'adaptive-bo1',
                         DeckUuid: 'deck-b',
                         DeckId: null,
-                        DeckName: null
+                        DeckName: null,
+                        OwnsPlayedDeck: false
                     })
                 ]);
 
@@ -233,13 +234,21 @@ describe('User stats', function () {
                     game({
                         GameFormat: 'adaptive-bo1',
                         DeckUuid: 'deck-b',
-                        OwnedDeckUuid: 'deck-a'
+                        OwnsPlayedDeck: false
                     })
                 ]);
 
                 expect(summary.games).toBe(1);
                 expect(summary.wins).toBe(1);
                 expect(summary.decks).toEqual([]);
+            });
+
+            it('should keep an adaptive game in the decks when the player deleted and imported their deck again', function () {
+                const summary = summarise([game({ GameFormat: 'adaptive-bo1', DeckId: null })]);
+
+                expect(summary.decks.length).toBe(1);
+                expect(summary.decks[0].uuid).toBe('deck-a');
+                expect(summary.decks[0].games).toBe(1);
             });
 
             it('should list the most played decks first, at most 10', function () {
