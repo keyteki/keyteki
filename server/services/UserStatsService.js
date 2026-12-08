@@ -33,6 +33,7 @@ const MonthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
  * @property {object} [Stats] Per-game stats from GameStats, only present for games since they were added
  * @property {string} [DeckUuid]
  * @property {number} [DeckId]
+ * @property {string} [OwnedDeckUuid] The Master Vault id of the player's deck that DeckId points at
  * @property {string} [DeckName]
  * @property {number} [OpponentId]
  * @property {number} [OpponentKeys]
@@ -165,8 +166,10 @@ function summarise(rows) {
         }
 
         const deckKey = row.DeckUuid || (row.DeckId ? `id:${row.DeckId}` : null);
-        // Adaptive can hand you your opponent's deck, which you have no deck row for
-        const playedOwnDeck = row.GameFormat !== 'adaptive-bo1' || !!row.DeckId;
+        // Adaptive can hand you your opponent's deck. DeckId is matched by deck name, so check the uuid too.
+        const playedOwnDeck =
+            row.GameFormat !== 'adaptive-bo1' ||
+            (row.DeckUuid ? row.OwnedDeckUuid === row.DeckUuid : !!row.DeckId);
         if (deckKey && playedOwnDeck) {
             let deck = decks.get(deckKey);
             if (!deck) {
@@ -326,7 +329,7 @@ class UserStatsService {
                 '(EXTRACT(HOUR FROM g."StartedAt") * 4 + FLOOR(EXTRACT(MINUTE FROM g."StartedAt") / 15))::int AS "QuarterHour", ' +
                 'EXTRACT(EPOCH FROM g."FinishedAt" - g."StartedAt")::int AS "Seconds", ' +
                 'g."GameType", g."GameFormat", g."WinReason", g."WinnerId" = gp."PlayerId" AS "Won", ' +
-                'gp."Turn", gp."Keys", gp."Stats", gp."DeckUuid", gp."DeckId", d."Name" AS "DeckName", ' +
+                'gp."Turn", gp."Keys", gp."Stats", gp."DeckUuid", gp."DeckId", d."Uuid" AS "OwnedDeckUuid", d."Name" AS "DeckName", ' +
                 'opp."PlayerId" AS "OpponentId", opp."Keys" AS "OpponentKeys" ' +
                 'FROM "GamePlayers" gp ' +
                 'JOIN "Games" g ON g."Id" = gp."GameId" ' +

@@ -29,6 +29,7 @@ const game = (overrides = {}) => ({
     Stats: null,
     DeckUuid: 'deck-a',
     DeckId: 1,
+    OwnedDeckUuid: 'deck-a',
     DeckName: 'Deck A',
     OpponentId: Alice,
     OpponentKeys: 1,
@@ -225,6 +226,20 @@ describe('User stats', function () {
                 expect(summary.deckCount).toBe(1);
                 expect(summary.decks[0].uuid).toBe('deck-a');
                 expect(summary.decks[0].games).toBe(1);
+            });
+
+            it("should leave out an adaptive game played with the opponent's deck when the player has a deck of the same name", function () {
+                const summary = summarise([
+                    game({
+                        GameFormat: 'adaptive-bo1',
+                        DeckUuid: 'deck-b',
+                        OwnedDeckUuid: 'deck-a'
+                    })
+                ]);
+
+                expect(summary.games).toBe(1);
+                expect(summary.wins).toBe(1);
+                expect(summary.decks).toEqual([]);
             });
 
             it('should list the most played decks first, at most 10', function () {
