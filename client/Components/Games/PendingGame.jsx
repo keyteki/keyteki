@@ -19,6 +19,7 @@ import {
     lobbyStartGameRequested
 } from '../../redux/socketActions';
 import PendingGamePlayers from './PendingGamePlayers';
+import { isBot } from '../Site/BotTag';
 import { gameTypeDescriptions } from './GameTypes';
 import { gameFormatLabels, gameTypeLabels } from './GameList';
 import { Constants } from '../../constants';
@@ -132,6 +133,9 @@ const PendingGame = () => {
 
     const players = Object.values(currentGame.players || {});
     const isOwner = currentGame.owner === user?.username;
+    const isPlaying = players.some((player) => player.name === user?.username);
+    const botOpponent =
+        isPlaying && players.find((player) => player.name !== user?.username && isBot(player));
     const decksChosen = players.every((player) => !!player.deck?.selected);
     const isReady = players.length === 2 && decksChosen;
     const canStart = !!user && isOwner && !connecting && decksChosen && !waiting;
@@ -225,6 +229,14 @@ const PendingGame = () => {
                     </div>
                 ))}
             </dl>
+            {botOpponent && (
+                <Notice kind='warning'>
+                    {t(
+                        '{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.',
+                        { player: botOpponent.name }
+                    )}
+                </Notice>
+            )}
             <Notice kind={gameError ? 'error' : isReady && !waiting ? 'success' : 'info'}>
                 {getGameStatus()}
             </Notice>

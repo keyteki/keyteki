@@ -324,6 +324,17 @@ class UserService extends EventEmitter {
                 [userId]
             );
         }
+
+        if (toAdd.includes('isBot') || toRemove.includes('isBot')) {
+            await db.queryTran(
+                client,
+                'UPDATE "Games" g SET "HasBot" = EXISTS (SELECT 1 FROM "GamePlayers" gp ' +
+                    'JOIN "UserRoles" ur ON ur."UserId" = gp."PlayerId" JOIN "Roles" r ON r."Id" = ur."RoleId" ' +
+                    `WHERE gp."GameId" = g."Id" AND r."Name" = 'Bot') ` +
+                    'WHERE g."Id" IN (SELECT "GameId" FROM "GamePlayers" WHERE "PlayerId" = $1)',
+                [userId]
+            );
+        }
     }
 
     async addBlocklistEntry(user, entry) {
@@ -733,6 +744,8 @@ class UserService extends EventEmitter {
                 return 16; // 'KeepSupporterStatus'
             case 'canManageBanners':
                 return 17; // 'BannerManager'
+            case 'isBot':
+                return 18; // 'Bot'
         }
     }
 
@@ -750,6 +763,7 @@ class UserService extends EventEmitter {
             canManageTournaments: false,
             canManageBanners: false,
             isAdmin: false,
+            isBot: false,
             isContributor: false,
             isSupporter: false,
             isWinner: false,
@@ -809,6 +823,9 @@ class UserService extends EventEmitter {
                     break;
                 case 'BannerManager':
                     ret.canManageBanners = true;
+                    break;
+                case 'Bot':
+                    ret.isBot = true;
                     break;
             }
         }

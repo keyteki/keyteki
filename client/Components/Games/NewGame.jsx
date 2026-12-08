@@ -12,11 +12,13 @@ import Field from '../Site/Field';
 import Frame from '../Site/Frame';
 import Group from '../Site/Group';
 import Notice from '../Site/Notice';
+import SettingSwitch from '../Site/SettingSwitch';
 import GameFormats from './GameFormats';
 import GameOptions from './GameOptions';
 import GameTypes from './GameTypes';
 
 const GameNameMaxLength = 64;
+const AllowBotsKey = 'allowBotOpponents';
 
 /**
  * @typedef NewGameProps
@@ -70,6 +72,7 @@ const NewGame = ({
         name: `${username}'s game`,
         password: '',
         requirePassword: false,
+        allowBots: !quickJoin || localStorage.getItem(AllowBotsKey) !== 'false',
         allowSpectators: true,
         gameFormat: 'normal',
         gameType: defaultGameType || 'casual',
@@ -127,6 +130,10 @@ const NewGame = ({
                             onClosed(true);
                         }
                     } else {
+                        if (quickJoin) {
+                            localStorage.setItem(AllowBotsKey, String(values.allowBots));
+                        }
+
                         dispatch(
                             lobbySendMessage('newgame', {
                                 ...baseValues,
@@ -185,6 +192,18 @@ const NewGame = ({
                         )}
                         <GameFormats formProps={formProps} />
                         {!tournament && <GameTypes formProps={formProps} />}
+                        {quickJoin && (
+                            <SettingSwitch
+                                label={t('Allow bot opponents')}
+                                hint={t(
+                                    'Games with people are always picked first. Turn this off to only be matched with people.'
+                                )}
+                                isSelected={formProps.values.allowBots}
+                                onValueChange={(selected) =>
+                                    formProps.setFieldValue('allowBots', selected)
+                                }
+                            />
+                        )}
                         {!quickJoin && (
                             <Group title={t('Options')}>
                                 <GameOptions

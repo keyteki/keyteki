@@ -1256,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "แป้นพิมพ์ลัดจะถูกละเว้นขณะที่คุณพิมพ์ คุณปิดได้ในโปรไฟล์ของคุณ",
     "Game log copied": "คัดลอกบันทึกเกมแล้ว",
     "The game log could not be copied": "ไม่สามารถคัดลอกบันทึกเกมได้",
-    "Spectators can’t chat in this game": "ผู้ชมไม่สามารถแชทในเกมนี้ได้"
+    "Spectators can’t chat in this game": "ผู้ชมไม่สามารถแชทในเกมนี้ได้",
+    "Bot": "บอท",
+    "AI bot": "บอท AI",
+    "This player is an AI bot": "ผู้เล่นนี้เป็นบอท AI",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} เป็นบอท AI ไม่ใช่คน หากต้องการเล่นกับคนอื่น ให้ออกจากเกมนี้",
+    "Allow bot opponents": "อนุญาตให้บอทเป็นคู่ต่อสู้",
+    "AI bots can join this game.": "บอท AI สามารถเข้าร่วมเกมนี้ได้",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "ระบบจะเลือกเกมที่มีคนก่อนเสมอ ปิดตัวเลือกนี้เพื่อจับคู่กับคนเท่านั้น",
+    "Games with bots": "เกมที่มีบอท"
 }

@@ -90,11 +90,19 @@ class User {
         return this.userData.permissions && this.userData.permissions.isContributor;
     }
 
+    get isBot() {
+        return this.userData.permissions && this.userData.permissions.isBot;
+    }
+
     get isSupporter() {
         return this.userData.permissions && this.userData.permissions.isSupporter;
     }
 
     get role() {
+        if (this.isBot) {
+            return 'bot';
+        }
+
         if (this.isAdmin) {
             return 'admin';
         }

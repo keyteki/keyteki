@@ -13,6 +13,7 @@ import { getMessageWithLinks, getRoleClass } from '../../util';
 const GroupMinutes = 5;
 
 const RoleLabels = {
+    bot: 'AI bot',
     admin: 'Admin',
     contributor: 'Contributor',
     supporter: 'Supporter',

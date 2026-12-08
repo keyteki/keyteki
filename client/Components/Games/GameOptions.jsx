@@ -43,6 +43,11 @@ const GameOptions = ({ formProps, gameLink }) => {
                 />
             )
         },
+        {
+            name: 'allowBots',
+            label: t('Allow bot opponents'),
+            hint: t('AI bots can join this game.')
+        },
         { name: 'allowSpectators', label: t('Allow spectators') },
         { name: 'showHand', label: t('Show hands to spectators') },
         { name: 'muteSpectators', label: t('Mute spectators') },

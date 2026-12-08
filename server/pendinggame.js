@@ -7,6 +7,7 @@ const logger = require('./log');
 class PendingGame {
     constructor(owner, details) {
         this.adaptive = details.adaptive;
+        this.allowBots = details.allowBots !== false;
         this.allowSpectators = details.allowSpectators;
         this.challonge = details.challonge;
         this.createdAt = new Date();
@@ -52,6 +53,10 @@ class PendingGame {
 
     getPlayerByName(playerName) {
         return this.players[playerName];
+    }
+
+    hasBot() {
+        return Object.values(this.players).some((player) => !player.left && player.user.isBot);
     }
 
     getSaveState() {
@@ -131,6 +136,10 @@ class PendingGame {
             return 'Cannot join game';
         }
 
+        if (user.isBot && !this.allowBots) {
+            return 'This game does not allow bot opponents';
+        }
+
         if (this.password) {
             if (crypto.createHash('md5').update(password).digest('hex') !== this.password) {
                 return 'Incorrect game password';
@@ -138,6 +147,10 @@ class PendingGame {
         }
 
         this.addMessage('{0} has joined the game', user.username);
+        if (user.isBot) {
+            this.addMessage('{0} is an AI bot, not a person', user.username);
+        }
+
         this.addPlayer(id, user);
 
         if (!this.isOwner(this.owner.username)) {

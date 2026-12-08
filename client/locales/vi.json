@@ -1256,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Phím tắt bị bỏ qua khi bạn đang gõ. Bạn có thể tắt chúng trong hồ sơ của mình.",
     "Game log copied": "Đã sao chép nhật ký ván",
     "The game log could not be copied": "Không thể sao chép nhật ký ván",
-    "Spectators can’t chat in this game": "Khán giả không thể trò chuyện trong ván này"
+    "Spectators can’t chat in this game": "Khán giả không thể trò chuyện trong ván này",
+    "Bot": "Bot",
+    "AI bot": "Bot AI",
+    "This player is an AI bot": "Người chơi này là bot AI",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} là bot AI, không phải người. Nếu bạn muốn chơi với người khác, hãy rời trận này.",
+    "Allow bot opponents": "Cho phép đối thủ là bot",
+    "AI bots can join this game.": "Bot AI có thể tham gia trận này.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Trận có người chơi luôn được chọn trước. Tắt tùy chọn này để chỉ ghép với người chơi.",
+    "Games with bots": "Trận có bot"
 }

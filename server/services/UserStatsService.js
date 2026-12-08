@@ -228,13 +228,14 @@ function summarise(rows) {
  * Names the opponents in a summary from summarise(), leaving out deleted (anonymised) and banned accounts, and
  * picks the rival (most games) and nemesis (most losses to)
  * @param {object} summary
- * @param {Map<number, {name: string, disabled: boolean}>} users The opponents' accounts, by id
+ * @param {Map<number, {name: string, disabled: boolean, bot?: boolean}>} users The opponents' accounts, by id
  */
 function nameOpponents(summary, users) {
     const active = (id) => users.has(id) && !users.get(id).disabled;
 
+    // Bots would always top these lists, so only people are named as opponents, rivals and nemeses
     const opponents = summary.opponents
-        .filter((opponent) => active(opponent.id))
+        .filter((opponent) => active(opponent.id) && !users.get(opponent.id).bot)
         .map((opponent) => ({
             name: users.get(opponent.id).name,
             games: opponent.games,
@@ -251,7 +252,13 @@ function nameOpponents(summary, users) {
         rival: opponents[0] || null,
         nemesis: best(opponents, (opponent) => opponent.games - opponent.wins),
         fastestWin: summary.fastestWin
-            ? { ...fastestWin, opponent: active(opponentId) ? users.get(opponentId).name : null }
+            ? {
+                  ...fastestWin,
+                  opponent:
+                      active(opponentId) && !users.get(opponentId).bot
+                          ? users.get(opponentId).name
+                          : null
+              }
             : null
     };
 }
@@ -344,14 +351,21 @@ class UserStatsService {
         ];
         const rows = ids.length
             ? await db.query(
-                  'SELECT "Id", "Username", "Disabled" FROM "Users" WHERE "Id" = ANY($1)',
+                  'SELECT u."Id", u."Username", u."Disabled", EXISTS (SELECT 1 FROM "UserRoles" ur ' +
+                      `JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE ur."UserId" = u."Id" AND r."Name" = 'Bot') AS "IsBot" ` +
+                      'FROM "Users" u WHERE u."Id" = ANY($1)',
                   [ids]
               )
             : [];
 
         return nameOpponents(
             summary,
-            new Map(rows.map((row) => [row.Id, { name: row.Username, disabled: row.Disabled }]))
+            new Map(
+                rows.map((row) => [
+                    row.Id,
+                    { name: row.Username, disabled: row.Disabled, bot: row.IsBot }
+                ])
+            )
         );
     }
 

@@ -8,6 +8,7 @@ import { faLock } from '@fortawesome/free-solid-svg-icons';
 
 import Icon from '../Icon';
 import Tag from '../Site/Tag';
+import BotTag, { isBot } from '../Site/BotTag';
 import UserAvatar from '../Site/UserAvatar';
 import PendingButton from '../Site/PendingButton';
 import GameActionButton from '../Site/GameActionButton';
@@ -125,6 +126,7 @@ const Player = ({ player, mirrored }) => (
         <span className='truncate' title={player.name}>
             {player.name}
         </span>
+        <BotTag role={player.role} />
     </span>
 );
 
@@ -341,6 +343,7 @@ const GameList = ({ gameFilter = {}, games = [], onJoinOrWatchClick }) => {
                 gameFilter[game.gameType] !== false &&
                 gameFilter[game.gameFormat] !== false &&
                 !(gameFilter.onlyShowNew && game.started) &&
+                !(gameFilter.botGames === false && Object.values(game.players || {}).some(isBot)) &&
                 (game.started || !game.gamePrivate || isAdmin)
         );
         const newestFirst = (a, b) =>

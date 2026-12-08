@@ -1256,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "Os atalhos são ignorados enquanto você digita. Você pode desativá-los no seu perfil.",
     "Game log copied": "Registro da partida copiado",
     "The game log could not be copied": "Não foi possível copiar o registro da partida",
-    "Spectators can’t chat in this game": "Espectadores não podem conversar nesta partida"
+    "Spectators can’t chat in this game": "Espectadores não podem conversar nesta partida",
+    "Bot": "Bot",
+    "AI bot": "Bot de IA",
+    "This player is an AI bot": "Este jogador é um bot de IA",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} é um bot de IA, não uma pessoa. Se quiser jogar contra outra pessoa, saia deste jogo.",
+    "Allow bot opponents": "Permitir oponentes bots",
+    "AI bots can join this game.": "Bots de IA podem entrar neste jogo.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Jogos com pessoas são sempre escolhidos primeiro. Desative para jogar apenas contra pessoas.",
+    "Games with bots": "Jogos com bots"
 }

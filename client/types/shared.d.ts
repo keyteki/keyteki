@@ -11,6 +11,7 @@ export type Permission =
     | 'canManageTournaments'
     | 'canManageBanners'
     | 'isAdmin'
+    | 'isBot'
     | 'isContributor'
     | 'isSupporter'
     | 'isWinner';

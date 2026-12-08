@@ -31,6 +31,10 @@ const AveragedStats = [
 // Games with in-game stats that weren't played partly in manual mode, as summarise() counts them
 const AveragedGameSql = `gp."Stats" IS NOT NULL AND COALESCE((gp."Stats"->>'manualModeUsed')::boolean, false) = false`;
 
+const NotBotSql =
+    'NOT EXISTS (SELECT 1 FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId" ' +
+    `WHERE ur."UserId" = gp."PlayerId" AND r."Name" = 'Bot')`;
+
 const FinishedInRangeSql =
     'g."StartedAt" >= $1 AND g."StartedAt" < $2 AND g."FinishedAt" IS NOT NULL AND g."WinnerId" IS NOT NULL';
 
@@ -217,7 +221,7 @@ class WrappedService {
                 'JOIN "Games" g ON g."Id" = gp."GameId" ' +
                 'JOIN "Users" u ON u."Id" = gp."PlayerId" ' +
                 'LEFT JOIN "GamePlayers" opp ON opp."GameId" = gp."GameId" AND opp."PlayerId" <> gp."PlayerId" ' +
-                `WHERE ${FinishedInRangeSql} AND NOT u."Disabled" ` +
+                `WHERE ${FinishedInRangeSql} AND NOT u."Disabled" AND ${NotBotSql} ` +
                 'GROUP BY gp."PlayerId", u."Username" ' +
                 'HAVING count(*) >= $3',
             [from, to, MinGames]
@@ -249,7 +253,7 @@ class WrappedService {
                 'to_char(min(g."StartedAt") FILTER (WHERE gp."Stats" IS NOT NULL), \'YYYY-MM-DD\') AS "DetailedFrom", ' +
                 `${averaged} ` +
                 'FROM "Games" g JOIN "GamePlayers" gp ON gp."GameId" = g."Id" ' +
-                `WHERE ${FinishedInRangeSql}`,
+                `WHERE ${FinishedInRangeSql} AND ${NotBotSql}`,
             [from, to]
         );
 
@@ -257,7 +261,7 @@ class WrappedService {
             'SELECT h.key AS "House", sum(h.value::int) AS "Turns" ' +
                 'FROM "Games" g JOIN "GamePlayers" gp ON gp."GameId" = g."Id" ' +
                 'CROSS JOIN LATERAL jsonb_each_text(gp."Stats"->\'housesChosen\') h ' +
-                `WHERE ${FinishedInRangeSql} AND gp."Stats" IS NOT NULL ` +
+                `WHERE ${FinishedInRangeSql} AND ${NotBotSql} AND gp."Stats" IS NOT NULL ` +
                 'GROUP BY h.key ORDER BY "Turns" DESC, h.key LIMIT 1',
             [from, to]
         );

@@ -1263,5 +1263,13 @@
     "Previous event": "Previous event",
     "Next event": "Next event",
     "Start rotating": "Start rotating",
-    "Stop rotating": "Stop rotating"
+    "Stop rotating": "Stop rotating",
+    "Bot": "Bot",
+    "AI bot": "AI bot",
+    "This player is an AI bot": "This player is an AI bot",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.",
+    "Allow bot opponents": "Allow bot opponents",
+    "AI bots can join this game.": "AI bots can join this game.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "Games with people are always picked first. Turn this off to only be matched with people.",
+    "Games with bots": "Games with bots"
 }

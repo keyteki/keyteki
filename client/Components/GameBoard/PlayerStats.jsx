@@ -19,6 +19,7 @@ import Button from '../Site/Button';
 
 import { Constants } from '../../constants';
 import UserAvatar from '../Site/UserAvatar';
+import BotTag from '../Site/BotTag';
 
 import { boardZoom } from './boardZoom';
 import GameMenu from './Adaptive/GameMenu';
@@ -171,6 +172,7 @@ const PlayerStats = ({
                         />
                     </span>
                     <span className='bar-name'>{name || t('Noone')}</span>
+                    <BotTag role={user?.role} iconOnly />
                 </div>
                 {stats && (
                     <>

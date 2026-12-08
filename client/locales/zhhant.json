@@ -1256,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "輸入時快速鍵不會生效。可以在個人資料中關閉它們。",
     "Game log copied": "已複製遊戲記錄",
     "The game log could not be copied": "無法複製遊戲記錄",
-    "Spectators can’t chat in this game": "本局遊戲中觀眾不能聊天"
+    "Spectators can’t chat in this game": "本局遊戲中觀眾不能聊天",
+    "Bot": "機器人",
+    "AI bot": "AI 機器人",
+    "This player is an AI bot": "該玩家是 AI 機器人",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}} 是 AI 機器人，不是真人。如果你想和其他人對戰，請離開此遊戲。",
+    "Allow bot opponents": "允許機器人對手",
+    "AI bots can join this game.": "AI 機器人可以加入此遊戲。",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "總是優先選擇有真人的遊戲。關閉此項則只與真人配對。",
+    "Games with bots": "有機器人的遊戲"
 }

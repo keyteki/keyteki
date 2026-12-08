@@ -273,7 +273,8 @@ CREATE TABLE public."Games" (
     "StartedAt" timestamp without time zone,
     "FinishedAt" timestamp without time zone,
     "WinReason" text,
-    "WinnerId" integer
+    "WinnerId" integer,
+    "HasBot" boolean DEFAULT false NOT NULL
 );
 
 --
@@ -288,7 +289,7 @@ CREATE MATERIALIZED VIEW public."DeckStats" AS
    FROM ((public."GamePlayers" gp
      JOIN public."Games" g ON ((g."Id" = gp."GameId")))
      LEFT JOIN public."GamePlayers" opp ON (((opp."GameId" = gp."GameId") AND (opp."PlayerId" <> gp."PlayerId"))))
-  WHERE ((gp."DeckUuid" IS NOT NULL) AND (opp."DeckUuid" IS DISTINCT FROM gp."DeckUuid") AND (g."WinnerId" IS NOT NULL) AND (g."FinishedAt" IS NOT NULL) AND (g."GameFormat" IS DISTINCT FROM 'sealed'::text) AND (g."StartedAt" >= (now() - '1 year'::interval)))
+  WHERE ((gp."DeckUuid" IS NOT NULL) AND (opp."DeckUuid" IS DISTINCT FROM gp."DeckUuid") AND (g."WinnerId" IS NOT NULL) AND (g."FinishedAt" IS NOT NULL) AND (g."GameFormat" IS DISTINCT FROM 'sealed'::text) AND (NOT g."HasBot") AND (g."StartedAt" >= (now() - '1 year'::interval)))
   GROUP BY gp."DeckUuid"
   WITH NO DATA;
 

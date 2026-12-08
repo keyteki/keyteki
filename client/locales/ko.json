@@ -1256,5 +1256,13 @@
     "Shortcuts are ignored while you are typing. They can be turned off in your profile.": "입력 중에는 단축키가 무시됩니다. 프로필에서 끌 수 있습니다.",
     "Game log copied": "게임 기록을 복사했습니다",
     "The game log could not be copied": "게임 기록을 복사할 수 없습니다",
-    "Spectators can’t chat in this game": "이 게임에서는 관전자가 채팅할 수 없습니다"
+    "Spectators can’t chat in this game": "이 게임에서는 관전자가 채팅할 수 없습니다",
+    "Bot": "봇",
+    "AI bot": "AI 봇",
+    "This player is an AI bot": "이 플레이어는 AI 봇입니다",
+    "{{player}} is an AI bot, not a person. If you want to play someone else, leave this game.": "{{player}}님은 사람이 아닌 AI 봇입니다. 다른 사람과 플레이하려면 이 게임에서 나가세요.",
+    "Allow bot opponents": "봇 상대 허용",
+    "AI bots can join this game.": "AI 봇이 이 게임에 참가할 수 있습니다.",
+    "Games with people are always picked first. Turn this off to only be matched with people.": "사람이 있는 게임이 항상 먼저 선택됩니다. 사람과만 매칭되려면 이 옵션을 끄세요.",
+    "Games with bots": "봇이 있는 게임"
 }

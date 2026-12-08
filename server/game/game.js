@@ -995,6 +995,10 @@ class Game extends EventEmitter {
         this.startedAt = new Date();
         this.round = 1;
 
+        for (const player of this.getPlayers().filter((player) => player.role === 'bot')) {
+            this.addAlert('info', '{0} is an AI bot, not a person', player);
+        }
+
         this.continue();
     }
 
