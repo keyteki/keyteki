@@ -3,7 +3,7 @@ const db = require('../db');
 const { isDominantWin } = require('./DominantWin');
 
 // Bump when the shape of the summary changes, so cached months are recomputed
-const SummaryVersion = 3;
+const SummaryVersion = 4;
 
 // A game left open for hours (e.g. both players walked away) shouldn't count as hours played
 const MaxSecondsPerGame = 3 * 60 * 60;
@@ -33,6 +33,7 @@ const MonthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
  * @property {object} [Stats] Per-game stats from GameStats, only present for games since they were added
  * @property {string} [DeckUuid]
  * @property {number} [DeckId]
+ * @property {boolean} [OwnsPlayedDeck] Whether the player has a deck with the Master Vault id they played
  * @property {string} [DeckName]
  * @property {number} [OpponentId]
  * @property {number} [OpponentKeys]
@@ -165,7 +166,11 @@ function summarise(rows) {
         }
 
         const deckKey = row.DeckUuid || (row.DeckId ? `id:${row.DeckId}` : null);
-        if (deckKey) {
+        // Adaptive can hand you your opponent's deck. DeckId is matched by deck name and cleared on delete, so check the uuid.
+        const playedOwnDeck =
+            row.GameFormat !== 'adaptive-bo1' ||
+            (row.DeckUuid ? !!row.OwnsPlayedDeck : !!row.DeckId);
+        if (deckKey && playedOwnDeck) {
             let deck = decks.get(deckKey);
             if (!deck) {
                 deck = {
@@ -325,6 +330,7 @@ class UserStatsService {
                 'EXTRACT(EPOCH FROM g."FinishedAt" - g."StartedAt")::int AS "Seconds", ' +
                 'g."GameType", g."GameFormat", g."WinReason", g."WinnerId" = gp."PlayerId" AS "Won", ' +
                 'gp."Turn", gp."Keys", gp."Stats", gp."DeckUuid", gp."DeckId", d."Name" AS "DeckName", ' +
+                'EXISTS (SELECT 1 FROM "Decks" od WHERE od."UserId" = gp."PlayerId" AND od."Uuid" = gp."DeckUuid") AS "OwnsPlayedDeck", ' +
                 'opp."PlayerId" AS "OpponentId", opp."Keys" AS "OpponentKeys" ' +
                 'FROM "GamePlayers" gp ' +
                 'JOIN "Games" g ON g."Id" = gp."GameId" ' +
