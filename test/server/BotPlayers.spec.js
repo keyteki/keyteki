@@ -1,4 +1,5 @@
 const db = require('../../server/db');
+const Game = require('../../server/game/game');
 const Lobby = require('../../server/lobby');
 const PendingGame = require('../../server/pendinggame');
 const User = require('../../server/models/User');
@@ -148,6 +149,41 @@ describe('Bot players', function () {
                 );
             });
         }
+    });
+
+    describe('when a game server reconnects', function () {
+        it("should rebuild the lobby's copy of a game with its settings", function () {
+            const alice = person('alice');
+            const pending = openGame(alice, {
+                allowBots: false,
+                allowSpectators: true,
+                gameTimeLimit: 30,
+                hideDeckLists: true,
+                muteSpectators: true,
+                showHand: true,
+                useGameTimeLimit: true
+            });
+            pending.join('bob-socket', person('bob'));
+            const game = new Game(pending.getStartGameDetails(), { router: {}, cardData: [] });
+            const lobby = {
+                games: {},
+                router: { workers: { node1: { identity: 'node1' } } },
+                broadcastGameList: vi.fn()
+            };
+
+            Lobby.prototype.onNodeReconnected.call(lobby, 'node1', {
+                [game.id]: game.getSummary(undefined, { fullData: true })
+            });
+
+            const rebuilt = lobby.games[game.id];
+            expect(rebuilt.allowBots).toBe(false);
+            expect(rebuilt.allowSpectators).toBe(true);
+            expect(rebuilt.gameTimeLimit).toBe(30);
+            expect(rebuilt.hideDeckLists).toBe(true);
+            expect(rebuilt.muteSpectators).toBe(true);
+            expect(rebuilt.showHand).toBe(true);
+            expect(rebuilt.useGameTimeLimit).toBe(true);
+        });
     });
 
     describe('marking an account as a bot', function () {

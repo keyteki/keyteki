@@ -413,6 +413,7 @@ class PendingGame {
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,

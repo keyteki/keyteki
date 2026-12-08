@@ -47,6 +47,7 @@ class Game extends EventEmitter {
         super();
 
         this.adaptive = { chains: 0, selection: [], biddingWinner: '' };
+        this.allowBots = details.allowBots;
         this.allowSpectators = details.allowSpectators;
         this.cancelPromptUsed = false;
         this.challonge = details.challonge;
@@ -1852,12 +1853,15 @@ class Game extends EventEmitter {
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
+            gameTimeLimit: this.gameTimeLimit,
             gameType: this.gameType,
+            hideDeckLists: this.hideDeckLists,
             id: this.id,
             manualMode: this.manualMode,
             messages: this.gameChat.messages,
@@ -1877,6 +1881,7 @@ class Game extends EventEmitter {
             started: this.started,
             startedAt: this.startedAt,
             swap: this.swap,
+            useGameTimeLimit: this.useGameTimeLimit,
             winner: this.winner ? this.winner.name : undefined
         };
     }

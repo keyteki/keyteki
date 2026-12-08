@@ -1364,8 +1364,15 @@ class Lobby {
             }
 
             let syncGame = new PendingGame(new User(owner.user), {
-                spectators: game.allowSpectators,
-                name: game.name
+                allowBots: game.allowBots,
+                allowSpectators: game.allowSpectators,
+                gameTimeLimit: game.gameTimeLimit,
+                hideDeckLists: game.hideDeckLists,
+                muteSpectators: game.muteSpectators,
+                name: game.name,
+                showHand: game.showHand,
+                swap: game.swap,
+                useGameTimeLimit: game.useGameTimeLimit
             });
             syncGame.adaptive = game.adaptive;
             syncGame.createdAt = game.startedAt;
