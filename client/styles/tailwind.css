@@ -1303,7 +1303,7 @@ pre {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 1;
+    z-index: 0;
     background: radial-gradient(
         circle at center,
         color-mix(in oklab, var(--foreground) 4%, transparent) 0%,
@@ -2319,6 +2319,7 @@ button.prophecy-under::before {
 }
 .board-scroll {
     position: relative;
+    z-index: 2;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -2327,9 +2328,9 @@ button.prophecy-under::before {
     overflow: auto;
     overscroll-behavior: contain;
 }
+/* No z-index, so a pile panel opened from one side can rise over the other */
 .board-side {
     position: relative;
-    z-index: 2;
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
