@@ -2328,13 +2328,22 @@ button.prophecy-under::before {
     overflow: auto;
     overscroll-behavior: contain;
 }
-/* No z-index, so a pile panel opened from one side can rise over the other */
+/* One stacking context per side, so cards, menus, and labels cannot cover the other side or a pile panel.
+   An open panel drops that context and shares .board-scroll; the rest of the side keeps its own. */
 .board-side {
     position: relative;
+    z-index: 2;
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
     min-width: 0;
+}
+.board-side:has([data-popup]) {
+    z-index: auto;
+}
+.board-side:has([data-popup]) .board-play,
+.board-side:has([data-popup]) .board-strip > :not(:has([data-popup])) {
+    z-index: 2;
 }
 .board-strip {
     display: flex;
