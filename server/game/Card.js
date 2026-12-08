@@ -1579,7 +1579,11 @@ class Card extends EffectSource {
         const inDialog =
             ownTurn &&
             !activePlayer.promptState.actionWindow &&
-            !this.game.canReselectHandCard(activePlayer, this);
+            !this.game.canReselectHandCard(
+                activePlayer,
+                this,
+                activePlayer.stateHandCardPromptTitle
+            );
         const legalActions =
             ownTurn && !inDialog && this.game.activePlayer.activeHouse
                 ? this.getLegalActions(activePlayer, false)

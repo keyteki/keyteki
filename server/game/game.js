@@ -433,28 +433,25 @@ class Game extends EventEmitter {
         this.pipeline.handleCardClicked(player, card);
     }
 
-    /**
-     * Whether a "Play/Discard/Cancel" prompt for another hand card is open, which a click or drop on this card
-     * dismisses so that this card is handled instead
-     * @param {import('./player')} player
-     * @param {import('./Card')} card
-     */
-    canReselectHandCard(player, card) {
-        const currentPrompt = player.currentPrompt();
+    handCardPromptTitle(prompt) {
         const menuTitleText =
-            typeof currentPrompt?.menuTitle === 'string'
-                ? currentPrompt.menuTitle
-                : currentPrompt?.menuTitle?.text;
-        return (
-            card.location === 'hand' &&
-            !!currentPrompt &&
+            typeof prompt?.menuTitle === 'string' ? prompt.menuTitle : prompt?.menuTitle?.text;
+        const isHandCardPrompt =
             typeof menuTitleText === 'string' &&
             menuTitleText.startsWith('Play ') &&
-            Array.isArray(currentPrompt.buttons) &&
-            currentPrompt.buttons.some((button) => button.text === 'Cancel') &&
-            !!currentPrompt.promptTitle &&
-            currentPrompt.promptTitle !== card.name
-        );
+            Array.isArray(prompt.buttons) &&
+            prompt.buttons.some((button) => button.text === 'Cancel') &&
+            !!prompt.promptTitle;
+
+        return isHandCardPrompt ? prompt.promptTitle : null;
+    }
+
+    canReselectHandCard(
+        player,
+        card,
+        promptTitle = this.handCardPromptTitle(player.currentPrompt())
+    ) {
+        return card.location === 'hand' && !!promptTitle && promptTitle !== card.name;
     }
 
     dismissHandCardPrompt() {
