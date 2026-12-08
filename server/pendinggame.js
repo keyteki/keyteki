@@ -127,8 +127,12 @@ class PendingGame {
         return (this.owner.blockList || []).includes(user.username.toLowerCase());
     }
 
+    isFull() {
+        return Object.keys(this.players).length >= 2;
+    }
+
     join(id, user, password) {
-        if (Object.keys(this.players).length === 2 || this.started) {
+        if (this.isFull() || this.started) {
             return 'Game full';
         }
 
@@ -363,6 +367,7 @@ class PendingGame {
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
+            full: this.isFull(),
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
             gameType: this.gameType,
