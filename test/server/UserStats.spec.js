@@ -209,6 +209,24 @@ describe('User stats', function () {
                 expect(summary.games).toBe(1);
             });
 
+            it("should leave adaptive games played with the opponent's deck out of the decks, but not the totals", function () {
+                const summary = summarise([
+                    game({ GameFormat: 'adaptive-bo1' }),
+                    game({
+                        GameFormat: 'adaptive-bo1',
+                        DeckUuid: 'deck-b',
+                        DeckId: null,
+                        DeckName: null
+                    })
+                ]);
+
+                expect(summary.games).toBe(2);
+                expect(summary.wins).toBe(2);
+                expect(summary.deckCount).toBe(1);
+                expect(summary.decks[0].uuid).toBe('deck-a');
+                expect(summary.decks[0].games).toBe(1);
+            });
+
             it('should list the most played decks first, at most 10', function () {
                 const rows = [];
                 for (let i = 0; i < 12; i++) {

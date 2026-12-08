@@ -3,7 +3,7 @@ const db = require('../db');
 const { isDominantWin } = require('./DominantWin');
 
 // Bump when the shape of the summary changes, so cached months are recomputed
-const SummaryVersion = 3;
+const SummaryVersion = 4;
 
 // A game left open for hours (e.g. both players walked away) shouldn't count as hours played
 const MaxSecondsPerGame = 3 * 60 * 60;
@@ -165,7 +165,9 @@ function summarise(rows) {
         }
 
         const deckKey = row.DeckUuid || (row.DeckId ? `id:${row.DeckId}` : null);
-        if (deckKey) {
+        // Adaptive can hand you your opponent's deck, which you have no deck row for
+        const playedOwnDeck = row.GameFormat !== 'adaptive-bo1' || !!row.DeckId;
+        if (deckKey && playedOwnDeck) {
             let deck = decks.get(deckKey);
             if (!deck) {
                 deck = {

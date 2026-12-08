@@ -9,7 +9,7 @@ Each player can see their own stats for any calendar month on the Stats page (`/
 -   **Hours played:** time from start to finish, capped at 3 hours per game so a game left open doesn't count as hours of play.
 -   **Win streak:** the longest run of wins within the month. Streaks don't carry across months.
 -   **Fastest win:** the fewest turns taken to win by forging keys. Wins by concession don't count.
--   **Decks:** grouped by Master Vault id (`GamePlayers."DeckUuid"`), so a deck that was deleted and re-imported is one deck. Decks without one (alliance decks) are grouped by deck id. A deck deleted before the deck id was stored on games shows as "Deleted deck".
+-   **Decks:** grouped by Master Vault id (`GamePlayers."DeckUuid"`), so a deck that was deleted and re-imported is one deck. Decks without one (alliance decks) are grouped by deck id. A deck deleted before the deck id was stored on games shows as "Deleted deck". Adaptive games where the player ended up with a deck they don't own count in their totals but not in their decks.
 -   **Opponents:** opponents whose account is disabled (deleted accounts are anonymised and disabled, and banned accounts are disabled) are left out of the opponent list, rival, nemesis and fastest win, but their games still count towards the totals. Summaries keep opponents by user id, and `UserStatsService.withOpponentNames()` names them each time stats are read, so a cached month or Wrapped snapshot never shows the name of an account deleted or banned since.
 -   **Rates:** win and dominant-win percentages are only shown from 5 games, as for deck records.
 
