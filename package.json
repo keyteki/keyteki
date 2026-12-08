@@ -26,8 +26,8 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "test:db": "NODE_ENV=test node ./server/db/migrate.js up && NODE_ENV=test vitest run --config vitest.db.config.mjs",
-        "lint": "prettier --check --ignore-unknown '!**/*.{js,jsx,ts,tsx}' . && eslint --ext=js,jsx,ts,tsx .",
-        "lint:fix": "prettier --write --ignore-unknown '!**/*.{js,jsx,ts,tsx}' . && eslint --fix --ext=js,jsx,ts,tsx .",
+        "lint": "prettier --check --ignore-unknown \"!**/*.{js,jsx,ts,tsx}\" . && eslint --ext=js,jsx,ts,tsx .",
+        "lint:fix": "prettier --write --ignore-unknown \"!**/*.{js,jsx,ts,tsx}\" . && eslint --fix --ext=js,jsx,ts,tsx .",
         "build": "vite build --config vite.config.mjs",
         "typecheck:client": "tsc -p client/tsconfig.json --noEmit"
     },
