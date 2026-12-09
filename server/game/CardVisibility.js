@@ -49,7 +49,7 @@ class CardVisibility {
     }
 
     isControllerRule(card, player) {
-        return card.controller === player && (card.location !== 'draw deck' || player.showDeck);
+        return card.controller === player;
     }
 
     isSpectatorRule(card, player) {

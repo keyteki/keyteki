@@ -28,7 +28,6 @@ const CardPileLink = ({
     onCardClick,
     onMouseOut,
     onMouseOver,
-    onPopupChange,
     onTouchMove,
     orientation = 'vertical',
     playerName,
@@ -77,19 +76,14 @@ const CardPileLink = ({
         });
     }, [usesSheets, disablePopup, title, source, playerName, popupLocation, hasSelectable, total]);
     const showPopupRef = useRef(false);
-    const updatePopupVisibility = useCallback(
-        (value) => {
-            if (showPopupRef.current === value) {
-                return;
-            }
+    const updatePopupVisibility = useCallback((value) => {
+        if (showPopupRef.current === value) {
+            return;
+        }
 
-            showPopupRef.current = value;
-            setShowPopup(value);
-
-            onPopupChange && onPopupChange({ source: source, visible: value });
-        },
-        [source, onPopupChange]
-    );
+        showPopupRef.current = value;
+        setShowPopup(value);
+    }, []);
 
     // A pile closed by hand stays closed until a prompt starts or stops wanting it open
     const wantsOpen = !!isPromptTarget || hasSelectable;

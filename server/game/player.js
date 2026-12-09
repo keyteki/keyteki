@@ -36,7 +36,6 @@ class Player extends GameObject {
         this.keysForgedThisRound = [];
 
         this.clock = ClockSelector.for(this, clockdetails);
-        this.showDeck = false;
         this.role = user.role;
         this.avatar = user.avatar;
 

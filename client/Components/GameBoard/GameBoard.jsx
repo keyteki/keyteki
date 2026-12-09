@@ -443,16 +443,8 @@ const Board = ({ cards, currentGame, user }) => {
         }
     }, [settles]);
 
-    const handleDrawPopupChange = (event) => {
-        sendGameMessage('showDrawDeck', event.visible);
-    };
-
     const sendChatMessage = (message) => {
         sendGameMessage('chat', message);
-    };
-
-    const onShuffleClick = () => {
-        sendGameMessage('shuffleDeck');
     };
 
     const onClickTide = () => {
@@ -621,8 +613,6 @@ const Board = ({ cards, currentGame, user }) => {
                             player={player}
                             isMe={isMe}
                             pileProps={pilePropsOf(player, isMe, cardBack, side)}
-                            onDrawPopupChange={handleDrawPopupChange}
-                            onShuffleClick={onShuffleClick}
                             promptedPiles={thisPlayer.promptedPiles}
                         />
                     </div>
