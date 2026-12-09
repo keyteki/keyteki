@@ -60,7 +60,13 @@ class ActionWindow extends UiPrompt {
                 const playActions = ActionWindow.handPlayActions(player, card);
                 const playContext = (action) =>
                     Object.assign(action.createContext(player), { droppedOnFlank: flank });
-                if (playActions.length === 1) {
+                // A creature that can be an upgrade is dropped on a flank or deploy zone, or on the upgrade zone
+                const zoneTitle =
+                    flank && (flank === 'upgrade' ? 'Play this upgrade' : 'Play this creature');
+                const zoneAction = playActions.find((action) => action.title === zoneTitle);
+                if (zoneAction) {
+                    this.game.resolveAbility(playContext(zoneAction));
+                } else if (playActions.length === 1) {
                     this.game.resolveAbility(playContext(playActions[0]));
                 } else if (playActions.length > 1) {
                     this.game.promptWithHandlerMenu(player, {

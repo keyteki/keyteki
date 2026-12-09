@@ -12,8 +12,21 @@ const flankLabels = {
 };
 const shortLabels = {
     left: 'Left',
-    deploy: 'Deploy',
-    right: 'Right'
+    right: 'Right',
+    upgrade: 'Upgrade'
+};
+const middleWidth = 40;
+const flankWidth = (100 - middleWidth) / 2;
+
+const ZoneLabel = ({ flank, short }) => {
+    const { t } = useTranslation();
+    if (flank === 'deploy-left') {
+        return `◀ ${t('Deploy')}`;
+    }
+    if (flank === 'deploy-right') {
+        return `${t('Deploy')} ▶`;
+    }
+    return t(short ? shortLabels[flank] : flankLabels[flank]);
 };
 
 const UseZone = ({ use, label, half }) => {
@@ -65,9 +78,8 @@ const Droppable = ({
     flank,
     creatureCount = 0,
     mine = false,
-    withDeploy = false
+    middle = null
 }) => {
-    const { t } = useTranslation();
     const { active, isOver, setNodeRef } = useDroppable({
         id: useUniqueId(`drop-${source}${flank ? `-${flank}` : ''}`),
         data: { source, at: flank }
@@ -84,6 +96,11 @@ const Droppable = ({
     const split = creatureCount > 0 && canDrop && drag.card.type === 'creature';
     // Deploying needs a creature on each side of the new one
     const deploy = split && creatureCount > 1 && (drag.card.canDeploy || !!drag.manualMode);
+    const asUpgrade = split && !drag.manualMode && !!drag.card.canPlayAsUpgrade;
+    const middles = [
+        ...(deploy ? ['deploy-left', 'deploy-right'] : []),
+        ...(asUpgrade ? ['upgrade'] : [])
+    ];
     const using = mine && drag?.source === 'play area' && !drag.manualMode && canUse(drag.card);
 
     const className = classNames('overlay', {
@@ -96,23 +113,44 @@ const Droppable = ({
     const dropClass = classNames('drop-target', outerClass, {
         [source]: source !== 'play area',
         'flank-zone': flank,
-        [`flank-${flank}`]: flank,
-        'flank-thirds': flank && withDeploy
+        [`flank-${flank}`]: ['left', 'right'].includes(flank),
+        'flank-middle': middle?.index !== undefined
     });
+    const width =
+        middle && (flank === 'left' || flank === 'right' ? flankWidth : middleWidth / middle.count);
+    const style = middle && {
+        width: `${width}%`,
+        ...(middle.index !== undefined && { left: `${flankWidth + middle.index * width}%` })
+    };
 
     return (
-        <div className={dropClass} ref={setNodeRef}>
+        <div className={dropClass} ref={setNodeRef} style={style || undefined}>
             <div className={className} />
             {flank && (
                 <span className='flank-label'>
-                    {t(withDeploy ? shortLabels[flank] : flankLabels[flank])}
+                    <ZoneLabel flank={flank} short={!!middle} />
                 </span>
             )}
             {split && (
                 <>
-                    <Droppable source={source} flank='left' withDeploy={deploy} />
-                    {deploy && <Droppable source={source} flank='deploy' withDeploy />}
-                    <Droppable source={source} flank='right' withDeploy={deploy} />
+                    <Droppable
+                        source={source}
+                        flank='left'
+                        middle={middles.length > 0 ? { count: middles.length } : null}
+                    />
+                    {middles.map((zone, index) => (
+                        <Droppable
+                            key={zone}
+                            source={source}
+                            flank={zone}
+                            middle={{ count: middles.length, index }}
+                        />
+                    ))}
+                    <Droppable
+                        source={source}
+                        flank='right'
+                        middle={middles.length > 0 ? { count: middles.length } : null}
+                    />
                 </>
             )}
             {using && <UseZones card={drag.card} />}

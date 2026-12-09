@@ -69,6 +69,27 @@ export const stripExtraUnits = (players) => {
     return widest;
 };
 
+// px at scale 1, as each upgrade above a card and the cards underneath it show
+export const stackPeek = 15;
+// In peeks, room kept whether or not there are any, so the first upgrades don't shrink the cards
+const minStackPeeks = 2;
+
+// In peeks: what the rows of both sides take beyond a card each, for upgrades above and cards underneath
+export const stackPeeks = (players, inline = false) => {
+    let peeks = 0;
+    for (const player of players || []) {
+        const rows = {};
+        for (const inPlay of player?.cardPiles?.cardsInPlay || []) {
+            const name = inline ? 'line' : rowOf(inPlay);
+            const row = (rows[name] = rows[name] || { above: 0, below: 0 });
+            row.above = Math.max(row.above, inPlay.upgrades?.length || 0);
+            row.below = Math.max(row.below, inPlay.childCards?.length > 0 ? 1 : 0);
+        }
+        peeks += Object.values(rows).reduce((sum, row) => sum + row.above + row.below, 0);
+    }
+    return peeks;
+};
+
 export const showsTide = (players) => (players || []).some((player) => player?.stats?.tideRequired);
 
 // Per mode, fitted to the board's card area: rows (card heights at each scale), strip (card widths along a strip at
@@ -122,7 +143,8 @@ export const computeScales = ({
     halfSize = false,
     stripExtra = 0,
     tide = false,
-    promptRoom = 0
+    promptRoom = 0,
+    stacks = { rows: 0, line: 0 }
 }) => {
     const budget = budgets[mode] || budgets.wide;
     const unit = halfSize ? halfCard : card;
@@ -134,8 +156,11 @@ export const computeScales = ({
     const freeHeight = height - budget.fixed - (tidePill ? tidePillHeight : 0);
     const strip = budget.strip > 0 ? budget.strip + stripExtra : 0;
 
+    const peeks = Math.max(budget.inline ? stacks.line : stacks.rows, minStackPeeks);
+    const stackUnits = Math.min((peeks * stackPeek) / unit.height, 1);
     const heightUnits =
         budget.rows.play +
+        stackUnits +
         budget.rows.pile * budget.pileRatio +
         budget.rows.hand * budget.handRatio;
     const heightFit = freeHeight / (heightUnits * unit.height);

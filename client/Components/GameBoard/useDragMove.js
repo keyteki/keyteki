@@ -14,9 +14,13 @@ const readSavedPosition = (storageKey) => {
     }
 };
 
+// The site header sits above the board's panels, so a panel stops below it to keep its title bar in reach
+const topLimit = (element) =>
+    Math.max(0, element.closest('main')?.getBoundingClientRect().top ?? 0);
+
 const clampToViewport = (element, { x, y }) => ({
     x: Math.max(0, Math.min(x, window.innerWidth - element.offsetWidth)),
-    y: Math.max(0, Math.min(y, window.innerHeight - element.offsetHeight))
+    y: Math.max(topLimit(element), Math.min(y, window.innerHeight - element.offsetHeight))
 });
 
 export const useDragMove = ({ storageKey, getDefaultPosition }) => {

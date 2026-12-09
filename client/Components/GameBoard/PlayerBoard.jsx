@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import Card from './Card';
 import Droppable from './Droppable';
+import { stackPeek } from './Adaptive/adaptiveScale';
 import { boardRescaleEvent } from './Adaptive/useBoardLayout';
 import { useRenderCount } from '../../perf';
 
@@ -55,8 +56,21 @@ const CardRow = ({ name, cards, props, waiting }) => {
             .join()
     );
 
+    const upgrades = Math.max(0, ...cards.map((card) => card.upgrades?.length || 0));
+
     return (
-        <div ref={rowRef} className={`card-row ${name}`} data-row={name}>
+        <div
+            ref={rowRef}
+            className={classNames('card-row', name, {
+                [`deploy-${waiting?.deploying}`]: waiting?.deploying
+            })}
+            data-row={name}
+            style={
+                upgrades > 0
+                    ? { paddingTop: `calc(${upgrades * stackPeek}px * var(--fit, 1))` }
+                    : undefined
+            }
+        >
             {cards.map((card) => (
                 <Card
                     key={card.uuid}
@@ -80,7 +94,7 @@ const CardRow = ({ name, cards, props, waiting }) => {
                 <div
                     className='pending-attachment'
                     data-pending-attachment=''
-                    title={t('Being attached')}
+                    title={t(waiting.deploying ? 'Being deployed' : 'Being attached')}
                 >
                     <Card
                         card={waiting}
@@ -93,7 +107,9 @@ const CardRow = ({ name, cards, props, waiting }) => {
                         size={props.user.settings.cardSize}
                         source='play area'
                     />
-                    <span className='pending-attachment-label'>{t('Attaching')}</span>
+                    <span className='pending-attachment-label'>
+                        {t(waiting.deploying ? 'Deploying' : 'Attaching')}
+                    </span>
                 </div>
             )}
         </div>

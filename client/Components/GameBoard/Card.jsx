@@ -12,6 +12,7 @@ import { canDrag as canDragCard, canDrop } from './dropTargets';
 import { useIsCarried } from './dragStore';
 import { pulseCard, turnCard } from '../../flip';
 import { useRenderCount } from '../../perf';
+import { card as cardUnit, stackPeek } from './Adaptive/adaptiveScale';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -177,13 +178,27 @@ const CardView = ({
             return null;
         }
 
+        const scale = `var(--fit, ${getCardSizeMultiplier()})`;
         let upgrades = card.upgrades.map((upgrade, index) => {
+            const rise = index + 1;
+            // An exhausted creature is shorter than the upgrade behind it, which would show below it
+            const below =
+                card.exhausted && !halfSize
+                    ? cardUnit.height - cardUnit.width - rise * stackPeek
+                    : 0;
             let returnedupgrade = (
                 <Card
                     key={upgrade.uuid}
                     source={source}
                     card={upgrade}
-                    className={classNames('upgrade', `upgrade-${index + 1}`)}
+                    style={{
+                        top: `calc(var(--taunt-step, 0px) - ${rise * stackPeek}px * ${scale})`,
+                        zIndex: 10 - rise,
+                        clipPath:
+                            below > 0
+                                ? `polygon(-20px -20px, calc(100% + 20px) -20px, calc(100% + 20px) calc(100% - ${below}px * ${scale}), -20px calc(100% - ${below}px * ${scale}))`
+                                : undefined
+                    }}
                     wrapped={false}
                     onMouseOver={
                         !disableMouseOver && onMouseOver
@@ -217,18 +232,6 @@ const CardView = ({
         }
 
         let maxCards = 1 + (underneathCards.length - 1) / 6;
-        // Each upgrade adds an effective -15px to the wrapper's vertical flow,
-        // which would pull the underneath panel up by 15px per upgrade and eat
-        // into the bottom peek. Visually translate it back down so the peek is
-        // preserved regardless of upgrade count.
-        const upgrades = card.upgrades?.length || 0;
-        const underneathStyle = upgrades
-            ? {
-                  transform: `translateY(calc(${
-                      upgrades * 15
-                  }px * var(--fit, ${getCardSizeMultiplier()})))`
-              }
-            : undefined;
         return (
             <SquishableCardPanel
                 cardBack={cardBack}
@@ -243,7 +246,6 @@ const CardView = ({
                 hasActiveHouse={hasActiveHouse}
                 isMe={isMe}
                 source='underneath'
-                style={underneathStyle}
             />
         );
     };
@@ -321,9 +323,13 @@ const CardView = ({
         ) : null;
         return (
             <div
-                className='card-frame'
+                className={classNames('card-frame', { 'upgrade-frame': !wrapped })}
                 ref={frameRef}
-                style={isCarried ? { visibility: 'hidden' } : undefined}
+                style={
+                    wrapped && !isCarried
+                        ? undefined
+                        : { ...(!wrapped && style), ...(isCarried && { visibility: 'hidden' }) }
+                }
                 {...(!wrapped && flipProps)}
                 {...attributes}
                 aria-disabled={undefined}

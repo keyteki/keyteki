@@ -4,6 +4,7 @@ import {
     promptRoomOf,
     settleScale,
     showsTide,
+    stackPeeks,
     stripExtraUnits,
     widestRowUnits
 } from '../../client/Components/GameBoard/Adaptive/adaptiveScale.js';
@@ -59,6 +60,33 @@ describe('stripExtraUnits and showsTide', function () {
     it('shows the tide when either deck needs it', function () {
         expect(showsTide([{ stats: {} }, { stats: { tideRequired: true } }])).toBe(true);
         expect(showsTide([{ stats: {} }, undefined])).toBe(false);
+    });
+});
+
+describe('stackPeeks', function () {
+    const upgraded = (count, extra = {}) => ({
+        type: 'creature',
+        upgrades: Array.from({ length: count }, () => ({ type: 'upgrade' })),
+        ...extra
+    });
+
+    it('counts the most upgrades above and any cards underneath in each row, on both sides', function () {
+        const mine = player([upgraded(2), upgraded(1, { childCards: [{}] }), { type: 'artifact' }]);
+        const theirs = player([upgraded(1), upgraded(1)]);
+        expect(stackPeeks([mine, theirs])).toBe(4);
+    });
+
+    it('takes the busiest of creatures and artifacts when they share a line', function () {
+        const both = player([upgraded(1), { type: 'artifact', childCards: [{}] }]);
+        expect(stackPeeks([both])).toBe(2);
+        expect(stackPeeks([both], true)).toBe(2);
+        expect(
+            stackPeeks([player([upgraded(2), { type: 'artifact', upgrades: [{}] }])], true)
+        ).toBe(2);
+    });
+
+    it('counts nothing for a board without stacks', function () {
+        expect(stackPeeks([player(creatures(3)), undefined])).toBe(0);
     });
 });
 
@@ -128,6 +156,22 @@ describe('computeScales', function () {
         ]) {
             expect(scales.hand).toBe(scales.pile);
         }
+    });
+
+    it('keeps room for the first upgrades, and shrinks cards for more', function () {
+        const board = { mode: 'wide', width: 1400, height: 700, widestRow: 3 };
+        const none = computeScales(board);
+        expect(computeScales({ ...board, stacks: { rows: 2, line: 2 } }).card).toBe(none.card);
+        expect(computeScales({ ...board, stacks: { rows: 8, line: 4 } }).card).toBeLessThan(
+            none.card
+        );
+    });
+
+    it('counts upgrades along the shared line in phone landscape', function () {
+        const board = { mode: 'short', width: 800, height: 400, widestRow: 2 };
+        expect(computeScales({ ...board, stacks: { rows: 8, line: 2 } }).card).toBe(
+            computeScales(board).card
+        );
     });
 
     it('fits to steps of 0.05', function () {
