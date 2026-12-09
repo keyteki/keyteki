@@ -704,8 +704,12 @@ class Card extends EffectSource {
     getHouses() {
         let combinedHouses = [];
 
+        let lastChangeHouseIndex = -1;
         if (this.anyEffect('changeHouse')) {
-            combinedHouses = combinedHouses.concat(this.getEffects('changeHouse').flat());
+            lastChangeHouseIndex = this.effects.findLastIndex(
+                (effect) => effect.type === 'changeHouse'
+            );
+            combinedHouses = combinedHouses.concat([this.mostRecentEffect('changeHouse')].flat());
         } else {
             const copyEffect = this.mostRecentEffect('copyCard');
             combinedHouses.push(copyEffect ? copyEffect.printedHouse : this.printedHouse);
@@ -715,7 +719,12 @@ class Card extends EffectSource {
         }
 
         if (this.anyEffect('addHouse')) {
-            combinedHouses = combinedHouses.concat(this.getEffects('addHouse'));
+            combinedHouses = combinedHouses.concat(
+                this.getEffects(
+                    'addHouse',
+                    (effect) => this.effects.indexOf(effect) > lastChangeHouseIndex
+                )
+            );
         }
 
         return combinedHouses;

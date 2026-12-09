@@ -820,7 +820,7 @@ class Player extends GameObject {
             }
 
             if (card.anyEffect('changeHouse')) {
-                cardHouses = card.getEffects('changeHouse').flat();
+                cardHouses = [card.mostRecentEffect('changeHouse')].flat();
             }
 
             for (const house of cardHouses) {
