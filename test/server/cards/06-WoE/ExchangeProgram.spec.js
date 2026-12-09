@@ -90,7 +90,6 @@ describe('Exchange Program', function () {
         });
 
         it('prompts for flank when a second control change happens same turn', function () {
-            // Exchange urchin (p1 left flank) with flaxia (p2 left flank)
             this.player1.play(this.exchangeProgram);
             this.player1.clickCard(this.urchin);
             this.player1.clickCard(this.flaxia);
@@ -98,11 +97,9 @@ describe('Exchange Program', function () {
             expect(this.flaxia.controller).toBe(this.player1.player);
             expect(this.urchin.controller).toBe(this.player2.player);
 
-            // Play Harland → take control of urchin again
             this.player1.playCreature(this.harlandMindlock);
             this.player1.clickCard(this.urchin);
 
-            // Should get a flank prompt since placement was consumed
             this.player1.clickPrompt('Right');
             expect(this.urchin.controller).toBe(this.player1.player);
             expect(this.player1.player.creaturesInPlay[3]).toBe(this.urchin);

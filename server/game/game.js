@@ -1217,7 +1217,7 @@ class Game extends EventEmitter {
         card.controller = player;
 
         if (card.anyEffect('takeControlPlacement')) {
-            let placement = card.mostRecentEffect('takeControlPlacement');
+            const placement = card.mostRecentEffect('takeControlPlacement');
             this.effectEngine.unapplyAndRemove(
                 (effect) =>
                     effect.effect.type === 'takeControlPlacement' && effect.targets.includes(card)
