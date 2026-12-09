@@ -55,6 +55,18 @@ describe('Deleting an account', function () {
         expect(this.userService.anonymizeUser).not.toHaveBeenCalled();
     });
 
+    it('clears earlier failures from the address once the password is right', async function () {
+        for (let i = 0; i < 9; i++) {
+            await this.deleteAccount('player4', 'wrong-password', '10.0.3.1');
+        }
+        await this.deleteAccount('player4', 'right-password', '10.0.3.1');
+        await this.deleteAccount('player5', 'wrong-password', '10.0.3.1');
+
+        const result = await this.deleteAccount('player5', 'wrong-password', '10.0.3.1');
+
+        expect(result.message).toBe('Invalid username/password');
+    });
+
     it('stops checking passwords from an address after too many wrong ones', async function () {
         for (let i = 0; i < 10; i++) {
             await this.deleteAccount(`player3-${i}`, 'wrong-password', '10.0.2.1');

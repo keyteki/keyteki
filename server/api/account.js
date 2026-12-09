@@ -859,6 +859,8 @@ module.exports.init = function (server, options) {
                         message: 'Your current password is incorrect'
                     });
                 }
+
+                loginLimiter.reset(ip);
             }
 
             if (isChangingEmail) {
@@ -1149,6 +1151,9 @@ module.exports.init = function (server, options) {
                 loginUserLimiter.recordFailure(usernameKey);
                 return res.send({ success: false, message: 'Invalid username/password' });
             }
+
+            loginLimiter.reset(ip);
+            loginUserLimiter.reset(usernameKey);
 
             const oldAvatar = user.settings && user.settings.avatar;
             const oldCustomBackground = user.settings && user.settings.customBackground;
