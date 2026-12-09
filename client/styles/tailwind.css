@@ -1268,7 +1268,7 @@ pre {
     flex: 2;
 }
 .player-board .taunt {
-    margin-top: 15px;
+    margin-top: calc(15px * var(--fit, 1));
 }
 .player-board {
     border-bottom: none;
@@ -1295,13 +1295,13 @@ pre {
     flex: 3;
 }
 .player-board.our-side .taunt {
-    margin-top: -15px;
+    margin-top: calc(-15px * var(--fit, 1));
 }
 .player-board .card-wrapper:has(> .card-frame > .taunt) {
-    --taunt-step: 15px;
+    --taunt-step: calc(15px * var(--fit, 1));
 }
 .player-board.our-side .card-wrapper:has(> .card-frame > .taunt) {
-    --taunt-step: -15px;
+    --taunt-step: calc(-15px * var(--fit, 1));
 }
 .player-board.our-side {
     border-bottom: none;
