@@ -1,5 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+// Kept for the page a sign out redirects to, so it can still say why
+const expiredKey = 'loginExpired';
+
 const getStoredAuthState = () => {
     try {
         const token = localStorage.getItem('token');
@@ -7,7 +10,7 @@ const getStoredAuthState = () => {
         const refreshToken = refreshTokenRaw ? JSON.parse(refreshTokenRaw) : undefined;
 
         if (!token && !refreshToken) {
-            return {};
+            return sessionStorage.getItem(expiredKey) ? { expired: true } : {};
         }
 
         return {
@@ -32,6 +35,7 @@ const authSlice = createSlice({
 
             state.token = action.payload.token;
             state.refreshToken = action.payload.refreshToken;
+            sessionStorage.removeItem(expiredKey);
             state.expired = undefined;
             if (action.payload.user) {
                 state.user = action.payload.user;
@@ -46,8 +50,12 @@ const authSlice = createSlice({
             state.user = undefined;
             state.username = undefined;
             state.expired = !!action.payload?.expired || undefined;
+            if (state.expired) {
+                sessionStorage.setItem(expiredKey, '1');
+            }
         },
         expiryNoticed: (state) => {
+            sessionStorage.removeItem(expiredKey);
             state.expired = undefined;
         }
     }
