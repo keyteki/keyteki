@@ -27,9 +27,9 @@ describe('TheBigOne(WC)', function () {
         });
 
         it('destroys creatures and artifacts after playing 10 creatures', function () {
-            let theBigOne = this.theBigOne;
+            const theBigOne = this.theBigOne;
             this.player1.play(theBigOne);
-            for (var i = 0; i < 6; i++) {
+            for (let i = 0; i < 6; i++) {
                 this.player1.playCreature('troll');
             }
 
@@ -44,7 +44,7 @@ describe('TheBigOne(WC)', function () {
             expect(theBigOne.tokens.fuse).toBe(7);
             this.player2.endTurn();
             this.player1.clickPrompt('brobnar');
-            for (i = 0; i < 2; i++) {
+            for (let i = 0; i < 2; i++) {
                 this.player1.playCreature('troll');
             }
 

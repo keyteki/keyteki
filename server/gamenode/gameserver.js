@@ -12,16 +12,25 @@ const jsondiffpatch = require('jsondiffpatch').create({
 });
 
 const { detectBinary } = require('../util');
+
+const appendDelta = (start, items) => ({
+    _t: 'a',
+    ...Object.fromEntries(items.map((item, index) => [start + index, [item]]))
+});
 const logger = require('../log');
+const resyncEvery = 1000;
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
+const GameCommands = require('../game/GameCommands');
 const Socket = require('../socket');
 const ConfigService = require('../services/ConfigService');
 const HealthServer = require('./healthserver.js');
+const { checkSecrets } = require('../configCheck');
 
 class GameServer {
     constructor() {
         this.configService = new ConfigService();
+        checkSecrets(this.configService, ['secret']);
         const sentryDsn = this.configService.getValue('sentryDsn');
 
         if (sentryDsn) {
@@ -29,13 +38,16 @@ class GameServer {
         }
 
         this.games = {};
+        this.handledMessages = new WeakMap();
         this.protocol = 'https';
 
+        let privateKey;
+        let certificate;
         try {
-            var privateKey = fs
+            privateKey = fs
                 .readFileSync(this.configService.getValueForSection('gameNode', 'keyPath'))
                 .toString();
-            var certificate = fs
+            certificate = fs
                 .readFileSync(this.configService.getValueForSection('gameNode', 'certPath'))
                 .toString();
         } catch (e) {
@@ -60,7 +72,7 @@ class GameServer {
         this.gameSocket.on('onCloseGame', this.onCloseGame.bind(this));
         this.gameSocket.on('onCardData', this.onCardData.bind(this));
 
-        var server = undefined;
+        let server = undefined;
 
         if (!privateKey || !certificate) {
             server = http.createServer();
@@ -72,7 +84,7 @@ class GameServer {
 
         server.listen(process.env.PORT || socketioPort, '0.0.0.0');
 
-        let options = {
+        const options = {
             perMessageDeflate: false,
             pingTimeout: 15000
         };
@@ -173,10 +185,10 @@ class GameServer {
         try {
             logger.error(e);
 
-            let debugData = /** @type {Record<string, any>} */ ({});
+            const debugData = /** @type {Record<string, any>} */ ({});
 
             try {
-                let gameState = game.getState();
+                const gameState = game.getState();
 
                 if (e.message.includes('Maximum call stack')) {
                     debugData.badSerializaton = detectBinary(gameState);
@@ -297,23 +309,43 @@ class GameServer {
     /**
      * @param {import("../game/game")} game
      */
-    sendGameState(game) {
+    sendGameState(game, onlyTo) {
+        const messages = game.gameChat.messages;
+
         for (const player of Object.values(game.getPlayersAndSpectators())) {
-            if (player.left || player.disconnectedAt || !player.socket) {
+            if (
+                player.left ||
+                player.disconnectedAt ||
+                !player.socket ||
+                (onlyTo && player.name !== onlyTo)
+            ) {
                 continue;
             }
 
-            let state = game.getState(player.name);
+            const state = jsondiffpatch.clone({
+                ...game.getState(player.name),
+                messages: undefined,
+                handledMessages: this.handledMessages.get(player.socket) ?? 0
+            });
+            const sent = game.jsonForUsers[player.name];
 
-            let stateToSend = state;
+            if (sent && sent.messages === messages && messages.length >= sent.messageCount) {
+                const delta = jsondiffpatch.diff(sent.state, state) || {};
+                if (messages.length > sent.messageCount) {
+                    delta.messages = appendDelta(
+                        sent.messageCount,
+                        jsondiffpatch.clone(messages.slice(sent.messageCount))
+                    );
+                }
 
-            if (game.jsonForUsers[player.name]) {
-                stateToSend = jsondiffpatch.diff(game.jsonForUsers[player.name], state);
+                if (Object.keys(delta).length > 0) {
+                    player.socket.send('gamestatediff', delta);
+                }
+            } else {
+                player.socket.send('gamestate', { ...state, messages });
             }
 
-            player.socket.send('gamestate', stateToSend);
-
-            game.jsonForUsers[player.name] = jsondiffpatch.clone(state);
+            game.jsonForUsers[player.name] = { state, messages, messageCount: messages.length };
         }
     }
 
@@ -355,7 +387,7 @@ class GameServer {
     rematch(game) {
         this.gameSocket.send('REMATCH', { game: game.getSaveState() });
 
-        for (let player of Object.values(game.getPlayersAndSpectators())) {
+        for (const player of Object.values(game.getPlayersAndSpectators())) {
             if (player.left || player.disconnectedAt || !player.socket) {
                 continue;
             }
@@ -374,7 +406,7 @@ class GameServer {
     rematchWithNewDecks(game) {
         this.gameSocket.send('REMATCHWITHNEWDECKS', { game: game.getSaveState() });
 
-        for (let player of Object.values(game.getPlayersAndSpectators())) {
+        for (const player of Object.values(game.getPlayersAndSpectators())) {
             if (player.left || player.disconnectedAt || !player.socket) {
                 continue;
             }
@@ -391,7 +423,7 @@ class GameServer {
      * @param {import("../pendinggame")} pendingGame
      */
     onStartGame(pendingGame) {
-        let game = new Game(pendingGame, { router: this, cardData: this.cardData });
+        const game = new Game(pendingGame, { router: this, cardData: this.cardData });
 
         game.on('onTimeExpired', () => {
             this.sendGameState(game);
@@ -399,7 +431,7 @@ class GameServer {
         this.games[pendingGame.id] = game;
 
         game.started = true;
-        for (let player of Object.values(pendingGame.players)) {
+        for (const player of Object.values(pendingGame.players)) {
             let playerName = player.name;
             game.setWins(playerName, player.wins);
 
@@ -407,7 +439,7 @@ class GameServer {
                 (pendingGame.gameFormat === 'reversal' || pendingGame.swap) &&
                 !(pendingGame.gameFormat === 'reversal' && pendingGame.swap)
             ) {
-                let otherPlayer = game.getOtherPlayer(player);
+                const otherPlayer = game.getOtherPlayer(player);
                 if (otherPlayer) {
                     playerName = otherPlayer.name;
                 }
@@ -439,7 +471,7 @@ class GameServer {
 
     onGameSync(callback) {
         const gameSummaries = Object.values(this.games).map((game) => {
-            var retGame = game.getSummary(undefined, { fullData: true });
+            const retGame = game.getSummary(undefined, { fullData: true });
             retGame.password = game.password;
 
             return retGame;
@@ -475,12 +507,12 @@ class GameServer {
      * @param {string} gameId
      */
     onCloseGame(gameId) {
-        let game = this.games[gameId];
+        const game = this.games[gameId];
         if (!game) {
             return;
         }
 
-        for (let player of Object.values(game.getPlayersAndSpectators())) {
+        for (const player of Object.values(game.getPlayersAndSpectators())) {
             player.socket.send('cleargamestate');
             player.socket.leaveChannel(game.id);
         }
@@ -501,16 +533,17 @@ class GameServer {
             return;
         }
 
-        let game = this.findGameForUser(ioSocket.request.user.username);
+        const game = this.findGameForUser(ioSocket.request.user.username);
         if (!game) {
             logger.info(`No game for ${ioSocket.request.user.username} disconnecting`);
+            ioSocket.emit('cleargamestate');
             ioSocket.disconnect();
             return;
         }
 
-        let socket = new Socket(ioSocket, { configService: this.configService });
+        const socket = new Socket(ioSocket, { configService: this.configService });
 
-        let player = game.playersAndSpectators[socket.user.username];
+        const player = game.playersAndSpectators[socket.user.username];
         if (!player) {
             return;
         }
@@ -538,23 +571,26 @@ class GameServer {
         this.sendGameState(game);
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
+        socket.registerEvent('resync', this.onResync.bind(this));
+        ioSocket.on('clock', (reply) => typeof reply === 'function' && reply(Date.now()));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
 
     onSocketDisconnected(socket, reason) {
-        let game = this.findGameForUser(socket.user.username);
+        clearTimeout(socket.resyncTimer);
+        const game = this.findGameForUser(socket.user.username);
         if (!game) {
             return;
         }
 
         logger.info(`user '${socket.user.username}' disconnected from a game: ${reason}`);
 
-        let player = game.playersAndSpectators[socket.user.username];
+        const player = game.playersAndSpectators[socket.user.username];
         if (player.id !== socket.id) {
             return;
         }
 
-        let isSpectator = player && player.isSpectator();
+        const isSpectator = player && player.isSpectator();
 
         game.disconnect(socket.user.username);
 
@@ -576,14 +612,34 @@ class GameServer {
         this.sendGameState(game);
     }
 
+    // A full state is costly to build, so a socket gets one a second at most, the rest put off rather than lost
+    onResync(socket) {
+        if (socket.resyncTimer) {
+            return;
+        }
+
+        const wait = Math.max(0, (socket.resyncedAt ?? 0) + resyncEvery - Date.now());
+        socket.resyncTimer = setTimeout(() => {
+            socket.resyncTimer = undefined;
+            socket.resyncedAt = Date.now();
+            const game = this.findGameForUser(socket.user.username);
+            if (!game) {
+                return;
+            }
+
+            game.jsonForUsers[socket.user.username] = undefined;
+            this.sendGameState(game, socket.user.username);
+        }, wait);
+    }
+
     onLeaveGame(socket) {
-        let game = this.findGameForUser(socket.user.username);
+        const game = this.findGameForUser(socket.user.username);
         if (!game) {
             return;
         }
 
-        let player = game.playersAndSpectators[socket.user.username];
-        let isSpectator = player.isSpectator();
+        const player = game.playersAndSpectators[socket.user.username];
+        const isSpectator = player.isSpectator();
 
         game.leave(socket.user.username);
 
@@ -616,7 +672,10 @@ class GameServer {
     }
 
     onGameMessage(socket, command, ...args) {
-        let game = this.findGameForUser(socket.user.username);
+        // Counted even when dropped, as the client counts every message it sends
+        this.handledMessages.set(socket, (this.handledMessages.get(socket) ?? 0) + 1);
+
+        const game = this.findGameForUser(socket.user.username);
 
         if (!game) {
             return;
@@ -626,14 +685,16 @@ class GameServer {
             return this.onLeaveGame(socket);
         }
 
-        if (!game[command] || !(game[command] instanceof Function)) {
+        // Only the sender is answered, so its handled message count still catches up
+        if (!GameCommands.isCommand(command)) {
+            this.sendGameState(game, socket.user.username);
             return;
         }
 
         this.runAndCatchErrors(game, () => {
             game.notePlayerEvent(socket.user.username);
 
-            game[command](socket.user.username, ...args);
+            game.commands[command](socket.user.username, ...args);
 
             game.continue();
 

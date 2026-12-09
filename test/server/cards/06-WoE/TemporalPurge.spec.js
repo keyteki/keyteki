@@ -24,14 +24,14 @@ describe('Temporal Purge', function () {
         });
 
         it('should flip all token creatures', function () {
-            let p1c0 = this.player1.inPlay[0];
-            let p1c1 = this.player1.inPlay[1];
-            let p1c2 = this.player1.inPlay[2];
-            let p1c3 = this.player1.inPlay[3];
+            const p1c0 = this.player1.inPlay[0];
+            const p1c1 = this.player1.inPlay[1];
+            const p1c2 = this.player1.inPlay[2];
+            const p1c3 = this.player1.inPlay[3];
 
-            let p2c0 = this.player2.inPlay[0];
-            let p2c1 = this.player2.inPlay[1];
-            let p2c2 = this.player2.inPlay[2];
+            const p2c0 = this.player2.inPlay[0];
+            const p2c1 = this.player2.inPlay[1];
+            const p2c2 = this.player2.inPlay[2];
 
             expect(p1c0.name).toBe('Stealthster');
             expect(p1c1.name).toBe('Scholar');
@@ -62,7 +62,7 @@ describe('Temporal Purge', function () {
         });
 
         it('should remove after reap effects the token had', function () {
-            let collectorBoren = this.player1.inPlay[1];
+            const collectorBoren = this.player1.inPlay[1];
             expect(collectorBoren.name).toBe('Scholar');
 
             this.player1.play(this.temporalPurge);
@@ -91,7 +91,7 @@ describe('Temporal Purge', function () {
          * Regression test for https://github.com/keyteki/keyteki/issues/3957
          */
         it('should send Æmber on Action cards to the pool', function () {
-            let anger = this.player2.inPlay[0];
+            const anger = this.player2.inPlay[0];
             anger.amber = 3;
 
             expect(anger.name).toBe('Grumpus');

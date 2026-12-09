@@ -16,8 +16,8 @@ class ReturnAmberAction extends CardGameAction {
             this.recipient
                 ? this.recipient.name + "'s"
                 : this.controllerRecipient
-                ? "their controller's"
-                : 'their'
+                  ? "their controller's"
+                  : 'their'
         } pool`;
     }
 
@@ -40,7 +40,7 @@ class ReturnAmberAction extends CardGameAction {
     }
 
     getEvent(card, context) {
-        let params = {
+        const params = {
             card: card,
             context: context,
             amount: this.all ? card.amber : Math.min(this.amount, card.amber),

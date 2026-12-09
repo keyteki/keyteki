@@ -13,8 +13,8 @@ describe('Reverse Time', function () {
 
         it('should swap deck and discard pile', function () {
             this.player1.moveCard(this.mother, 'deck');
-            let deckSize = this.player1.deck.length;
-            let discardSize = this.player1.discard.length;
+            const deckSize = this.player1.deck.length;
+            const discardSize = this.player1.discard.length;
             this.player1.play(this.reverseTime);
             expect(this.player1.deck.length).toBe(discardSize);
             expect(this.player1.discard.length).toBe(deckSize + 1);

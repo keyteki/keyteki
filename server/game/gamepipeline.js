@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 class GamePipeline {
     constructor() {
         this.pipeline = [];
@@ -7,7 +5,7 @@ class GamePipeline {
     }
 
     initialise(steps) {
-        if (!_.isArray(steps)) {
+        if (!Array.isArray(steps)) {
             steps = [steps];
         }
 
@@ -19,10 +17,10 @@ class GamePipeline {
     }
 
     getCurrentStep() {
-        var step = _.first(this.pipeline);
+        const step = this.pipeline[0];
 
-        if (_.isFunction(step)) {
-            var createdStep = step();
+        if (typeof step === 'function') {
+            const createdStep = step();
             this.pipeline[0] = createdStep;
             return createdStep;
         }
@@ -34,7 +32,7 @@ class GamePipeline {
         if (this.pipeline.length === 0) {
             this.pipeline.unshift(step);
         } else {
-            var currentStep = this.getCurrentStep();
+            const currentStep = this.getCurrentStep();
             if (currentStep.queueStep) {
                 currentStep.queueStep(step);
             } else {
@@ -48,7 +46,7 @@ class GamePipeline {
             return;
         }
 
-        var step = this.getCurrentStep();
+        const step = this.getCurrentStep();
 
         if (step.cancelStep && step.isComplete) {
             step.cancelStep();
@@ -62,7 +60,7 @@ class GamePipeline {
 
     handleCardClicked(player, card) {
         if (this.pipeline.length > 0) {
-            var step = this.getCurrentStep();
+            const step = this.getCurrentStep();
             if (step.onCardClicked(player, card) !== false) {
                 return true;
             }
@@ -71,10 +69,10 @@ class GamePipeline {
         return false;
     }
 
-    handleCardDragged(player, card, from, to) {
+    handleCardDragged(player, card, from, to, flank) {
         if (this.pipeline.length > 0) {
-            var step = this.getCurrentStep();
-            if (step.onCardDragged(player, card, from, to) !== false) {
+            const step = this.getCurrentStep();
+            if (step.onCardDragged(player, card, from, to, flank) !== false) {
                 return true;
             }
         }
@@ -84,7 +82,7 @@ class GamePipeline {
 
     handleMenuCommand(player, arg, uuid, method) {
         if (this.pipeline.length > 0) {
-            var step = this.getCurrentStep();
+            const step = this.getCurrentStep();
             if (step.onMenuCommand(player, arg, uuid, method) !== false) {
                 return true;
             }
@@ -95,7 +93,7 @@ class GamePipeline {
 
     handleTideClicked(player) {
         if (this.pipeline.length > 0) {
-            var step = this.getCurrentStep();
+            const step = this.getCurrentStep();
             if (step.onTideClicked(player) !== false) {
                 return true;
             }
@@ -106,7 +104,7 @@ class GamePipeline {
 
     handleProphecyClicked(player, prophecyCard) {
         if (this.pipeline.length > 0) {
-            var step = this.getCurrentStep();
+            const step = this.getCurrentStep();
             if (step.onProphecyClicked(player, prophecyCard) !== false) {
                 return true;
             }
@@ -122,7 +120,7 @@ class GamePipeline {
         }
 
         while (this.pipeline.length > 0) {
-            var currentStep = this.getCurrentStep();
+            const currentStep = this.getCurrentStep();
             // Explicitly check for a return of false - if no return values is
             // defined then just continue to the next step.
             if (currentStep.continue() === false) {
@@ -130,7 +128,7 @@ class GamePipeline {
                     return false;
                 }
             } else {
-                this.pipeline = _.rest(this.pipeline, 1);
+                this.pipeline = this.pipeline.slice(1);
             }
 
             this.pipeline = this.queue.concat(this.pipeline);
@@ -142,15 +140,15 @@ class GamePipeline {
 
     getDebugInfo() {
         return {
-            pipeline: _.map(this.pipeline, (step) => this.getDebugInfoForStep(step)),
-            queue: _.map(this.queue, (step) => this.getDebugInfoForStep(step))
+            pipeline: this.pipeline.map((step) => this.getDebugInfoForStep(step)),
+            queue: this.queue.map((step) => this.getDebugInfoForStep(step))
         };
     }
 
     getDebugInfoForStep(step) {
-        let name = step.constructor.name;
+        const name = step.constructor.name;
         if (step.pipeline) {
-            let result = {};
+            const result = {};
             result[name] = step.pipeline.getDebugInfo();
             return result;
         }
@@ -159,7 +157,7 @@ class GamePipeline {
             return step.getDebugInfo();
         }
 
-        if (_.isFunction(step)) {
+        if (typeof step === 'function') {
             return step.toString();
         }
 

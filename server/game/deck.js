@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 const cards = require('./cards');
 const Card = require('./Card.js');
 const logger = require('../log.js');
@@ -11,7 +9,7 @@ class Deck {
         }
 
         data.cards = data.cards.map((card) => {
-            let result = {
+            const result = {
                 count: card.count,
                 card: card.card
             };
@@ -60,7 +58,7 @@ class Deck {
         this.eachRepeatedCard(
             this.data.cards.filter((c) => c.card && !c.card.isNonDeck),
             (cardData) => {
-                let card = this.createCard(player, cardData);
+                const card = this.createCard(player, cardData);
                 if (card) {
                     card.setupAbilities();
                     card.location = 'deck';
@@ -69,7 +67,7 @@ class Deck {
             }
         );
 
-        let tokenCard = this.data.cards.find(
+        const tokenCard = this.data.cards.find(
             (c) => c.card && c.card.isNonDeck && c.card.type === 'token creature'
         );
 
@@ -81,22 +79,22 @@ class Deck {
         // Find up to 4 prophecy cards and set up their abilities.
         const prophecyCards = this.data.cards.filter((c) => c.card && c.card.type === 'prophecy');
         const prophecyCardsToSetup = prophecyCards.slice(0, 4);
-        prophecyCardsToSetup.forEach((card) => {
+        for (const card of prophecyCardsToSetup) {
             const prophecyCard = this.createCard(player, card.card);
             prophecyCard.activeProphecy = false;
             prophecyCard.setupAbilities();
             result.prophecyCards.push(prophecyCard);
-        });
+        }
 
         return result;
     }
 
     eachRepeatedCard(cards, func) {
-        _.each(cards, (cardEntry) => {
+        for (const cardEntry of cards) {
             for (let i = 0; i < cardEntry.count; i++) {
                 func(cardEntry.card);
             }
-        });
+        }
     }
 
     createCard(player, cardData) {
@@ -117,7 +115,7 @@ class Deck {
             return new Card(player, cardData);
         }
 
-        let cardClass = cards[cardData.id];
+        const cardClass = cards[cardData.id];
         return new cardClass(player, cardData);
     }
 }

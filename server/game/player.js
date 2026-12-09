@@ -6,6 +6,7 @@ const Deck = require('./deck');
 const ClockSelector = require('./Clocks/ClockSelector');
 const PlayableLocation = require('./playablelocation');
 const PlayerPromptState = require('./playerpromptstate');
+const PlaceUnderAction = require('./GameActions/PlaceUnderAction');
 const { EVENTS } = require('./Events/types');
 
 class Player extends GameObject {
@@ -35,7 +36,6 @@ class Player extends GameObject {
         this.keysForgedThisRound = [];
 
         this.clock = ClockSelector.for(this, clockdetails);
-        this.showDeck = false;
         this.role = user.role;
         this.avatar = user.avatar;
 
@@ -148,8 +148,7 @@ class Player extends GameObject {
      * @param {String} playingType
      */
     isCardInPlayableLocation(card, playingType) {
-        return _.any(
-            this.playableLocations,
+        return this.playableLocations.some(
             (location) => location.playingType === playingType && location.contains(card)
         );
     }
@@ -202,7 +201,7 @@ class Player extends GameObject {
             );
         }
 
-        for (let card of this.deck.slice(0, numCards)) {
+        for (const card of this.deck.slice(0, numCards)) {
             this.moveCard(card, 'hand', { drawn: true });
         }
 
@@ -220,7 +219,7 @@ class Player extends GameObject {
             '{0} attempts to draw with an empty deck, so they shuffle their discard pile to reset their deck',
             this
         );
-        for (let card of this.discard) {
+        for (const card of this.discard) {
             this.moveCard(card, 'deck', { aboutToShuffle: true });
         }
 
@@ -232,6 +231,7 @@ class Player extends GameObject {
      */
     shuffleDeck(shuffledDiscardIntoDeck = false) {
         this.deck = _.shuffle(this.deck);
+        this.deckShuffles = (this.deckShuffles || 0) + 1;
         if (this.isTopCardOfDeckVisible() && this.deck.length > 0) {
             this.addTopCardOfDeckVisibleMessage();
         }
@@ -245,9 +245,9 @@ class Player extends GameObject {
      * Mulligans the players starting hand, emitting an event and displaying a message in chat
      */
     takeMulligan() {
-        let size = this.hand.length;
+        const size = this.hand.length;
 
-        for (let card of this.hand) {
+        for (const card of this.hand) {
             this.moveCard(card, 'deck');
         }
 
@@ -260,8 +260,8 @@ class Player extends GameObject {
      * Takes a decklist passed from the lobby, creates all the cards in it, and puts references to them in the relevant lists
      */
     prepareDecks() {
-        let deck = new Deck(this.deckData);
-        let preparedDeck = deck.prepare(this);
+        const deck = new Deck(this.deckData);
+        const preparedDeck = deck.prepare(this);
         this.tokenCard = preparedDeck.tokenCard;
         this.houses = preparedDeck.houses;
         this.deck = preparedDeck.cards;
@@ -283,13 +283,13 @@ class Player extends GameObject {
     }
 
     addPlayableLocation(type, player, location) {
-        let playableLocation = new PlayableLocation(type, player, location);
+        const playableLocation = new PlayableLocation(type, player, location);
         this.playableLocations.push(playableLocation);
         return playableLocation;
     }
 
     removePlayableLocation(location) {
-        this.playableLocations = _.reject(this.playableLocations, (l) => l === location);
+        this.playableLocations = this.playableLocations.filter((l) => l !== location);
     }
 
     beginRound() {
@@ -297,7 +297,7 @@ class Player extends GameObject {
     }
 
     endRound() {
-        for (let card of this.cardsInPlay) {
+        for (const card of this.cardsInPlay) {
             card.new = false;
         }
 
@@ -321,10 +321,12 @@ class Player extends GameObject {
      * @param {String} cardId - the uuid of the dropped card
      * @param {String} source
      * @param {String} target
+     * @param {String} [flank] - 'left' or 'right' when a creature was dropped on that flank of the play area, or
+     * 'deploy' when it was dropped between creatures, or the creature to attack when target is 'fight'
      */
-    drop(cardId, source, target) {
-        let sourceList = this.getSourceList(source);
-        let card = sourceList.find((card) => card.uuid === cardId);
+    drop(cardId, source, target, flank) {
+        const sourceList = this.getSourceList(source);
+        const card = sourceList.find((card) => card.uuid === cardId);
 
         if (!card) {
             return;
@@ -332,7 +334,7 @@ class Player extends GameObject {
 
         // First, handle legal cases of drag/drop
         if (!this.game.manualMode) {
-            this.game.pipeline.handleCardDragged(this, card, source, target);
+            this.game.pipeline.handleCardDragged(this, card, source, target, flank);
         }
 
         // Any other dragging is only legal in manual mode, when the card is currently in source, when the source and target are different and when the target is a legal location
@@ -363,10 +365,42 @@ class Player extends GameObject {
         );
 
         if (target === 'play area') {
-            if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
+            if (card.type === 'creature' && (flank === 'left' || flank === 'right')) {
+                this.moveCard(card, 'play area', { left: flank === 'left' });
+            } else if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
+                const deployNextTo = (flank) =>
+                    this.game.promptForSelect(this, {
+                        source: card,
+                        activePromptTitle: `Select a card to deploy to the ${flank} of`,
+                        cardCondition: (card) =>
+                            card.location === 'play area' &&
+                            card.controller === this &&
+                            card.type === 'creature',
+                        onSelect: (p, c) => {
+                            let deployIndex = card.controller.cardsInPlay.indexOf(c);
+                            if (flank === 'left' && deployIndex >= 0) {
+                                deployIndex--;
+                            }
+
+                            this.moveCard(card, 'play area', {
+                                left: flank === 'left',
+                                deployIndex: deployIndex
+                            });
+
+                            return true;
+                        }
+                    });
+
+                const deployDropped = { 'deploy-left': 'left', 'deploy-right': 'right' }[flank];
+                if (deployDropped && this.creaturesInPlay.length > 1) {
+                    deployNextTo(deployDropped);
+                    return;
+                }
+
                 let choices = ['Left', 'Right'];
 
                 if (this.creaturesInPlay.length > 1) {
+                    choices = flank === 'deploy' ? [] : choices;
                     choices.push('Deploy Left');
                     choices.push('Deploy Right');
                 }
@@ -379,58 +413,17 @@ class Player extends GameObject {
                         source: card,
                         choices: choices,
                         choiceHandler: (choice) => {
-                            let deploy;
-                            let flank;
-
                             switch (choice) {
                                 case 'Left':
-                                    flank = 'left';
-                                    deploy = false;
-
-                                    break;
                                 case 'Right':
-                                    flank = 'right';
-                                    deploy = false;
-
+                                    this.moveCard(card, 'play area', { left: choice === 'Left' });
                                     break;
                                 case 'Deploy Left':
-                                    flank = 'left';
-                                    deploy = true;
-
+                                    deployNextTo('left');
                                     break;
                                 case 'Deploy Right':
-                                    flank = 'right';
-                                    deploy = true;
-
+                                    deployNextTo('right');
                                     break;
-                            }
-
-                            if (deploy) {
-                                this.game.promptForSelect(this, {
-                                    source: card,
-                                    activePromptTitle: `Select a card to deploy to the ${flank} of`,
-                                    cardCondition: (card) =>
-                                        card.location === 'play area' &&
-                                        card.controller === this &&
-                                        card.type === 'creature',
-                                    onSelect: (p, c) => {
-                                        let deployIndex = card.controller.cardsInPlay.indexOf(c);
-                                        if (flank === 'left' && deployIndex >= 0) {
-                                            deployIndex--;
-                                        }
-
-                                        this.moveCard(card, 'play area', {
-                                            left: flank === 'left',
-                                            deployIndex: deployIndex
-                                        });
-
-                                        return true;
-                                    }
-                                });
-                            } else {
-                                this.moveCard(card, 'play area', {
-                                    left: flank === 'left'
-                                });
                             }
                         }
                     },
@@ -468,6 +461,39 @@ class Player extends GameObject {
         } else {
             this.moveCard(card, target);
         }
+    }
+
+    dropUnder(cardId, source, parent) {
+        const list = this.getSourceList(source);
+        const card = Array.isArray(list) ? list.find((card) => card.uuid === cardId) : undefined;
+        if (
+            !this.game.manualMode ||
+            !card ||
+            !parent ||
+            card === parent ||
+            card.location !== source ||
+            parent.location !== 'play area'
+        ) {
+            return;
+        }
+
+        const facedown = ['hand', 'deck', 'archives'].includes(source);
+        const placeUnder = new PlaceUnderAction({ parent, facedown });
+        const context = this.game.getFrameworkContext(this);
+        context.source = parent;
+        if (!placeUnder.canAffect(card, context)) {
+            return;
+        }
+
+        this.game.addAlert(
+            'danger',
+            '{0} manually places {1} {2} under {3}',
+            this,
+            facedown ? 'a card' : card,
+            facedown ? 'facedown' : 'faceup',
+            parent
+        );
+        placeUnder.resolve(card, context);
     }
 
     /**
@@ -518,7 +544,7 @@ class Player extends GameObject {
      * @param {Object} options
      */
     moveCard(card, targetLocation, options = {}) {
-        let origCard = card.createSnapshot();
+        const origCard = card.createSnapshot();
 
         if (targetLocation.endsWith(' bottom')) {
             options.bottom = true;
@@ -540,7 +566,7 @@ class Player extends GameObject {
             return;
         }
 
-        let oldTopOfDeck = card.owner.deck[0];
+        const oldTopOfDeck = card.owner.deck[0];
 
         // Snapshot neighbors before removing from battleline - needed for cards like Smite
         // that reference "neighbors of the attacked creature" after it's destroyed, and for
@@ -554,7 +580,7 @@ class Player extends GameObject {
         }
 
         this.removeCardFromPile(card);
-        let location = card.location;
+        const location = card.location;
         targetPile = this.getSourceList(targetLocation);
 
         if (location === 'purged' && card.purgedBy) {
@@ -642,7 +668,7 @@ class Player extends GameObject {
 
         let composedPart = null;
         if (targetLocation !== 'play area' && card.gigantic) {
-            let cardIndex = targetPile.indexOf(card);
+            const cardIndex = targetPile.indexOf(card);
             if (card.composedPart) {
                 composedPart = card.composedPart;
                 card.composedPart.controller = card.controller;
@@ -749,6 +775,10 @@ class Player extends GameObject {
         this.promptState.setPrompt(prompt);
     }
 
+    isStalePrompt(promptId) {
+        return typeof promptId === 'string' && promptId !== this.promptState.promptId;
+    }
+
     cancelPrompt() {
         this.promptState.cancelPrompt();
     }
@@ -785,7 +815,7 @@ class Player extends GameObject {
             if (card.location === 'play area') {
                 cardHouses = card.getHouses();
             } else {
-                let cardForHouses = card.isToken() && card.tokenCard() ? card.tokenCard() : card;
+                const cardForHouses = card.isToken() && card.tokenCard() ? card.tokenCard() : card;
                 cardHouses = [cardForHouses.printedHouse];
             }
 
@@ -793,7 +823,7 @@ class Player extends GameObject {
                 cardHouses = [card.mostRecentEffect('changeHouse')].flat();
             }
 
-            for (let house of cardHouses) {
+            for (const house of cardHouses) {
                 if (!houses.includes(house)) {
                     houses.push(house);
                 }
@@ -801,15 +831,17 @@ class Player extends GameObject {
 
             return houses;
         }, this.houses.slice());
-        let stopHouseChoice = this.getEffects('stopHouseChoice');
-        let restrictHouseChoice = _.flatten(this.getEffects('restrictHouseChoice')).filter(
-            (house) => !stopHouseChoice.includes(house) && availableHouses.includes(house)
-        );
+        const stopHouseChoice = this.getEffects('stopHouseChoice');
+        const restrictHouseChoice = this.getEffects('restrictHouseChoice')
+            .flat()
+            .filter((house) => !stopHouseChoice.includes(house) && availableHouses.includes(house));
         if (restrictHouseChoice.length > 0) {
             availableHouses = restrictHouseChoice;
         }
 
-        availableHouses = _.difference(_.uniq(availableHouses), this.getEffects('stopHouseChoice'));
+        availableHouses = [...new Set(availableHouses)].filter(
+            (house) => !this.getEffects('stopHouseChoice').includes(house)
+        );
         return availableHouses;
     }
 
@@ -999,7 +1031,10 @@ class Player extends GameObject {
             this.game.promptWithHandlerMenu(this, {
                 activePromptTitle: "How much amber do you want to spend from your opponent's pool?",
                 source: card,
-                choices: _.range(sourceMin, sourceMax + 1).map(String),
+                choices: Array.from(
+                    { length: sourceMax + 1 - sourceMin },
+                    (_, i) => i + sourceMin
+                ).map(String),
                 choiceHandler: (choice) =>
                     promptForOpponentPoolSource(index + 1, takenSoFar + parseInt(choice, 10))
             });
@@ -1230,7 +1265,7 @@ class Player extends GameObject {
                     values: { card: source.name }
                 },
                 source: source,
-                choices: _.range(min, max + 1),
+                choices: Array.from({ length: max + 1 - min }, (_, i) => i + min),
                 choiceHandler: (choice) => {
                     if (choice) {
                         // Track the token selection for later consumption
@@ -1409,7 +1444,7 @@ class Player extends GameObject {
     }
 
     isTideRequired() {
-        let expansion = Constants.Expansions.find(
+        const expansion = Constants.Expansions.find(
             (expansion) => expansion.id === this.deckData.expansion
         );
         return expansion && expansion.tideRequired;
@@ -1426,8 +1461,8 @@ class Player extends GameObject {
             tide: this.isTideHigh()
                 ? Constants.Tide.HIGH
                 : this.isTideLow()
-                ? Constants.Tide.LOW
-                : Constants.Tide.NEUTRAL
+                  ? Constants.Tide.LOW
+                  : Constants.Tide.NEUTRAL
         };
     }
 
@@ -1452,7 +1487,7 @@ class Player extends GameObject {
     }
 
     getDiscardWithCondition(condition = () => true) {
-        let res = this.discard.filter(condition);
+        const res = this.discard.filter(condition);
         if (res.length === this.discard.length) {
             // Return the exact discard array if we are including
             // everything; that way, we can trigger effects that (for
@@ -1468,9 +1503,13 @@ class Player extends GameObject {
      */
 
     getState(activePlayer) {
-        let isActivePlayer = activePlayer === this;
-        let promptState = isActivePlayer ? this.promptState.getState() : {};
-        let state = {
+        const isActivePlayer = activePlayer === this;
+        const promptState = isActivePlayer ? this.promptState.getState() : {};
+        // Read by each hand card's getSummary below, so the prompt is only inspected once per state
+        this.stateHandCardPromptTitle = isActivePlayer
+            ? this.game.handCardPromptTitle(promptState)
+            : undefined;
+        const state = {
             activeHouse: this.activeHouse,
             cardPiles: {
                 archives: this.getSummaryForCardList(this.archives, activePlayer),
@@ -1491,6 +1530,7 @@ class Player extends GameObject {
             left: this.left,
             name: this.name,
             numDeckCards: this.deck.length,
+            deckShuffles: this.deckShuffles || 0,
             numArchivesCards: this.archives.length,
             optionSettings: this.optionSettings,
             phase: this.game.currentPhase,
@@ -1499,7 +1539,6 @@ class Player extends GameObject {
             user: {
                 id: this.user.id,
                 username: this.user.username,
-                settings: this.user.settings,
                 role: this.user.role,
                 avatar: this.user.avatar
             },
@@ -1510,7 +1549,7 @@ class Player extends GameObject {
         };
 
         if (isActivePlayer) {
-            let sortedDeck = this.deck.slice();
+            const sortedDeck = this.deck.slice();
             sortedDeck.sort((a, b) => {
                 if (a.printedHouse < b.printedHouse) {
                     return -1;
@@ -1535,7 +1574,9 @@ class Player extends GameObject {
             state.clock = this.clock.getState();
         }
 
-        return _.extend(state, promptState);
+        this.stateHandCardPromptTitle = undefined;
+
+        return Object.assign(state, promptState);
     }
 
     prophecyIndex(prophecyCard) {
@@ -1544,7 +1585,7 @@ class Player extends GameObject {
 
     // Prophecy cards are paired in the prophecyCards array.  The first card in the pair is the front of the prophecy, and the second card is the back.
     prophecyFlipSide(prophecyCard) {
-        let index = this.prophecyIndex(prophecyCard);
+        const index = this.prophecyIndex(prophecyCard);
         if (index === -1) {
             return null;
         }
@@ -1577,14 +1618,14 @@ class Player extends GameObject {
         ) {
             return false;
         }
-        let flipProphecy = this.prophecyFlipSide(prophecyCard);
+        const flipProphecy = this.prophecyFlipSide(prophecyCard);
         if (!flipProphecy) {
             return false;
         }
         return !flipProphecy.activeProphecy;
     }
 
-    activateProphecy(context, prophecyCard, showMessage = true) {
+    activateProphecy(_, prophecyCard) {
         if (!this.canActivateProphecy(prophecyCard)) {
             return false;
         }
@@ -1592,9 +1633,7 @@ class Player extends GameObject {
         prophecyCard.activeProphecy = true;
         this.game.raiseEvent(EVENTS.onProphecyActivated, { prophecyCard: prophecyCard });
 
-        if (showMessage) {
-            this.game.addMessage('{0} activates their prophecy {1}', this, prophecyCard);
-        }
+        this.game.addMessage('{0} activates their prophecy {1}', this, prophecyCard);
 
         return true;
     }
@@ -1608,7 +1647,7 @@ class Player extends GameObject {
         if (!prophecyCard.isProphecy() || !prophecyCard.activeProphecy) {
             return false;
         }
-        let flipSide = this.prophecyFlipSide(prophecyCard);
+        const flipSide = this.prophecyFlipSide(prophecyCard);
         if (!flipSide) {
             return false;
         }

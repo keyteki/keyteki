@@ -6,6 +6,22 @@ const logger = require('../log');
 const User = require('../models/User');
 const db = require('../db');
 const { expand } = require('../Array');
+const { DefaultSettings } = require('../settings');
+
+const UserSelect =
+    'SELECT u.*, (SELECT b."Token" FROM "UserBackgrounds" b WHERE b."UserId" = u."Id") AS "BackgroundToken" ' +
+    'FROM "Users" u';
+
+// Backgrounds uploaded before UserBackgrounds were PNG files named in Settings_CustomBackground
+function customBackgroundUrl(dbUser) {
+    if (dbUser.BackgroundToken) {
+        return `/api/backgrounds/${dbUser.BackgroundToken}`;
+    }
+
+    return dbUser.Settings_CustomBackground
+        ? `/img/bgs/${dbUser.Settings_CustomBackground}.png`
+        : null;
+}
 
 class UserService extends EventEmitter {
     constructor(configService) {
@@ -44,15 +60,18 @@ class UserService extends EventEmitter {
         return rows && rows.length > 0;
     }
 
-    async getUserByUsername(username) {
+    async getUserByUsername(username, { throwOnError = false } = {}) {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE Lower("Username") = Lower($1)', [
+            rows = await db.query(`${UserSelect} WHERE Lower(u."Username") = Lower($1)`, [
                 username
             ]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
+            if (throwOnError) {
+                throw err;
+            }
             return null;
         }
 
@@ -63,14 +82,15 @@ class UserService extends EventEmitter {
         return this.getUserFromDbUser(rows[0]);
     }
 
-    async getFullUserByUsername(username) {
-        let user = await this.getUserByUsername(username);
+    // throwOnError, for callers that must not take a failed lookup for a missing user or token
+    async getFullUserByUsername(username, options = {}) {
+        const user = await this.getUserByUsername(username, options);
 
         if (!user) {
             return user;
         }
 
-        await this.populatedLinkedUserDetails(user);
+        await this.populatedLinkedUserDetails(user, options);
 
         return new User(user);
     }
@@ -79,9 +99,7 @@ class UserService extends EventEmitter {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE Lower("Email") = Lower($1)', [
-                email
-            ]);
+            rows = await db.query(`${UserSelect} WHERE Lower(u."Email") = Lower($1)`, [email]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
             return null;
@@ -98,7 +116,7 @@ class UserService extends EventEmitter {
         let rows;
 
         try {
-            rows = await db.query('SELECT * FROM "Users" WHERE "Id" = $1', [id]);
+            rows = await db.query(`${UserSelect} WHERE u."Id" = $1`, [id]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
             return null;
@@ -108,7 +126,7 @@ class UserService extends EventEmitter {
             return null;
         }
 
-        let user = this.getUserFromDbUser(rows[0]);
+        const user = this.getUserFromDbUser(rows[0]);
 
         if (!user) {
             return user;
@@ -136,7 +154,7 @@ class UserService extends EventEmitter {
     }
 
     async addUser(user) {
-        let ret = await db.query(
+        const ret = await db.query(
             'INSERT INTO "Users" ' +
                 '("Username", "Password", "Email", "Registered", "RegisterIp", "Settings_Avatar", "Verified", "ActivationToken", "ActivationTokenExpiry") VALUES ' +
                 '($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING "Id"',
@@ -158,146 +176,169 @@ class UserService extends EventEmitter {
         return user;
     }
 
-    async update(user) {
-        let client = await db.startTransaction();
-
-        let query =
+    // Roles are only changed when permissions is passed, and must then be the complete set.
+    // The patreon token and custom background are deliberately not saved here, so a stale copy can't overwrite what
+    // setPatreonToken or the background endpoints wrote since
+    async update(user, permissions) {
+        const query =
             'UPDATE "Users" SET "Username" = $1, "Email" = $2, "Verified" = $3, "Disabled" = $4, "Settings_Avatar" = $5, ' +
             '"Settings_CardSize" = $6, "Settings_Background" = $7, "Settings_OrderAbilities" = $8, "Settings_ConfirmOneClick" = $9, "Settings_UseHalfSizedCards" = $10, ' +
-            '"Settings_ShowAccolades" = $11, "PatreonToken" = $12, "Settings_CustomBackground" = $13 WHERE "Id" = $14';
+            '"Settings_ShowAccolades" = $11, "Settings_EmailUpdates" = COALESCE($12, "Settings_EmailUpdates"), ' +
+            '"Settings_Hud" = COALESCE($14, "Settings_Hud") WHERE "Id" = $13';
 
         try {
-            await db.queryTran(client, query, [
-                user.username,
-                user.email,
-                user.verified,
-                user.disabled,
-                user.settings.avatar,
-                user.settings.cardSize,
-                user.settings.background,
-                user.settings.optionSettings.orderForcedAbilities,
-                user.settings.optionSettings.confirmOneClick,
-                user.settings.optionSettings.useHalfSizedCards,
-                user.settings.optionSettings.showAccolades !== undefined
-                    ? user.settings.optionSettings.showAccolades
-                    : true,
-                user.patreon ? JSON.stringify(user.patreon) : null,
-                user.settings.customBackground,
-                user.id
-            ]);
+            await db.transaction(async (client) => {
+                await db.queryTran(client, query, [
+                    user.username,
+                    user.email,
+                    user.verified,
+                    user.disabled,
+                    user.settings.avatar,
+                    user.settings.cardSize,
+                    user.settings.background,
+                    user.settings.optionSettings.orderForcedAbilities,
+                    user.settings.optionSettings.confirmOneClick,
+                    user.settings.optionSettings.useHalfSizedCards,
+                    user.settings.optionSettings.showAccolades !== undefined
+                        ? user.settings.optionSettings.showAccolades
+                        : true,
+                    // Left as it is unless given, so a profile saved from a page loaded before the player
+                    // unsubscribed doesn't turn their emails back on
+                    typeof user.settings.optionSettings.emailUpdates === 'boolean'
+                        ? user.settings.optionSettings.emailUpdates
+                        : null,
+                    user.id,
+                    user.settings.hud ? JSON.stringify(user.settings.hud) : null
+                ]);
+
+                if (user.challonge) {
+                    await db.queryTran(
+                        client,
+                        'INSERT INTO "ChallongeSettings" ("ApiKey", "SubDomain", "UserId") VALUES ($1, $2, $3) ' +
+                            'ON CONFLICT ("UserId") DO UPDATE SET "ApiKey" = $1, "SubDomain" = $2',
+                        [user.challonge.key, user.challonge.subdomain, user.id]
+                    );
+                }
+
+                if (user.password && user.password !== '') {
+                    await db.queryTran(
+                        client,
+                        'UPDATE "Users" SET "Password" = $1 WHERE "Id" = $2',
+                        [user.password, user.id]
+                    );
+                }
+
+                if (permissions) {
+                    await this.syncRoles(client, user.id, permissions);
+                }
+            });
         } catch (err) {
             logger.error('Failed to update user', err);
 
-            await db.queryTran(client, 'ROLLBACK');
+            throw new Error('Failed to update user');
         }
+    }
 
-        if (user.challonge) {
-            query =
-                'INSERT INTO "ChallongeSettings" ("ApiKey", "SubDomain", "UserId") VALUES ($1, $2, $3) ' +
-                'ON CONFLICT ("UserId") DO UPDATE SET "ApiKey" = $1, "SubDomain" = $2';
+    // Replaces any background from before UserBackgrounds, whose file the caller removes
+    async setCustomBackground(user, { contentType, image }) {
+        const token = crypto.randomBytes(16).toString('hex');
 
-            try {
-                await db.queryTran(client, query, [
-                    user.challonge.key,
-                    user.challonge.subdomain,
-                    user.id
-                ]);
-            } catch (err) {
-                logger.error('Failed to update user', err);
-
-                await db.queryTran(client, 'ROLLBACK');
-            }
-        }
-
-        if (user.password && user.password !== '') {
-            try {
-                this.setPassword(user, user.password);
-            } catch (err) {
-                logger.error('Failed to update user password', err);
-
-                await db.queryTran(client, 'ROLLBACK');
-            }
-        }
-
-        let permissions;
-        let existingPermissions;
-        try {
-            permissions = await db.queryTran(
+        await db.transaction(async (client) => {
+            await db.queryTran(
                 client,
-                'SELECT r."Name" FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE ur."UserId" = $1',
+                'INSERT INTO "UserBackgrounds" ("UserId", "Token", "ContentType", "Image") VALUES ($1, $2, $3, $4) ' +
+                    'ON CONFLICT ("UserId") DO UPDATE SET "Token" = EXCLUDED."Token", ' +
+                    '"ContentType" = EXCLUDED."ContentType", "Image" = EXCLUDED."Image", "UpdatedAt" = now()',
+                [user.id, token, contentType, image]
+            );
+            await db.queryTran(
+                client,
+                'UPDATE "Users" SET "Settings_CustomBackground" = NULL WHERE "Id" = $1',
                 [user.id]
             );
-        } catch (err) {
-            logger.error('Failed to lookup permissions for user', err);
+        });
+
+        return token;
+    }
+
+    async removeCustomBackground(user) {
+        await db.transaction(async (client) => {
+            await db.queryTran(client, 'DELETE FROM "UserBackgrounds" WHERE "UserId" = $1', [
+                user.id
+            ]);
+            await db.queryTran(
+                client,
+                'UPDATE "Users" SET "Settings_CustomBackground" = NULL, ' +
+                    `"Settings_Background" = CASE WHEN "Settings_Background" = 'custom' THEN $2 ELSE "Settings_Background" END ` +
+                    'WHERE "Id" = $1',
+                [user.id, DefaultSettings.background]
+            );
+        });
+    }
+
+    async getCustomBackground(token) {
+        const rows = await db.query(
+            'SELECT "ContentType", "Image" FROM "UserBackgrounds" WHERE "Token" = $1',
+            [token]
+        );
+
+        return rows[0] && { contentType: rows[0].ContentType, image: rows[0].Image };
+    }
+
+    async setPatreonToken(userId, patreon) {
+        await db.query('UPDATE "Users" SET "PatreonToken" = $1 WHERE "Id" = $2', [
+            patreon ? JSON.stringify(patreon) : null,
+            userId
+        ]);
+    }
+
+    async syncRoles(client, userId, permissions) {
+        const existingPermissions = this.mapPermissions(
+            await db.queryTran(
+                client,
+                'SELECT r."Name" FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE ur."UserId" = $1',
+                [userId]
+            )
+        );
+
+        const existing = Object.keys(existingPermissions).filter(
+            (permission) => existingPermissions[permission]
+        );
+        const newPerms = Object.keys(permissions || {}).filter(
+            (permission) => permissions[permission]
+        );
+
+        const toRemove = existing.filter((x) => !newPerms.includes(x));
+        const toAdd = newPerms.filter((x) => !existing.includes(x));
+
+        if (toAdd.length > 0) {
+            await db.queryTran(
+                client,
+                `INSERT INTO "UserRoles" ("UserId", "RoleId") VALUES ${expand(toAdd.length, 2)}`,
+                toAdd.flatMap((permission) => [userId, this.permissionToRole(permission)])
+            );
         }
 
-        if (permissions) {
-            existingPermissions = this.mapPermissions(permissions);
-        } else {
-            existingPermissions = {};
+        if (toRemove.length > 0) {
+            const deleteStr = toRemove.map((perm) => this.permissionToRole(perm)).join(', ');
+
+            await db.queryTran(
+                client,
+                `DELETE FROM "UserRoles" WHERE "UserId" = $1 AND "RoleId" IN (${deleteStr})`,
+                [userId]
+            );
         }
 
-        let existing = [];
-
-        for (let permission of Object.keys(existingPermissions)) {
-            if (existingPermissions[permission]) {
-                existing.push(permission);
-            }
+        if (toAdd.includes('isBot') || toRemove.includes('isBot')) {
+            await db.queryTran(
+                client,
+                'UPDATE "Games" g SET "HasBot" = EXISTS (SELECT 1 FROM "GamePlayers" gp ' +
+                    'JOIN "UserRoles" ur ON ur."UserId" = gp."PlayerId" JOIN "Roles" r ON r."Id" = ur."RoleId" ' +
+                    `WHERE gp."GameId" = g."Id" AND r."Name" = 'Bot') ` +
+                    'WHERE g."Id" IN (SELECT "GameId" FROM "GamePlayers" WHERE "PlayerId" = $1)',
+                [userId]
+            );
         }
-
-        let newPerms = [];
-        for (let permission of Object.keys(user.permissions || {})) {
-            if (user.permissions[permission]) {
-                newPerms.push(permission);
-            }
-        }
-
-        let toRemove = new Set([...existing].filter((x) => !new Set([...newPerms]).has(x)));
-        let toAdd = new Set([...newPerms].filter((x) => !new Set([...existing]).has(x)));
-
-        let params = [];
-        for (let permission of toAdd) {
-            params.push(user.id);
-            params.push(this.permissionToRole(permission));
-        }
-
-        if (toAdd.size > 0) {
-            try {
-                await db.queryTran(
-                    client,
-                    `INSERT INTO "UserRoles" ("UserId", "RoleId") VALUES ${expand(toAdd.size, 2)}`,
-                    params
-                );
-            } catch (err) {
-                logger.error('Failed to set permissions', err);
-
-                await db.queryTran(client, 'ROLLBACK');
-
-                throw new Error('Failed to set permissions');
-            }
-        }
-
-        if (toRemove.size > 0) {
-            const deleteStr = Array.from(toRemove)
-                .map((perm) => this.permissionToRole(perm))
-                .join(', ');
-            try {
-                await db.queryTran(
-                    client,
-                    `DELETE FROM "UserRoles" WHERE "UserId" = $1 AND "RoleId" IN (${deleteStr})`,
-                    [user.id]
-                );
-            } catch (err) {
-                logger.error('Failed to set permissions', err);
-
-                await db.queryTran(client, 'ROLLBACK');
-
-                throw new Error('Failed to set permissions');
-            }
-        }
-
-        await db.queryTran(client, 'COMMIT');
-        await client.release();
     }
 
     async addBlocklistEntry(user, entry) {
@@ -379,7 +420,7 @@ class UserService extends EventEmitter {
     }
 
     async clearUserSessions(username) {
-        let user = await this.getFullUserByUsername(username);
+        const user = await this.getFullUserByUsername(username);
 
         if (!user) {
             throw 'User not found';
@@ -389,20 +430,24 @@ class UserService extends EventEmitter {
             await db.query('DELETE FROM "RefreshToken" WHERE "UserId" = $1', [user.id]);
         } catch (err) {
             logger.error('Failed to clear user sessions', err);
+
+            return false;
         }
+
+        return true;
     }
 
     async addRefreshToken(user, token, ip) {
-        let expiration = moment().utc().add(1, 'months');
-        let hmac = crypto.createHmac(
+        const expiration = moment().utc().add(1, 'months');
+        const hmac = crypto.createHmac(
             'sha512',
             this.configService.getValueForSection('lobby', 'hmacSecret')
         );
 
-        let tokenId = crypto.randomUUID();
+        const tokenId = crypto.randomUUID();
 
-        let encodedToken = hmac.update(`REFRESH ${user.username} ${tokenId}`).digest('hex');
-        let res = await db.query(
+        const encodedToken = hmac.update(`REFRESH ${user.username} ${tokenId}`).digest('hex');
+        const res = await db.query(
             'INSERT INTO "RefreshToken" ("UserId", "Token", "TokenId", "Expiry", "Ip", "LastUsed") VALUES ($1, $2, $3, $4, $5, $6) RETURNING "Id"',
             [user.id, encodedToken, tokenId, expiration, ip, new Date()]
         );
@@ -414,19 +459,26 @@ class UserService extends EventEmitter {
         };
     }
 
-    verifyRefreshToken(username, refreshToken) {
-        let hmac = crypto.createHmac(
+    verifyRefreshToken(username, refreshToken, suppliedToken) {
+        const hmac = crypto.createHmac(
             'sha512',
             this.configService.getValueForSection('lobby', 'hmacSecret')
         );
-        let encodedToken = hmac.update(`REFRESH ${username} ${refreshToken.tokenId}`).digest('hex');
+        const encodedToken = hmac
+            .update(`REFRESH ${username} ${refreshToken.tokenId}`)
+            .digest('hex');
 
         if (encodedToken !== refreshToken.token) {
             return false;
         }
 
-        let now = moment().utc();
-        if (refreshToken.exp < now) {
+        const supplied = Buffer.from(typeof suppliedToken === 'string' ? suppliedToken : '');
+        const stored = Buffer.from(encodedToken);
+        if (supplied.length !== stored.length || !crypto.timingSafeEqual(supplied, stored)) {
+            return false;
+        }
+
+        if (!refreshToken.expiry || moment.utc(refreshToken.expiry).isBefore(moment.utc())) {
             return false;
         }
 
@@ -483,11 +535,11 @@ class UserService extends EventEmitter {
     }
 
     async setSupporterStatus(userId, isSupporter) {
-        let supporterRoles = await db.query(
+        const supporterRoles = await db.query(
             'SELECT 1 FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE "UserId" = $1 AND r."Name" = \'Supporter\'',
             [userId]
         );
-        let isExistingSupporter = supporterRoles && supporterRoles.length > 0;
+        const isExistingSupporter = supporterRoles && supporterRoles.length > 0;
 
         if (isExistingSupporter && !isSupporter) {
             try {
@@ -534,6 +586,9 @@ class UserService extends EventEmitter {
             await db.queryTran(client, 'DELETE FROM "UserRoles" WHERE "UserId" = $1', [user.id]);
             await db.queryTran(client, 'DELETE FROM "RefreshToken" WHERE "UserId" = $1', [user.id]);
             await db.queryTran(client, 'DELETE FROM "BlockList" WHERE "UserId" = $1', [user.id]);
+            await db.queryTran(client, 'DELETE FROM "UserBackgrounds" WHERE "UserId" = $1', [
+                user.id
+            ]);
             await db.queryTran(client, 'DELETE FROM "ChallongeSettings" WHERE "UserId" = $1', [
                 user.id
             ]);
@@ -550,12 +605,15 @@ class UserService extends EventEmitter {
         return { username: anonymizedUsername, email: anonymizedEmail };
     }
 
-    async populatedLinkedUserDetails(user) {
+    async populatedLinkedUserDetails(user, { throwOnError = false } = {}) {
         let tokens;
         try {
             tokens = await db.query('SELECT * FROM "RefreshToken" WHERE "UserId" = $1', [user.id]);
         } catch (err) {
             logger.error('Failed to lookup tokens for user', err);
+            if (throwOnError) {
+                throw err;
+            }
         }
 
         if (tokens) {
@@ -622,6 +680,8 @@ class UserService extends EventEmitter {
                 background: dbUser.Settings_Background,
                 cardSize: dbUser.Settings_CardSize,
                 customBackground: dbUser.Settings_CustomBackground,
+                customBackgroundUrl: customBackgroundUrl(dbUser),
+                hud: dbUser.Settings_Hud || undefined,
                 optionSettings: {
                     orderForcedAbilities: dbUser.Settings_OrderAbilities,
                     confirmOneClick: dbUser.Settings_ConfirmOneClick,
@@ -629,7 +689,8 @@ class UserService extends EventEmitter {
                     showAccolades:
                         dbUser.Settings_ShowAccolades !== undefined
                             ? dbUser.Settings_ShowAccolades
-                            : true
+                            : true,
+                    emailUpdates: dbUser.Settings_EmailUpdates !== false
                 }
             },
             verified: dbUser.Verified,
@@ -690,11 +751,15 @@ class UserService extends EventEmitter {
                 return 15; // 'TournamentPreviousWinner'
             case 'keepsSupporterWithNoPatreon':
                 return 16; // 'KeepSupporterStatus'
+            case 'canManageBanners':
+                return 17; // 'BannerManager'
+            case 'isBot':
+                return 18; // 'Bot'
         }
     }
 
     mapPermissions(permissions) {
-        let ret = {
+        const ret = {
             canEditNews: false,
             canManageUsers: false,
             canManagePermissions: false,
@@ -705,7 +770,9 @@ class UserService extends EventEmitter {
             canManageBanlist: false,
             canManageMotd: false,
             canManageTournaments: false,
+            canManageBanners: false,
             isAdmin: false,
+            isBot: false,
             isContributor: false,
             isSupporter: false,
             isWinner: false,
@@ -713,7 +780,7 @@ class UserService extends EventEmitter {
             keepsSupporterWithNoPatreon: false
         };
 
-        for (let permission of permissions) {
+        for (const permission of permissions) {
             switch (permission.Name) {
                 case 'NewsManager':
                     ret.canEditNews = true;
@@ -762,6 +829,12 @@ class UserService extends EventEmitter {
                     break;
                 case 'KeepSupporterStatus':
                     ret.keepsSupporterWithNoPatreon = true;
+                    break;
+                case 'BannerManager':
+                    ret.canManageBanners = true;
+                    break;
+                case 'Bot':
+                    ret.isBot = true;
                     break;
             }
         }

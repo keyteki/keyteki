@@ -1,5 +1,6 @@
 const AllPlayerPrompt = require('../allplayerprompt');
 const ChainBiddingPrompt = require('./ChainBiddingPrompt');
+const _ = require('underscore');
 
 class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
     constructor(game) {
@@ -8,6 +9,9 @@ class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
         this.adaptive = game.adaptive;
         this.clickedButton = {};
         this.players = game.getPlayers();
+        if (this.gameFormat === 'adaptive-bo1') {
+            this.firstDeck();
+        }
     }
 
     completionCondition(player) {
@@ -36,7 +40,7 @@ class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
     menuCommand(player, arg) {
         const otherPlayer = this.game.getOtherPlayer(player);
         const deck = arg === player.deckData.uuid ? player.deckData : otherPlayer.deckData;
-        let selection = {
+        const selection = {
             player: player.name,
             deckName: deck.name,
             uuid: deck.uuid,
@@ -57,7 +61,7 @@ class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
         }
 
         if (player1.uuid === player2.uuid) {
-            let link = {
+            const link = {
                 link: 'https://www.keyforgegame.com/deck-details/' + player1.uuid,
                 argType: 'link',
                 label: player1.deckName
@@ -75,7 +79,7 @@ class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
                     player1.owner !== player1.player
                         ? this.game.getOtherPlayer(player).deckData
                         : player.deckData;
-                let link = {
+                const link = {
                     link: 'https://www.keyforgegame.com/deck-details/' + deck.uuid,
                     argType: 'link',
                     label: deck.name
@@ -85,6 +89,13 @@ class AdaptiveDeckSelectionPrompt extends AllPlayerPrompt {
             if (player1.owner !== player1.player) {
                 this.game.reInitialisePlayers(true);
             }
+        }
+    }
+
+    firstDeck() {
+        if (!this.game.adaptiveFirstDeck) {
+            const allPlayersShuffled = _.shuffle(this.game.getPlayers());
+            this.game.adaptiveFirstDeck = allPlayersShuffled.shift().deckData;
         }
     }
 }

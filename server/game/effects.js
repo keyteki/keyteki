@@ -20,9 +20,7 @@ const Effects = {
         'setArmor',
         'addTrait',
         'takeControl',
-        'takeControlOn',
-        'takeControlOnLeft',
-        'takeControlOnRight',
+        'takeControlPlacement',
         'changeType',
         'changeHouse',
         'addHouse',
@@ -91,9 +89,8 @@ const Effects = {
     setArmor: (amount) => EffectBuilder.card.flexible('setArmor', amount),
     setPower: (amount) => EffectBuilder.card.flexible('setPower', amount),
     takeControl: (player) => EffectBuilder.card.flexible('takeControl', player),
-    takeControlOn: (position) => EffectBuilder.card.static('takeControlOn', position),
-    takeControlOnLeft: () => EffectBuilder.card.static('takeControlOnLeft'),
-    takeControlOnRight: () => EffectBuilder.card.static('takeControlOnRight'),
+    takeControlPlacement: (placement) =>
+        EffectBuilder.card.static('takeControlPlacement', placement),
     entersPlayUnderOpponentsControl: () =>
         EffectBuilder.card.static('entersPlayUnderOpponentsControl'),
     terminalCondition: (properties) =>
@@ -111,7 +108,7 @@ const Effects = {
     lastingAbilityTrigger: (properties) =>
         EffectBuilder.player.detached('abilityTrigger', {
             apply: (player, context) => {
-                let ability = context.source.triggeredAbility(
+                const ability = context.source.triggeredAbility(
                     properties.triggeredAbilityType || 'reaction',
                     Object.assign({ printedAbility: false, player: player }, properties)
                 );

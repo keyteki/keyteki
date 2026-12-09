@@ -1,5 +1,4 @@
 const _ = require('underscore');
-
 const BaseStep = require('./basestep.js');
 const TriggeredAbilityWindowTitles = require('./triggeredabilitywindowtitles.js');
 const Optional = require('../optional.js');
@@ -120,7 +119,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     promptBetweenSources(choices) {
-        let lastingTriggers = _.uniq(
+        const lastingTriggers = _.uniq(
             choices.filter(
                 (context) =>
                     context.ability.isLastingAbilityTrigger ||
@@ -128,7 +127,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
             ),
             (context) => context.ability
         );
-        let lastingTriggerCards = lastingTriggers.map((context) => context.source);
+        const lastingTriggerCards = lastingTriggers.map((context) => context.source);
         if (lastingTriggerCards.length === 0) {
             if (
                 choices.some(
@@ -159,15 +158,15 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
             }
         }
 
-        let buttons = lastingTriggerCards.map((card, i) => ({
+        const buttons = lastingTriggerCards.map((card, i) => ({
             text: '{{card}}',
             card: card,
             values: { card: card.name },
             arg: i.toString()
         }));
 
-        let defaultProperties = this.getPromptForSelectProperties();
-        let properties = Object.assign({}, defaultProperties);
+        const defaultProperties = this.getPromptForSelectProperties();
+        const properties = Object.assign({}, defaultProperties);
         properties.buttons = buttons.concat(defaultProperties.buttons);
         properties.cardCondition = (card) =>
             !lastingTriggerCards.includes(card) &&
@@ -197,7 +196,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     getPromptForSelectProperties() {
-        let buttons = [];
+        const buttons = [];
         if (
             this.choices.every(
                 (context) =>
@@ -210,7 +209,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
             buttons.push({ text: 'Autoresolve', arg: 'autoresolve' });
         }
 
-        let properties = {
+        const properties = {
             buttons: buttons,
             location: 'any',
             cardType: ['action', 'artifact', 'creature', 'upgrade'],
@@ -245,11 +244,11 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     getPromptControls() {
-        let map = new Map();
-        for (let context of this.choices) {
+        const map = new Map();
+        for (const context of this.choices) {
             if (context && context.source) {
                 let targets = map.get(context.source) || [];
-                let event = context.event;
+                const event = context.event;
                 if (context.target) {
                     targets = targets.concat(context.target);
                 } else if (context.subject) {
@@ -260,7 +259,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
                     targets = targets.concat(event.card);
                 }
 
-                map.set(context.source, _.uniq(targets));
+                map.set(context.source, [...new Set(targets)]);
             }
         }
 
@@ -279,22 +278,22 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
                 return ability.properties.reap
                     ? ' (reap)'
                     : ability.properties.fight
-                    ? ' (fight)'
-                    : '';
+                      ? ' (fight)'
+                      : '';
             }
             if (event.name === EVENTS.onFight && !ability.properties.fight) {
                 return ability.properties.reap
                     ? ' (reap)'
                     : ability.properties.play
-                    ? ' (play)'
-                    : '';
+                      ? ' (play)'
+                      : '';
             }
             if (event.name === EVENTS.onReap && !ability.properties.reap) {
                 return ability.properties.fight
                     ? ' (fight)'
                     : ability.properties.play
-                    ? ' (play)'
-                    : '';
+                      ? ' (play)'
+                      : '';
             }
         }
 
@@ -316,7 +315,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
             };
         }
 
-        let generatingEffectSource = this.game.getEffectSource(context);
+        const generatingEffectSource = this.game.getEffectSource(context);
         if (generatingEffectSource) {
             return {
                 key: generatingEffectSource.uuid + eventToAppend,
@@ -335,7 +334,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     promptBetweenAbilities(choices, addBackButton = true) {
-        let menuChoices = _.uniq(
+        const menuChoices = _.uniq(
             choices.map((context) => this.getAbilityButton(context)),
             (button) => button.key
         );
@@ -346,7 +345,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         }
 
         // This card has multiple abilities which can be used in this window - prompt the player to pick one
-        let handlers = menuChoices.map(
+        const handlers = menuChoices.map(
             (button) => () =>
                 this.promptBetweenEventCards(
                     choices.filter((context) => this.getAbilityButton(context).key === button.key)
@@ -371,7 +370,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
 
         this.game.promptWithHandlerMenu(
             this.currentPlayer,
-            _.extend(this.getPromptProperties(), {
+            Object.assign(this.getPromptProperties(), {
                 activePromptTitle: 'Which ability would you like to use?',
                 choices: menuChoices,
                 handlers: handlers
@@ -394,9 +393,9 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         // Several cards could be affected by this ability - prompt the player to choose which they want to affect
         this.game.promptForSelect(
             this.currentPlayer,
-            _.extend(this.getPromptForSelectProperties(), {
+            Object.assign(this.getPromptForSelectProperties(), {
                 activePromptTitle: 'Select a card to affect',
-                cardCondition: (card) => _.any(choices, (context) => choiceCard(context) === card),
+                cardCondition: (card) => choices.some((context) => choiceCard(context) === card),
                 buttons: addBackButton
                     ? [{ text: 'Back', arg: 'back' }]
                     : [{ text: 'Autoresolve', arg: 'autoresolve' }],
@@ -434,10 +433,10 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         }
 
         // Several events affect this card and the chosen ability can respond to more than one of them - prompt player to pick one
-        let menuChoices = choices.map((context) =>
+        const menuChoices = choices.map((context) =>
             TriggeredAbilityWindowTitles.getAction(context.event)
         );
-        let handlers = choices.map((context) => () => this.resolveAbility(context));
+        const handlers = choices.map((context) => () => this.resolveAbility(context));
         if (addBackButton) {
             menuChoices.push('Back');
             handlers.push(() => this.promptBetweenSources(this.choices));
@@ -445,7 +444,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
 
         this.game.promptWithHandlerMenu(
             this.currentPlayer,
-            _.extend(this.getPromptProperties(), {
+            Object.assign(this.getPromptProperties(), {
                 activePromptTitle: 'Choose an event to respond to',
                 choices: menuChoices,
                 handlers: handlers
@@ -467,13 +466,12 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
 
     emitEvents() {
         this.choices = [];
-        let events = _.difference(
-            this.eventWindow.event.getSimultaneousEvents(),
-            this.eventsToExclude
-        );
-        _.each(events, (event) => {
+        const events = this.eventWindow.event
+            .getSimultaneousEvents()
+            .filter((e) => !this.eventsToExclude.includes(e));
+        for (const event of events) {
             this.game.emit(event.name + ':' + this.abilityType, event, this);
-        });
+        }
     }
 }
 

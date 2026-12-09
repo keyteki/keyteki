@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const BaseStep = require('./basestep.js');
 const { randomUUID } = require('node:crypto');
 
@@ -18,14 +17,14 @@ class UiPrompt extends BaseStep {
     }
 
     setPrompt() {
-        _.each(this.game.getPlayers(), (player) => {
+        for (const player of this.game.getPlayers()) {
             if (this.activeCondition(player)) {
                 player.setPrompt(this.addDefaultCommandToButtons(this.activePrompt(player)));
                 player.startClock();
             } else {
                 player.setPrompt(this.waitingPrompt());
             }
-        });
+        }
     }
 
     activeCondition(player) {
@@ -36,16 +35,16 @@ class UiPrompt extends BaseStep {
     activePrompt(player) {}
 
     addDefaultCommandToButtons(original) {
-        var prompt = _.clone(original);
+        const prompt = { ...original, promptId: this.uuid };
         if (prompt.buttons) {
-            _.each(prompt.buttons, (button) => {
+            for (const button of prompt.buttons) {
                 button.command = button.command || 'menuButton';
                 button.uuid = this.uuid;
-            });
+            }
         }
 
         if (prompt.controls) {
-            for (let [index, control] of prompt.controls.entries()) {
+            for (const [index, control] of prompt.controls.entries()) {
                 control.uuid = `${this.uuid}:${index}`;
             }
         }
@@ -58,7 +57,7 @@ class UiPrompt extends BaseStep {
     }
 
     continue() {
-        var completed = this.isComplete();
+        const completed = this.isComplete();
 
         if (completed) {
             this.clearPrompts();
@@ -71,9 +70,9 @@ class UiPrompt extends BaseStep {
     }
 
     clearPrompts() {
-        _.each(this.game.getPlayers(), (player) => {
+        for (const player of this.game.getPlayers()) {
             player.cancelPrompt();
-        });
+        }
     }
 
     onMenuCommand(player, arg, uuid, method) {

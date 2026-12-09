@@ -15,7 +15,7 @@ describe('Paradox Shield', function () {
         });
 
         it('discards cards from deck instead of destroying', function () {
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.fightWith(this.cpoZytar, this.troll);
             expect(this.player1).isReadyToTakeAction();
             expect(this.cpoZytar.location).toBe('play area');
@@ -30,7 +30,7 @@ describe('Paradox Shield', function () {
             this.player1.play(this.photonBlast);
             this.player1.clickCard(this.cpoZytar);
             expect(this.cpoZytar.damage).toBe(1);
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.fightWith(this.cpoZytar, this.troll);
             expect(this.player1).isReadyToTakeAction();
             expect(this.cpoZytar.location).toBe('play area');
@@ -43,7 +43,7 @@ describe('Paradox Shield', function () {
 
         it('takes full power into consideration', function () {
             this.player1.playUpgrade(this.zRayBlaster, this.cpoZytar);
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.fightWith(this.cpoZytar, this.troll);
             expect(this.player1).isReadyToTakeAction();
             expect(this.cpoZytar.location).toBe('play area');

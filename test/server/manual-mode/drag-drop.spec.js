@@ -23,6 +23,42 @@ describe('Drag and drop card', function () {
             this.game.manualMode = true;
         });
 
+        describe('under a card in play', function () {
+            beforeEach(function () {
+                this.dropUnder = (card, parent, source = card.location) => {
+                    this.game.drop('player1', card.uuid, source, 'under', parent.uuid);
+                    this.game.continue();
+                };
+            });
+
+            it('puts a card from hand there facedown', function () {
+                this.dropUnder(this.lamindra, this.batdrone);
+                expect(this.lamindra.location).toBe('under');
+                expect(this.lamindra.facedown).toBe(true);
+                expect(this.batdrone.childCards).toContain(this.lamindra);
+            });
+
+            it('puts a card from the discard there faceup', function () {
+                this.dropUnder(this.ancientBear, this.niffleApe);
+                expect(this.ancientBear.location).toBe('under');
+                expect(this.ancientBear.facedown).toBe(false);
+                expect(this.niffleApe.childCards).toContain(this.ancientBear);
+            });
+
+            it('does not put a card under itself, or under one not in play', function () {
+                this.dropUnder(this.niffleApe, this.niffleApe);
+                this.dropUnder(this.lamindra, this.dextre);
+                expect(this.niffleApe.location).toBe('play area');
+                expect(this.lamindra.location).toBe('hand');
+            });
+
+            it('does nothing outside manual mode', function () {
+                this.game.manualMode = false;
+                this.dropUnder(this.lamindra, this.batdrone);
+                expect(this.lamindra.location).toBe('hand');
+            });
+        });
+
         it('player1 should be able to drag from play area to hand', function () {
             expect(this.niffleApe.location).toBe('play area');
             this.player1.drop(this.niffleApe, 'hand');

@@ -62,7 +62,7 @@ class PurgeAction extends CardGameAction {
                         cardHandler: (selectedCard) => {
                             this.setTarget(selectedCard);
                             context.game.queueSimpleStep(() => {
-                                let event = this.getEvent(selectedCard, context);
+                                const event = this.getEvent(selectedCard, context);
                                 context.game.openEventWindow(event);
                             });
                         }
@@ -75,7 +75,7 @@ class PurgeAction extends CardGameAction {
     }
 
     purge(card) {
-        let composedPart = card.gigantic ? card.composedPart : null;
+        const composedPart = card.gigantic ? card.composedPart : null;
         card.owner.moveCard(card, 'purged');
 
         if (this.purgedBy) {
@@ -113,9 +113,12 @@ class PurgeAction extends CardGameAction {
                 // earlier effect in the same window may have already moved
                 // it out (and raised onCardLeavesPlay then).
                 if (card.location === 'play area') {
-                    context.game.raiseEvent(EVENTS.onCardLeavesPlay, { card, context }, () =>
-                        this.purge(card)
+                    event.leavesPlayEvent = context.game.getEvent(
+                        EVENTS.onCardLeavesPlay,
+                        { card, context },
+                        () => this.purge(card)
                     );
+                    event.addSubEvent(event.leavesPlayEvent);
                 } else {
                     this.purge(card);
                 }

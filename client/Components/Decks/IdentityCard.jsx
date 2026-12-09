@@ -30,7 +30,7 @@ const IdentityCard = ({ deck }) => {
             title={accoladesTitle}
             onMouseMove={(event) => {
                 let y = event.clientY;
-                let yPlusHeight = y + 364;
+                const yPlusHeight = y + 364;
 
                 if (yPlusHeight >= window.innerHeight) {
                     y -= yPlusHeight - window.innerHeight;
@@ -43,17 +43,13 @@ const IdentityCard = ({ deck }) => {
             }}
             onMouseOut={() => setImageZoom(false)}
         >
-            <IdentityCardImage deck={deck} size={'x-large'} showAccolades={showAccolades} />
+            <IdentityCardImage deck={deck} showAccolades={showAccolades} />
             {imageZoom && (
                 <div
                     className='archon-zoom'
                     style={{ left: mousePos.x + 5 + 'px', top: mousePos.y + 'px' }}
                 >
-                    <IdentityCardImage
-                        deck={deck}
-                        size={'xx-large'}
-                        showAccolades={showAccolades}
-                    />
+                    <IdentityCardImage deck={deck} showAccolades={showAccolades} />
                 </div>
             )}
         </div>

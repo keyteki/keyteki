@@ -30,8 +30,8 @@ class PlaceUnderAction extends CardGameAction {
     }
 
     placeUnder(card) {
-        let controller = card.controller;
-        let oldTopOfDeck = controller.deck[0];
+        const controller = card.controller;
+        const oldTopOfDeck = controller.deck[0];
         card.controller.removeCardFromPile(card);
         if (card.location === 'play area') {
             card.clearDependentCards();
@@ -57,11 +57,14 @@ class PlaceUnderAction extends CardGameAction {
         return super.createEvent(
             this.isGraft ? EVENTS.onCardGrafted : EVENTS.onPlaceUnder,
             { card, context },
-            () => {
+            (event) => {
                 if (card.location === 'play area') {
-                    context.game.raiseEvent(EVENTS.onCardLeavesPlay, { card, context }, () =>
-                        this.placeUnder(card)
+                    event.leavesPlayEvent = context.game.getEvent(
+                        EVENTS.onCardLeavesPlay,
+                        { card, context },
+                        () => this.placeUnder(card)
                     );
+                    event.addSubEvent(event.leavesPlayEvent);
                 } else {
                     this.placeUnder(card);
                 }

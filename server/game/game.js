@@ -1,9 +1,9 @@
-const _ = require('underscore');
 const EventEmitter = require('events');
 const moment = require('moment');
 
 const Constants = require('../constants');
 const ChatCommands = require('./chatcommands');
+const GameCommands = require('./GameCommands');
 const GameChat = require('./gamechat');
 const EffectEngine = require('./effectengine');
 const Player = require('./player');
@@ -14,6 +14,7 @@ const SetupPhase = require('./gamesteps/setup/setupphase');
 const KeyPhase = require('./gamesteps/key/KeyPhase');
 const HousePhase = require('./gamesteps/house/HousePhase');
 const MainPhase = require('./gamesteps/main/MainPhase');
+const ActionWindow = require('./gamesteps/main/actionwindow');
 const ReadyPhase = require('./gamesteps/ReadyPhase');
 const DrawPhase = require('./gamesteps/draw/drawphase');
 const SimpleStep = require('./gamesteps/simplestep');
@@ -35,6 +36,7 @@ const MenuCommands = require('./MenuCommands');
 const TimeLimit = require('./TimeLimit');
 const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
+const GameStats = require('./GameStats');
 
 /**
  * @import {EventName} from './Events/types');
@@ -45,10 +47,12 @@ class Game extends EventEmitter {
         super();
 
         this.adaptive = { chains: 0, selection: [], biddingWinner: '' };
+        this.allowBots = details.allowBots;
         this.allowSpectators = details.allowSpectators;
         this.cancelPromptUsed = false;
         this.challonge = details.challonge;
         this.chatCommands = new ChatCommands(this);
+        this.commands = new GameCommands(this);
         this.createdAt = new Date();
         this.currentAbilityWindow = null;
         this.currentActionWindow = null;
@@ -64,6 +68,7 @@ class Game extends EventEmitter {
         this.hideDeckLists = details.hideDeckLists;
         this.id = details.id;
         this.manualMode = false;
+        this.manualModeUsed = false;
         this.muteSpectators = details.muteSpectators;
         this.name = details.name;
         this.owner = details.owner.username;
@@ -96,6 +101,7 @@ class Game extends EventEmitter {
         this.propheciesActivatedThisPhase = [];
         this.gainsTextBoxSourcesThisPhase = [];
         this.activePlayer = null;
+        this.adaptiveFirstDeck = null;
         this.firstPlayer = null;
         this.playedRoundsAfterTime = [];
         this.finalTurnCompleted = false;
@@ -103,22 +109,26 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.pendingAttachments = new Map();
+        this.fightCount = 0;
+        this.recentFights = [];
+        this.stats = new GameStats(this);
 
-        _.each(details.players, (player) => {
+        for (const player of Object.values(details.players)) {
             this.playersAndSpectators[player.user.username] = new Player(
                 player.id,
                 player.user,
                 this.owner === player.user.username,
                 this
             );
-        });
+        }
 
-        _.each(details.spectators, (spectator) => {
+        for (const spectator of Object.values(details.spectators || {})) {
             this.playersAndSpectators[spectator.user.username] = new Spectator(
                 spectator.id,
                 spectator.user
             );
-        });
+        }
 
         this.setMaxListeners(0);
 
@@ -245,7 +255,7 @@ class Game extends EventEmitter {
     }
 
     getPlainTextLog() {
-        let formatter = new PlainTextGameChatFormatter(this.gameChat);
+        const formatter = new PlainTextGameChatFormatter(this.gameChat);
         return formatter.format();
     }
 
@@ -283,7 +293,7 @@ class Game extends EventEmitter {
      * @returns {Player}
      */
     getPlayerByName(playerName) {
-        let player = this.playersAndSpectators[playerName];
+        const player = this.playersAndSpectators[playerName];
         if (player && !this.isSpectator(player)) {
             return player;
         }
@@ -313,7 +323,7 @@ class Game extends EventEmitter {
      * @returns {Player}
      */
     getOtherPlayer(player) {
-        let otherPlayer = this.getPlayers().find((p) => {
+        const otherPlayer = this.getPlayers().find((p) => {
             return p.name !== player.name;
         });
 
@@ -336,17 +346,13 @@ class Game extends EventEmitter {
      * @returns Card
      */
     findAnyCardInPlayByUuid(cardId) {
-        return _.reduce(
-            this.getPlayers(),
-            (card, player) => {
-                if (card) {
-                    return card;
-                }
+        return this.getPlayers().reduce((card, player) => {
+            if (card) {
+                return card;
+            }
 
-                return player.cardsInPlay.find((card) => card.uuid === cardId);
-            },
-            null
-        );
+            return player.cardsInPlay.find((card) => card.uuid === cardId);
+        }, null);
     }
 
     /**
@@ -360,7 +366,7 @@ class Game extends EventEmitter {
 
         // If not found, search in all prophecy cards (including inactive ones)
         if (!card && this.manualMode) {
-            for (let player of this.getPlayers()) {
+            for (const player of this.getPlayers()) {
                 if (player.prophecyCards) {
                     card = player.prophecyCards.find((card) => card.uuid === cardId);
                     if (card) {
@@ -382,9 +388,9 @@ class Game extends EventEmitter {
     findAnyCardsInPlay(predicate) {
         let foundCards = [];
 
-        _.each(this.getPlayers(), (player) => {
+        for (const player of this.getPlayers()) {
             foundCards = foundCards.concat(player.cardsInPlay.filter(predicate));
-        });
+        }
 
         return foundCards;
     }
@@ -398,7 +404,9 @@ class Game extends EventEmitter {
     }
 
     stopClocks() {
-        _.each(this.getPlayers(), (player) => player.stopClock());
+        for (const player of this.getPlayers()) {
+            player.stopClock();
+        }
     }
 
     /**
@@ -406,60 +414,65 @@ class Game extends EventEmitter {
      * @param {String} sourcePlayer - name of the clicking player
      * @param {String} cardId - uuid of the card clicked
      */
-    cardClicked(sourcePlayer, cardId) {
-        let player = this.getPlayerByName(sourcePlayer);
+    cardClicked(sourcePlayer, cardId, promptId) {
+        const player = this.getPlayerByName(sourcePlayer);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
-        let card = this.findAnyCardInAnyList(cardId);
+        const card = this.findAnyCardInAnyList(cardId);
 
         if (!card) {
             return;
         }
 
-        const currentPrompt = player.currentPrompt();
-        const menuTitleText =
-            typeof currentPrompt?.menuTitle === 'string'
-                ? currentPrompt.menuTitle
-                : currentPrompt?.menuTitle?.text;
-        const canReselectHandCard =
-            card.location === 'hand' &&
-            currentPrompt &&
-            typeof menuTitleText === 'string' &&
-            menuTitleText.startsWith('Play ') &&
-            Array.isArray(currentPrompt.buttons) &&
-            currentPrompt.buttons.some((button) => button.text === 'Cancel') &&
-            currentPrompt.promptTitle &&
-            currentPrompt.promptTitle !== card.name;
-
-        if (canReselectHandCard) {
-            // If a "Play/Discard/Cancel" style hand prompt is open, allow direct
-            // reselection by dismissing it and handling the newly clicked card.
-            this.pipeline.cancelStep();
-            this.pipeline.continue();
-            this.pipeline.handleCardClicked(player, card);
-            return;
+        if (this.canReselectHandCard(player, card)) {
+            this.dismissHandCardPrompt();
         }
 
-        // Check to see if the current step in the pipeline is waiting for input
         this.pipeline.handleCardClicked(player, card);
     }
 
+    handCardPromptTitle(prompt) {
+        const menuTitleText =
+            typeof prompt?.menuTitle === 'string' ? prompt.menuTitle : prompt?.menuTitle?.text;
+        const isHandCardPrompt =
+            typeof menuTitleText === 'string' &&
+            menuTitleText.startsWith('Play ') &&
+            Array.isArray(prompt.buttons) &&
+            prompt.buttons.some((button) => button.text === 'Cancel') &&
+            !!prompt.promptTitle;
+
+        return isHandCardPrompt ? prompt.promptTitle : null;
+    }
+
+    canReselectHandCard(
+        player,
+        card,
+        promptTitle = this.handCardPromptTitle(player.currentPrompt())
+    ) {
+        return card.location === 'hand' && !!promptTitle && promptTitle !== card.name;
+    }
+
+    dismissHandCardPrompt() {
+        this.pipeline.cancelStep();
+        this.pipeline.continue();
+    }
+
     facedownCardClicked(playerName, location, controllerName, isProvince = false) {
-        let player = this.getPlayerByName(playerName);
-        let controller = this.getPlayerByName(controllerName);
+        const player = this.getPlayerByName(playerName);
+        const controller = this.getPlayerByName(controllerName);
         if (!player || !controller) {
             return;
         }
 
-        let list = controller.getSourceList(location);
+        const list = controller.getSourceList(location);
         if (!list) {
             return;
         }
 
-        let card = list.find((card) => !isProvince === !card.isProvince);
+        const card = list.find((card) => !isProvince === !card.isProvince);
         if (card) {
             return this.pipeline.handleCardClicked(player, card);
         }
@@ -472,8 +485,8 @@ class Game extends EventEmitter {
      * @param {Object} menuItem - { command: String, text: String, arg: String, method: String }
      */
     menuItemClick(sourcePlayer, cardId, menuItem) {
-        let player = this.getPlayerByName(sourcePlayer);
-        let card = this.findAnyCardInAnyList(cardId);
+        const player = this.getPlayerByName(sourcePlayer);
+        const card = this.findAnyCardInAnyList(cardId);
         if (!player || !card) {
             return;
         }
@@ -488,44 +501,54 @@ class Game extends EventEmitter {
     }
 
     /**
-     * Sets a Player flag and displays a chat message to show that a popup with a
-     * player's deck is open
-     * @param {String} playerName
-     */
-    showDeck(playerName) {
-        let player = this.getPlayerByName(playerName);
-
-        if (!player) {
-            return;
-        }
-
-        if (!player.showDeck) {
-            player.showDeck = true;
-
-            this.addMessage('{0} is looking at their deck', player);
-        } else {
-            player.showDeck = false;
-
-            this.addMessage('{0} stops looking at their deck', player);
-        }
-    }
-
-    /**
      * This function is called from the client whenever a card is dragged from
      * one place to another
      * @param {String} playerName
      * @param {String} cardId - uuid of card
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
+     * @param {String} [at] - when target is 'under', the uuid of the card in play it was put under; when target is
+     * 'play area', the flank ('left' or 'right') it was dropped on, 'deploy-left' or 'deploy-right' for between creatures
+     * (or 'deploy' to be asked which side), or 'upgrade' to play it as an upgrade; when target is
+     * 'fight', the uuid of the creature to fight
+     * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
-    drop(playerName, cardId, source, target) {
-        let player = this.getPlayerByName(playerName);
+    drop(playerName, cardId, source, target, at, promptId) {
+        const player = this.getPlayerByName(playerName);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
-        player.drop(cardId, source, target);
+        // Only a drop that plays or discards the card dismisses the prompt, or a drop that does nothing would lose it
+        const card = player.getSourceList(source)?.find((card) => card.uuid === cardId);
+        if (
+            card &&
+            !this.manualMode &&
+            this.canReselectHandCard(player, card) &&
+            ActionWindow.handDropActs(player, card, target)
+        ) {
+            this.dismissHandCardPrompt();
+        }
+
+        if (target === 'under') {
+            player.dropUnder(cardId, source, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        if (target === 'fight') {
+            player.drop(cardId, source, target, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        player.drop(
+            cardId,
+            source,
+            target,
+            ['left', 'right', 'deploy', 'deploy-left', 'deploy-right', 'upgrade'].includes(at)
+                ? at
+                : undefined
+        );
     }
 
     /**
@@ -549,7 +572,7 @@ class Game extends EventEmitter {
 
         // Step 2: The player with the most keys forged is the winner
         let potentialWinners = this.getPlayers();
-        let maxKeys = Math.max(...potentialWinners.map((p) => p.getForgedKeys()));
+        const maxKeys = Math.max(...potentialWinners.map((p) => p.getForgedKeys()));
         potentialWinners = potentialWinners.filter((p) => p.getForgedKeys() === maxKeys);
 
         if (potentialWinners.length === 1) {
@@ -559,7 +582,7 @@ class Game extends EventEmitter {
         }
 
         // Step 3: The player with the most remaining amber wins
-        let maxAmber = Math.max(...potentialWinners.map((p) => p.amber));
+        const maxAmber = Math.max(...potentialWinners.map((p) => p.amber));
         potentialWinners = potentialWinners.filter((p) => p.amber === maxAmber);
 
         if (potentialWinners.length === 1) {
@@ -569,7 +592,7 @@ class Game extends EventEmitter {
         }
 
         // Step 4: The player with the fewest chains wins
-        let minChains = Math.min(...potentialWinners.map((p) => p.chains));
+        const minChains = Math.min(...potentialWinners.map((p) => p.chains));
         potentialWinners = potentialWinners.filter((p) => p.chains === minChains);
 
         if (potentialWinners.length === 1) {
@@ -579,7 +602,7 @@ class Game extends EventEmitter {
         }
 
         // Step 5: The player with the most creatures in play wins
-        let maxCreatures = Math.max(...potentialWinners.map((p) => p.creaturesInPlay.length));
+        const maxCreatures = Math.max(...potentialWinners.map((p) => p.creaturesInPlay.length));
         potentialWinners = potentialWinners.filter(
             (p) => p.creaturesInPlay.length === maxCreatures
         );
@@ -664,12 +687,12 @@ class Game extends EventEmitter {
      * @param {Number} value
      */
     changeStat(playerName, stat, value, info) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
 
-        let target = player;
+        const target = player;
 
         target[stat] += value;
 
@@ -688,7 +711,7 @@ class Game extends EventEmitter {
     }
 
     changeActiveHouse(playerName, house) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -697,7 +720,7 @@ class Game extends EventEmitter {
     }
 
     clickTide(playerName) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -726,8 +749,8 @@ class Game extends EventEmitter {
     }
 
     clickProphecy(playerName, prophecyCardId) {
-        let player = this.getPlayerByName(playerName);
-        let prophecyCard = player.prophecyCards.find((card) => card.uuid === prophecyCardId);
+        const player = this.getPlayerByName(playerName);
+        const prophecyCard = player.prophecyCards.find((card) => card.uuid === prophecyCardId);
         if (!player || !prophecyCard) {
             return;
         }
@@ -736,7 +759,7 @@ class Game extends EventEmitter {
     }
 
     modifyKey(playerName, color, forged) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -754,8 +777,8 @@ class Game extends EventEmitter {
      * @param {String} message
      */
     chat(playerName, message) {
-        let player = this.playersAndSpectators[playerName];
-        let args = message.split(' ');
+        const player = this.playersAndSpectators[playerName];
+        const args = message.split(' ');
 
         if (!player) {
             return;
@@ -778,7 +801,7 @@ class Game extends EventEmitter {
      * @param {String} playerName
      */
     concede(playerName) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
 
         if (!player) {
             return;
@@ -786,7 +809,7 @@ class Game extends EventEmitter {
 
         this.addAlert('info', '{0} concedes', player);
 
-        let otherPlayer = this.getOtherPlayer(player);
+        const otherPlayer = this.getOtherPlayer(player);
 
         if (otherPlayer) {
             this.recordWinner(otherPlayer, 'concede');
@@ -794,28 +817,16 @@ class Game extends EventEmitter {
     }
 
     selectDeck(playerName, deck) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (player) {
             player.selectDeck(deck);
         }
     }
 
     setWins(playerName, wins) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (player) {
             player.setWins(wins);
-        }
-    }
-
-    /**
-     * Called when a player clicks Shuffle Deck on the conflict deck menu in
-     * the client
-     * @param {String} playerName
-     */
-    shuffleDeck(playerName) {
-        let player = this.getPlayerByName(playerName);
-        if (player) {
-            player.shuffleDeck();
         }
     }
 
@@ -870,7 +881,7 @@ class Game extends EventEmitter {
      * @returns {Boolean} this indicates to the server whether the received input is legal or not
      */
     menuButton(playerName, arg, uuid, method) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return false;
         }
@@ -888,7 +899,7 @@ class Game extends EventEmitter {
      * @returns {undefined}
      */
     toggleOptionSetting(playerName, settingName, toggle) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -897,7 +908,7 @@ class Game extends EventEmitter {
     }
 
     toggleManualMode(playerName) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -906,7 +917,7 @@ class Game extends EventEmitter {
     }
 
     toggleMuteSpectators(playerName) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -920,33 +931,29 @@ class Game extends EventEmitter {
      * @returns {undefined}
      */
     initialise() {
-        let players = {};
+        const players = {};
 
-        _.each(this.playersAndSpectators, (player) => {
+        for (const player of Object.values(this.playersAndSpectators)) {
             if (!player.left) {
                 players[player.name] = player;
             }
-        });
+        }
 
         this.playersAndSpectators = players;
 
         if (this.useGameTimeLimit) {
-            let timeLimitStartType = 'whenSetupFinished';
-            let timeLimitInMinutes = this.gameTimeLimit;
+            const timeLimitStartType = 'whenSetupFinished';
+            const timeLimitInMinutes = this.gameTimeLimit;
             this.timeLimit.initialiseTimeLimit(timeLimitStartType, timeLimitInMinutes);
         }
 
-        for (let player of this.getPlayers()) {
+        for (const player of this.getPlayers()) {
             player.initialise();
         }
 
-        this.allCards = _.reduce(
-            this.getPlayers(),
-            (cards, player) => {
-                return cards.concat(player.deck);
-            },
-            []
-        );
+        this.allCards = this.getPlayers().reduce((cards, player) => {
+            return cards.concat(player.deck);
+        }, []);
 
         this.pipeline.initialise([
             new SetupPhase(this),
@@ -957,11 +964,15 @@ class Game extends EventEmitter {
         this.startedAt = new Date();
         this.round = 1;
 
+        for (const player of this.getPlayers().filter((player) => player.role === 'bot')) {
+            this.addAlert('info', '{0} is an AI bot, not a person', player);
+        }
+
         this.continue();
     }
 
     reInitialisePlayers(swap) {
-        let players = this.getPlayers();
+        const players = this.getPlayers();
 
         //adaptive swap
         if (swap) {
@@ -978,17 +989,13 @@ class Game extends EventEmitter {
 
         this.players = players;
 
-        for (let player of this.getPlayers()) {
+        for (const player of this.getPlayers()) {
             player.initialise();
         }
 
-        this.allCards = _.reduce(
-            this.getPlayers(),
-            (cards, player) => {
-                return cards.concat(player.deck);
-            },
-            []
-        );
+        this.allCards = this.getPlayers().reduce((cards, player) => {
+            return cards.concat(player.deck);
+        }, []);
     }
 
     checkForTimeExpired() {
@@ -1103,8 +1110,10 @@ class Game extends EventEmitter {
     }
 
     openSimultaneousEffectWindow(choices) {
-        let window = new SimultaneousEffectWindow(this);
-        _.each(choices, (choice) => window.addChoice(choice));
+        const window = new SimultaneousEffectWindow(this);
+        for (const choice of choices) {
+            window.addChoice(choice);
+        }
         this.queueStep(window);
     }
 
@@ -1126,7 +1135,7 @@ class Game extends EventEmitter {
      * tell whether or not the handler resolved successfully
      */
     raiseEvent(eventName, params = {}, handler = () => true) {
-        let event = this.getEvent(eventName, params, handler);
+        const event = this.getEvent(eventName, params, handler);
         this.openEventWindow([event]);
         return event;
     }
@@ -1138,7 +1147,7 @@ class Game extends EventEmitter {
      * @param {Object} params - parameters for this event
      */
     emitEvent(eventName, params = {}) {
-        let event = this.getEvent(eventName, params);
+        const event = this.getEvent(eventName, params);
         this.emit(event.name, event);
     }
 
@@ -1149,11 +1158,11 @@ class Game extends EventEmitter {
      * @returns {EventWindow}
      */
     openEventWindow(event) {
-        if (_.isArray(event)) {
+        if (Array.isArray(event)) {
             if (event.length === 0) {
                 return;
             } else if (event.length > 1) {
-                for (let e of event.slice(1)) {
+                for (const e of event.slice(1)) {
                     event[0].addChildEvent(e);
                 }
             }
@@ -1176,9 +1185,9 @@ class Game extends EventEmitter {
             context = this.getFrameworkContext();
         }
 
-        let actionPairs = Object.entries(actions);
-        let events = actionPairs.reduce((array, [action, cards]) => {
-            let gameAction = GameActions[action]();
+        const actionPairs = Object.entries(actions);
+        const events = actionPairs.reduce((array, [action, cards]) => {
+            const gameAction = GameActions[action]();
             gameAction.setTarget(cards);
             return array.concat(gameAction.getEventArray(context));
         }, []);
@@ -1207,19 +1216,21 @@ class Game extends EventEmitter {
         card.controller.removeCardFromPile(card);
         card.controller = player;
 
-        if (card.anyEffect('takeControlOn')) {
-            this.finalizeTakeControl(
-                player,
-                card,
-                undefined,
-                card.mostRecentEffect('takeControlOn')
+        if (card.anyEffect('takeControlPlacement')) {
+            const placement = card.mostRecentEffect('takeControlPlacement');
+            this.effectEngine.unapplyAndRemove(
+                (effect) =>
+                    effect.effect.type === 'takeControlPlacement' && effect.targets.includes(card)
             );
-        } else if (card.anyEffect('takeControlOnLeft')) {
-            this.finalizeTakeControl(player, card, true);
-        } else if (card.anyEffect('takeControlOnRight')) {
-            this.finalizeTakeControl(player, card);
+            if (typeof placement === 'number') {
+                this.finalizeTakeControl(player, card, undefined, placement);
+            } else if (placement === 'left') {
+                this.finalizeTakeControl(player, card, true);
+            } else {
+                this.finalizeTakeControl(player, card);
+            }
         } else if (card.type === 'creature' && player.creaturesInPlay.length > 0) {
-            let handlers = [
+            const handlers = [
                 () => this.finalizeTakeControl(player, card, true), // left
                 () => this.finalizeTakeControl(player, card) // right
             ];
@@ -1295,14 +1306,14 @@ class Game extends EventEmitter {
                 return false;
             }
 
-            let difference = moment().diff(moment(player.disconnectedAt), 'seconds');
+            const difference = moment().diff(moment(player.disconnectedAt), 'seconds');
 
             return difference > 30;
         });
     }
 
     leave(playerName) {
-        let player = this.playersAndSpectators[playerName];
+        const player = this.playersAndSpectators[playerName];
 
         if (!player) {
             return;
@@ -1324,7 +1335,7 @@ class Game extends EventEmitter {
     }
 
     disconnect(playerName) {
-        let player = this.playersAndSpectators[playerName];
+        const player = this.playersAndSpectators[playerName];
 
         if (!player) {
             return;
@@ -1380,7 +1391,7 @@ class Game extends EventEmitter {
     }
 
     failedConnect(playerName) {
-        let player = this.playersAndSpectators[playerName];
+        const player = this.playersAndSpectators[playerName];
 
         if (!player) {
             return;
@@ -1400,7 +1411,7 @@ class Game extends EventEmitter {
     }
 
     reconnect(socket, playerName) {
-        let player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -1422,14 +1433,13 @@ class Game extends EventEmitter {
             let modifiedControl = false;
             const allPlayers = this.getPlayers();
             for (const player of allPlayers) {
-                _.each(player.cardsInPlay, (card) => {
+                for (const card of [...player.cardsInPlay]) {
                     const newController = card.getModifiedController();
                     if (newController !== player && allPlayers.includes(newController)) {
-                        // any card being controlled by the wrong player
                         this.takeControl(newController, card, modifiedByPlayer);
                         modifiedControl = true;
                     }
-                });
+                }
             }
 
             if (modifiedControl) {
@@ -1437,7 +1447,7 @@ class Game extends EventEmitter {
             }
 
             // destroy any creatures who have damage greater than equal to their power
-            let creaturesToDestroy = this.creaturesInPlay.filter(
+            const creaturesToDestroy = this.creaturesInPlay.filter(
                 (card) =>
                     card.type === 'creature' &&
                     (card.power <= 0 || card.damage >= card.power) &&
@@ -1447,7 +1457,7 @@ class Game extends EventEmitter {
                 this.actions.destroy().resolve(creaturesToDestroy, this.getFrameworkContext());
             }
 
-            for (let card of this.creaturesInPlay) {
+            for (const card of this.creaturesInPlay) {
                 card.removeToken('armor');
                 if (card.armorTotal - card.armorUsed > 0) {
                     card.addToken('armor', card.armorTotal - card.armorUsed);
@@ -1463,7 +1473,7 @@ class Game extends EventEmitter {
         if (!context || !context.source) {
             return null;
         }
-        let generatingEffect = this.effectEngine.effects.find(
+        const generatingEffect = this.effectEngine.effects.find(
             (effect) => effect.effect.getValue(context.source) === context.ability
         );
         return generatingEffect ? generatingEffect.source : null;
@@ -1540,7 +1550,7 @@ class Game extends EventEmitter {
         this.effectsUsed = [];
         this.resetThingsThisPhase();
 
-        for (let card of this.cardsInPlay) {
+        for (const card of this.cardsInPlay) {
             card.endRound();
         }
 
@@ -1550,7 +1560,7 @@ class Game extends EventEmitter {
             this.activePlayer = this.activePlayer.opponent;
         }
 
-        let playerResources = this.getPlayers()
+        const playerResources = this.getPlayers()
             .map((player) => `${player.name}: ${player.amber} amber (${this.playerKeys(player)})`)
             .join(' ');
 
@@ -1667,18 +1677,24 @@ class Game extends EventEmitter {
      * This information is all logged when a game is won
      */
     getSaveState() {
-        let players = this.getPlayers().map((player) => {
+        const players = this.getPlayers().map((player) => {
             return {
                 deck: player.deckData.identity,
+                // Alliance and standalone decks aren't single Master Vault decks, so they get no deck record
+                deckUuid:
+                    player.deckData.isAlliance || player.deckData.isStandalone
+                        ? undefined
+                        : player.deckData.uuid,
                 houses: player.houses,
                 keys: player.keys,
                 name: player.name,
+                stats: this.stats.getPlayerStats(player),
                 turn: player.turn,
                 wins: player.wins
             };
         });
 
-        let spectators = this.getSpectators().map((spectator) => {
+        const spectators = this.getSpectators().map((spectator) => {
             return {
                 id: spectator.id,
                 lobbyId: spectator.lobbyId,
@@ -1705,12 +1721,26 @@ class Game extends EventEmitter {
         };
     }
 
+    /**
+     * Kept so the board can show who fought whom
+     * @param {import('./Card')} attacker
+     * @param {import('./Card')} defender
+     */
+    recordFight(attacker, defender) {
+        this.fightCount++;
+        this.recentFights = [
+            ...this.recentFights,
+            { id: this.fightCount, attacker: attacker.uuid, defender: defender.uuid }
+        ].slice(-3);
+    }
+
     /*
      * This information is sent to the client
      */
     getState(activePlayerName) {
-        let activePlayer = this.playersAndSpectators[activePlayerName] || new AnonymousSpectator();
-        let playerState = {};
+        const activePlayer =
+            this.playersAndSpectators[activePlayerName] || new AnonymousSpectator();
+        const playerState = {};
 
         if (this.started) {
             for (const player of this.getPlayers()) {
@@ -1723,6 +1753,9 @@ class Game extends EventEmitter {
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,
+                currentPhase: this.currentPhase,
+                finishedAt: this.finishedAt,
+                fights: this.recentFights,
                 forcePassAvailable: this.forcePassAvailable,
                 gameFormat: this.gameFormat,
                 gamePrivate: this.gamePrivate,
@@ -1747,8 +1780,10 @@ class Game extends EventEmitter {
                     };
                 }),
                 started: this.started,
+                startedAt: this.startedAt,
                 swap: this.swap,
                 useGameTimeLimit: this.useGameTimeLimit,
+                winReason: this.winReason,
                 winner: this.winner ? this.winner.name : undefined
             };
         }
@@ -1757,7 +1792,7 @@ class Game extends EventEmitter {
     }
 
     getSummary(activePlayerName, options = {}) {
-        let playerSummaries = {};
+        const playerSummaries = {};
 
         for (const player of this.getPlayers()) {
             let deck = undefined;
@@ -1789,12 +1824,15 @@ class Game extends EventEmitter {
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
+            gameTimeLimit: this.gameTimeLimit,
             gameType: this.gameType,
+            hideDeckLists: this.hideDeckLists,
             id: this.id,
             manualMode: this.manualMode,
             messages: this.gameChat.messages,
@@ -1814,6 +1852,7 @@ class Game extends EventEmitter {
             started: this.started,
             startedAt: this.startedAt,
             swap: this.swap,
+            useGameTimeLimit: this.useGameTimeLimit,
             winner: this.winner ? this.winner.name : undefined
         };
     }

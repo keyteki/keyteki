@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 const AbilityContext = require('../AbilityContext.js');
 const CardSelector = require('../CardSelector.js');
 const EffectSource = require('../EffectSource.js');
@@ -54,7 +52,7 @@ class SelectCardPrompt extends UiPrompt {
         this.choosingPlayer = choosingPlayer;
 
         if (properties.source) {
-            if (_.isString(properties.source)) {
+            if (typeof properties.source === 'string') {
                 this.promptTitle = properties.source;
             } else {
                 this.source = properties.source;
@@ -75,15 +73,15 @@ class SelectCardPrompt extends UiPrompt {
         this.context =
             properties.context ||
             new AbilityContext({ game: game, player: choosingPlayer, source: this.source });
-        _.defaults(this.properties, this.defaultProperties());
+        this.properties = Object.assign({}, this.defaultProperties(), this.properties);
         if (properties.gameAction) {
             if (!Array.isArray(properties.gameAction)) {
                 this.properties.gameAction = [properties.gameAction];
             }
 
-            let cardCondition = this.properties.cardCondition;
+            const cardCondition = this.properties.cardCondition;
             this.properties.cardCondition = (card, context) => {
-                let x =
+                const x =
                     cardCondition(card, context) &&
                     this.properties.gameAction.some((gameAction) =>
                         gameAction.canAffect(card, context)
@@ -146,7 +144,7 @@ class SelectCardPrompt extends UiPrompt {
     }
 
     highlightSelectableCards() {
-        let allCards = this.selector.findPossibleCards(this.context);
+        const allCards = this.selector.findPossibleCards(this.context);
         this.choosingPlayer.setSelectableCards(this.selector.getAllLegalTargets(this.context));
         this.choosingPlayer.setPromptedPiles(this.getPromptedPiles());
 
@@ -173,7 +171,20 @@ class SelectCardPrompt extends UiPrompt {
                 piles.push({ location, controller });
             }
         }
-        return piles;
+
+        if (this.revealTargets || piles.length < 2) {
+            return piles;
+        }
+
+        const legalTargets = this.selector.getAllLegalTargets(this.context);
+        const pilesWithTargets = piles.filter((pile) =>
+            legalTargets.some(
+                (card) =>
+                    card.location === pile.location &&
+                    (card.controller === this.context.player) === (pile.controller === 'self')
+            )
+        );
+        return pilesWithTargets.length > 0 ? pilesWithTargets : piles;
     }
 
     activeCondition(player) {
@@ -191,7 +202,7 @@ class SelectCardPrompt extends UiPrompt {
             }
         }
 
-        if (this.game.manualMode && !_.any(buttons, (button) => button.arg === 'cancel')) {
+        if (this.game.manualMode && !buttons.some((button) => button.arg === 'cancel')) {
             buttons = buttons.concat({ text: 'Cancel Prompt', arg: 'cancel' });
         }
 
@@ -199,6 +210,10 @@ class SelectCardPrompt extends UiPrompt {
             selectCard: this.properties.selectCard,
             selectRing: true,
             selectOrder: this.properties.ordered,
+            selectToggle:
+                this.selector.automaticFireOnSelect(this.context) || this.properties.onCardToggle
+                    ? undefined
+                    : this.selector.selectionToggle(this.context),
             menuTitle:
                 this.properties.activePromptTitle ||
                 this.selector.defaultActivePromptTitle(this.context),
@@ -266,7 +281,7 @@ class SelectCardPrompt extends UiPrompt {
         if (!this.selectedCards.includes(card)) {
             this.selectedCards.push(card);
         } else {
-            this.selectedCards = _.reject(this.selectedCards, (c) => c === card);
+            this.selectedCards = this.selectedCards.filter((c) => c !== card);
         }
 
         this.choosingPlayer.setSelectedCards(this.selectedCards);
@@ -279,7 +294,7 @@ class SelectCardPrompt extends UiPrompt {
     }
 
     fireOnSelect() {
-        let cardParam = this.selector.formatSelectParam(this.selectedCards);
+        const cardParam = this.selector.formatSelectParam(this.selectedCards);
         if (this.properties.onSelect(this.choosingPlayer, cardParam)) {
             this.complete();
             return true;

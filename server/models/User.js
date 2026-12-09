@@ -90,11 +90,19 @@ class User {
         return this.userData.permissions && this.userData.permissions.isContributor;
     }
 
+    get isBot() {
+        return this.userData.permissions && this.userData.permissions.isBot;
+    }
+
     get isSupporter() {
         return this.userData.permissions && this.userData.permissions.isSupporter;
     }
 
     get role() {
+        if (this.isBot) {
+            return 'bot';
+        }
+
         if (this.isAdmin) {
             return 'admin';
         }
@@ -171,6 +179,23 @@ class User {
         delete user.password;
 
         user = Settings.getUserWithDefaultsSet(user);
+        user.avatar = this.avatar;
+
+        return user;
+    }
+
+    // Only what a game node needs to run a game; game nodes should never see emails, OAuth tokens etc.
+    getGameNodeDetails() {
+        const user = Settings.getUserWithDefaultsSet({
+            id: this.userData.id,
+            username: this.userData.username,
+            emailHash: this.userData.emailHash,
+            settings: this.userData.settings,
+            permissions: this.userData.permissions,
+            blockList: this.userData.blockList
+        });
+
+        user.role = this.role;
         user.avatar = this.avatar;
 
         return user;

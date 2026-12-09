@@ -1,6 +1,5 @@
 /*eslint no-console: 0*/
 
-const _ = require('underscore');
 const monk = require('monk');
 
 const Constants = require('./constants.js');
@@ -13,56 +12,46 @@ const bannedDecks = [
     'khyrmn-hierophant-of-the-nihilistic-haunt'
 ];
 
-let db = monk(config.dbPath);
-let gameService = new GameService(db);
-/*
-let args = process.argv.slice(2);
+const db = monk(config.dbPath);
+const gameService = new GameService(db);
 
-if(_.size(args) < 2) {
-    console.error('Must provide start and end date');
-
-    db.close();
-    return;
-}
-*/
-
-let start = new Date('2018-08-26T13:00:00');
-let end = new Date();
+const start = new Date('2018-08-26T13:00:00');
+const end = new Date();
 //console.info('Running stats between', args[0], 'and', args[1]);
 console.info('Running stats between', start, 'and', end);
 
 gameService
     .getAllGames(start, end)
     .then((games) => {
-        let rejected = { singlePlayer: 0, noWinner: 0, banned: 0, mirror: 0 };
+        const rejected = { singlePlayer: 0, noWinner: 0, banned: 0, mirror: 0 };
 
-        console.info('' + _.size(games), 'total games');
+        console.info('' + games.length, 'total games');
 
-        let players = {};
-        let decks = {};
-        let fpWinRates = { first: 0, second: 0 };
-        let houses = {};
-        for (let house of Constants.Houses) {
+        const players = {};
+        const decks = {};
+        const fpWinRates = { first: 0, second: 0 };
+        const houses = {};
+        for (const house of Constants.Houses) {
             houses[house] = { name: house, wins: 0, losses: 0 };
         }
 
-        _.each(games, (game) => {
-            if (_.size(game.players) !== 2) {
+        for (const game of games) {
+            if (!game.players || Object.keys(game.players).length !== 2) {
                 rejected.singlePlayer++;
 
-                return;
+                continue;
             }
 
             if (!game.winner) {
                 rejected.noWinner++;
 
-                return;
+                continue;
             } else if (game.players.some((player) => bannedDecks.includes(player.deck))) {
                 rejected.banned++;
-                return;
+                continue;
             } else if (game.players[0].deck === game.players[1].deck) {
                 rejected.mirror++;
-                return;
+                continue;
             }
 
             if (
@@ -74,7 +63,7 @@ gameService
                 fpWinRates.second++;
             }
 
-            _.each(game.players, (player) => {
+            for (const player of game.players) {
                 if (!players[player.name]) {
                     players[player.name] = { name: player.name, wins: 0, losses: 0 };
                 }
@@ -83,30 +72,31 @@ gameService
                     decks[player.deck] = { name: player.deck, wins: 0, losses: 0 };
                 }
 
-                var playerStat = players[player.name];
-                var deckStat = decks[player.deck];
+                const playerStat = players[player.name];
+                const deckStat = decks[player.deck];
 
                 if (player.name === game.winner) {
                     playerStat.wins++;
                     deckStat.wins++;
-                    _.each(player.houses, (house) => houses[house].wins++);
+                    for (const house of player.houses) {
+                        houses[house].wins++;
+                    }
                 } else {
                     playerStat.losses++;
                     deckStat.losses++;
-                    _.each(player.houses, (house) => houses[house].losses++);
+                    for (const house of player.houses) {
+                        houses[house].losses++;
+                    }
                 }
-            });
-        });
+            }
+        }
 
-        let winners = _.chain(players)
-            .sortBy((player) => {
-                return -player.wins;
-            })
-            .first(10)
-            .value();
+        const winners = Object.values(players)
+            .sort((a, b) => b.wins - a.wins)
+            .slice(0, 10);
 
-        let winRates = _.map(winners, (player) => {
-            let games = player.wins + player.losses;
+        const winRates = winners.map((player) => {
+            const games = player.wins + player.losses;
 
             return {
                 name: player.name,
@@ -116,19 +106,10 @@ gameService
             };
         });
 
-        let winRateStats = _.chain(winRates)
-            .sortBy((player) => {
-                return -player.winRate;
-            })
-            .first(10)
-            .value();
+        const winRateStats = winRates.sort((a, b) => b.winRate - a.winRate).slice(0, 10);
 
-        // let factionWinners = _.sortBy(factions, faction => {
-        //     return -faction.wins;
-        // });
-
-        let deckWinRates = _.map(decks, (deck) => {
-            let games = deck.wins + deck.losses;
+        const deckWinRates = Object.values(decks).map((deck) => {
+            const games = deck.wins + deck.losses;
 
             return {
                 name: deck.name,
@@ -138,9 +119,8 @@ gameService
             };
         });
 
-        let houseWinRates = _.map(houses, (house) => {
-            // eslint-disable-line no-unused-vars
-            let games = house.wins + house.losses;
+        const houseWinRates = Object.values(houses).map((house) => {
+            const games = house.wins + house.losses;
 
             return {
                 name: house.name,
@@ -150,21 +130,19 @@ gameService
             };
         });
 
-        let deckWinRateStats = _.sortBy(deckWinRates, (deck) => {
-            return -deck.winRate;
-        });
+        const deckWinRateStats = [...deckWinRates].sort((a, b) => b.winRate - a.winRate);
 
         console.info('### Top 10\n\nName | Number of wins\n----|----------------');
 
-        _.each(winners, (winner) => {
+        for (const winner of winners) {
             console.info(winner.name, ' | ', winner.wins);
-        });
+        }
 
         console.info(
             '### Top 10 by winrate\n\nName | Number of wins | Number of losses | Win Rate\n----|-------------|------------------|--------'
         );
 
-        _.each(winRateStats, (winner) => {
+        for (const winner of winRateStats) {
             console.info(
                 winner.name,
                 ' | ',
@@ -174,13 +152,13 @@ gameService
                 ' | ',
                 winner.winRate + '%'
             );
-        });
+        }
 
         console.info(
             '### Deck win rates\n\nDeck | Number of wins | Number of losses | Win Rate\n----|-------------|------------------|--------'
         );
 
-        _.each(deckWinRateStats, (winner) => {
+        for (const winner of deckWinRateStats) {
             console.info(
                 winner.name,
                 ' | ',
@@ -190,13 +168,13 @@ gameService
                 ' | ',
                 winner.winRate + '%'
             );
-        });
+        }
 
         console.info(
             '### House win rates\n\nHouse | Number of wins | Number of losses | Win Rate\n----|-------------|------------------|--------'
         );
 
-        _.each(houseWinRates, (house) => {
+        for (const house of houseWinRates) {
             console.info(
                 house.name,
                 ' | ',
@@ -206,7 +184,7 @@ gameService
                 ' | ',
                 house.winRate + '%'
             );
-        });
+        }
 
         console.info(
             'First Player win rate:',

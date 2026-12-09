@@ -39,7 +39,7 @@ describe('Windrow Composting', function () {
         });
 
         it('should shuffle both players discard piles into their decks when fate is triggered', function () {
-            let shuffled = [];
+            const shuffled = [];
             this.player1.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
 
             this.player1.activateProphecy(this.overreach, this.windrowComposting);

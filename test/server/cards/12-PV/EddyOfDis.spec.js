@@ -22,7 +22,7 @@ describe('Eddy of Dis', function () {
         });
 
         it('should shuffle a random card from opponent hand into their deck when played', function () {
-            let deckLen = this.player2.deck.length;
+            const deckLen = this.player2.deck.length;
             let shuffled = [];
             this.player1.player.game.on(
                 'onDeckShuffled',

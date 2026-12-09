@@ -53,7 +53,7 @@ class BaseCardSelector {
         let possibleCards = [];
         if (this.controller !== 'opponent') {
             possibleCards = this.location.reduce((array, location) => {
-                let cards = context.player.getSourceList(location);
+                const cards = context.player.getSourceList(location);
                 if (location === 'play area') {
                     return array.concat(
                         cards,
@@ -67,7 +67,7 @@ class BaseCardSelector {
 
         if (this.controller !== 'self' && context.player.opponent) {
             possibleCards = this.location.reduce((array, location) => {
-                let cards = context.player.opponent.getSourceList(location);
+                const cards = context.player.opponent.getSourceList(location);
                 if (location === 'play area') {
                     return array.concat(
                         cards,
@@ -110,7 +110,6 @@ class BaseCardSelector {
         return this.findPossibleCards(context).filter((card) => this.canTarget(card, context));
     }
 
-    // eslint-disable-next-line no-unused-vars
     hasEnoughSelected(selectedCards, context) {
         return Optional.EvalOptional(context, this.optional) || selectedCards.length > 0;
     }
@@ -144,6 +143,20 @@ class BaseCardSelector {
 
     formatSelectParam(cards) {
         return cards;
+    }
+
+    // undefined when the cards already chosen change what else can be chosen
+    // eslint-disable-next-line no-unused-vars
+    selectionToggle(context) {
+        return undefined;
+    }
+
+    plainToggle(limit) {
+        if (this.uniqueCardNames || this.uniqueCardHouses) {
+            return undefined;
+        }
+
+        return limit === undefined ? {} : { limit };
     }
 
     canAddCardToSelection(selectedCards, possibleCardToSelect) {

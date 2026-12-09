@@ -3,7 +3,7 @@ const passport = require('passport');
 const BanlistService = require('../services/BanlistService');
 const { wrapAsync } = require('../util');
 
-let banlistService = new BanlistService();
+const banlistService = new BanlistService();
 
 module.exports.init = function (server) {
     server.get(
@@ -11,10 +11,10 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
             if (!req.user.permissions || !req.user.permissions.canManageBanlist) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
-            let banlist = await banlistService.getBanList();
+            const banlist = await banlistService.getBanList();
 
             return res.send({ success: true, banlist: banlist });
         })
@@ -25,7 +25,7 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
             if (!req.user.permissions || !req.user.permissions.canManageBanlist) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             let entry = await banlistService.getEntryByIp(req.body.ip);
@@ -59,7 +59,7 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
             if (!req.user.permissions || !req.user.permissions.canManageBanlist) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             const entry = await banlistService.deleteBanlistEntry(req.params.id);

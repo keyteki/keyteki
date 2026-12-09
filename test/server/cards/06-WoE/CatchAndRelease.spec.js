@@ -22,8 +22,8 @@ describe('Catch and Release', function () {
         });
 
         it('should return all creatures to hand and discard to 6 each', function () {
-            let discardLength1 = this.player1.player.discard.length;
-            let discardLength2 = this.player2.player.discard.length;
+            const discardLength1 = this.player1.player.discard.length;
+            const discardLength2 = this.player2.player.discard.length;
             this.player1.play(this.catchAndRelease);
             expect(this.player1).toHavePrompt('Choose which player discards first');
             this.player1.clickPrompt('Me');
@@ -40,8 +40,8 @@ describe('Catch and Release', function () {
 
         it('should not return warded creatures', function () {
             this.pelf.ward();
-            let discardLength1 = this.player1.player.discard.length;
-            let discardLength2 = this.player2.player.discard.length;
+            const discardLength1 = this.player1.player.discard.length;
+            const discardLength2 = this.player2.player.discard.length;
             this.player1.play(this.catchAndRelease);
             expect(this.player1).toHavePrompt('Choose which player discards first');
             this.player1.clickPrompt('Me');
@@ -59,8 +59,8 @@ describe('Catch and Release', function () {
         it('should not discard if you have fewer than 6 cards total', function () {
             this.player1.moveCard(this.nerveBlast, 'discard');
             this.player1.moveCard(this.troll, 'discard');
-            let discardLength1 = this.player1.player.discard.length;
-            let discardLength2 = this.player2.player.discard.length;
+            const discardLength1 = this.player1.player.discard.length;
+            const discardLength2 = this.player2.player.discard.length;
             this.player1.play(this.catchAndRelease);
             expect(this.player1.player.creaturesInPlay.length).toBe(0);
             expect(this.player1.player.hand.length).toBe(5);

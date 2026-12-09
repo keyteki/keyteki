@@ -1,388 +1,415 @@
-import React, { useCallback, useMemo } from 'react';
-import PropTypes from 'prop-types';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Button, toast } from '@heroui/react';
-import moment from 'moment';
 import { useTranslation } from 'react-i18next';
+import classNames from 'classnames';
+import moment from 'moment';
+import { toast } from '@heroui/react';
+import { faLock } from '@fortawesome/free-solid-svg-icons';
+
 import Icon from '../Icon';
-import { faLock, faTrash } from '@fortawesome/free-solid-svg-icons';
-
-import Avatar from '../Site/Avatar';
-import AlertPanel from '../Site/AlertPanel';
+import Tag from '../Site/Tag';
+import BotTag, { isBot } from '../Site/BotTag';
+import UserAvatar from '../Site/UserAvatar';
+import PendingButton from '../Site/PendingButton';
+import GameActionButton from '../Site/GameActionButton';
 import { lobbyActions } from '../../redux/slices/lobbySlice';
-import TimeLimitIcon from '../../assets/img/Timelimit.png';
-import ShowHandIcon from '../../assets/img/ShowHandIcon.png';
-import SealedIcon from '../../assets/img/sealed.png';
-import ReversalIcon from '../../assets/img/reversal.png';
-import AdaptiveIcon from '../../assets/img/adaptive.png';
-import AllianceIcon from '../../assets/img/alliance.png';
-import UnchainedIcon from '../../assets/img/601.png';
 
-const typeBadgeClass = {
-    beginner:
-        'bg-emerald-500/12 text-emerald-700 border-emerald-500/28 dark:bg-emerald-600/25 dark:text-emerald-300 dark:border-emerald-500/40',
-    casual: 'bg-amber-500/12 text-amber-700 border-amber-500/28 dark:bg-amber-600/20 dark:text-amber-300 dark:border-amber-500/40',
-    competitive:
-        'bg-[color:color-mix(in_oklab,var(--brand)_12%,white)] text-[color:color-mix(in_oklab,var(--brand)_85%,black)] border-[color:color-mix(in_oklab,var(--brand)_35%,transparent)] dark:bg-rose-600/20 dark:text-rose-300 dark:border-rose-500/40'
+const pendingTimeout = 15000;
+
+export const gameTypeLabels = {
+    beginner: 'Beginner',
+    casual: 'Casual',
+    competitive: 'Competitive'
 };
 
-const gameFormatIcons = [
-    ['sealed', { src: SealedIcon, title: 'Sealed game format', noInvert: false }],
-    ['alliance', { src: AllianceIcon, title: 'Alliance game format', noInvert: true }],
-    ['reversal', { src: ReversalIcon, title: 'Reversal game format', noInvert: false }],
-    [
-        'adaptive-bo1',
-        { src: AdaptiveIcon, title: 'Adaptive (Best of 1) game format', noInvert: false }
-    ],
-    ['unchained', { src: UnchainedIcon, title: 'Unchained game format', noInvert: false }]
-];
+export const gameFormatLabels = {
+    normal: 'Normal',
+    sealed: 'Sealed',
+    reversal: 'Reversal',
+    'adaptive-bo1': 'Adaptive (Bo1)',
+    alliance: 'Alliance',
+    unchained: 'Unchained'
+};
 
-const gameFormatStyles = {
-    normal: {
-        pillClass: 'bg-surface/55 text-foreground/85 border-border/70',
-        iconClass: 'invert-[0.72]'
-    },
-    sealed: {
-        pillClass:
-            'bg-amber-500/12 text-amber-700 border-amber-500/35 dark:bg-amber-600/20 dark:text-amber-200 dark:border-amber-500/40',
-        iconClass: 'brightness-[0.93] contrast-[1.2]'
-    },
-    alliance: {
-        pillClass:
-            'bg-emerald-500/12 text-emerald-700 border-emerald-500/35 dark:bg-emerald-600/22 dark:text-emerald-200 dark:border-emerald-500/42',
-        iconClass: 'brightness-[0.95]'
-    },
-    reversal: {
-        pillClass:
-            'bg-sky-500/10 text-sky-700 border-sky-500/30 dark:bg-sky-500/22 dark:text-sky-200 dark:border-sky-500/38',
-        iconClass: 'brightness-[1.03] saturate-[1.15]'
-    },
-    'adaptive-bo1': {
-        pillClass:
-            'bg-rose-500/10 text-rose-700 border-rose-500/32 dark:bg-rose-500/22 dark:text-rose-200 dark:border-rose-500/38',
-        iconClass: 'brightness-[1.05] saturate-[1.1]'
-    },
-    unchained: {
-        pillClass:
-            'bg-cyan-500/10 text-cyan-700 border-cyan-500/30 dark:bg-cyan-500/22 dark:text-cyan-200 dark:border-cyan-500/36',
-        iconClass: 'brightness-[1.01] saturate-[1.08]'
+const typeStyles = {
+    beginner: { mark: 'bg-success', text: 'text-success' },
+    casual: { mark: 'bg-warning', text: 'text-warning' },
+    competitive: { mark: 'bg-danger', text: 'text-danger' }
+};
+
+export const GameTypeDiamond = ({ gameType, className }) => (
+    <span
+        aria-hidden
+        className={classNames(
+            'inline-block size-2 shrink-0 rotate-45',
+            typeStyles[gameType]?.mark ?? 'bg-ink-faint',
+            className
+        )}
+    />
+);
+
+const TypeAndFormat = ({ game }) => {
+    const { t } = useTranslation();
+
+    return (
+        <span className='flex shrink-0 items-center gap-1.5 text-sm font-medium'>
+            <span
+                className={classNames(
+                    'inline-flex items-center gap-1.5',
+                    typeStyles[game.gameType]?.text
+                )}
+            >
+                <GameTypeDiamond gameType={game.gameType} />
+                {t(gameTypeLabels[game.gameType] ?? game.gameType)}
+            </span>
+            <span className='text-ink'>
+                {t(gameFormatLabels[game.gameFormat] ?? game.gameFormat)}
+            </span>
+        </span>
+    );
+};
+
+const gameAge = (createdAt, t) => {
+    const minutes = Math.max(0, moment().diff(moment(createdAt), 'minutes'));
+    if (minutes < 1) {
+        return t('Just now');
     }
+
+    return minutes < 60
+        ? `${minutes}m`
+        : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 };
 
-const gameFormatIconMap = Object.fromEntries(gameFormatIcons);
-const statusIcons = [
-    ['showHand', { src: ShowHandIcon, title: 'Show hands to spectators' }],
-    ['useGameTimeLimit', { src: TimeLimitIcon, title: 'Time limit used' }]
-];
+const GameDetails = ({ game, isAdmin, showType = true, className }) => {
+    const { t } = useTranslation();
+    const flags = [
+        game.needsPassword && (
+            <Tag key='password' className='gap-1'>
+                <Icon icon={faLock} className='text-[0.8em]' />
+                {t('Password')}
+            </Tag>
+        ),
+        game.useGameTimeLimit && <Tag key='time'>{t('Time limit')}</Tag>,
+        game.showHand && <Tag key='hands'>{t('Shows hands')}</Tag>,
+        !game.allowSpectators && <Tag key='spectators'>{t('No spectators')}</Tag>,
+        game.started && game.spectators?.length > 0 && (
+            <Tag key='watching'>{t('{{count}} watching', { count: game.spectators.length })}</Tag>
+        ),
+        isAdmin && game.gamePrivate && <Tag key='private'>{t('Private')}</Tag>,
+        isAdmin && game.node && <Tag key='node'>{game.node}</Tag>
+    ].filter(Boolean);
+
+    if (!showType && flags.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            className={classNames(
+                'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-dim',
+                className
+            )}
+        >
+            {showType && <TypeAndFormat game={game} />}
+            {flags}
+        </div>
+    );
+};
+
+const Player = ({ player, mirrored }) => (
+    <span
+        className={classNames('flex min-w-0 items-center gap-1.5', {
+            'flex-row-reverse': mirrored
+        })}
+    >
+        <UserAvatar username={player.name} avatar={player.avatar} size='sm' className='shrink-0' />
+        <span className='truncate' title={player.name}>
+            {player.name}
+        </span>
+        <BotTag role={player.role} />
+    </span>
+);
+
+const OpenGame = ({
+    game,
+    canJoin,
+    canWatch,
+    isAdmin,
+    pendingKind,
+    isBusy,
+    onJoin,
+    onWatch,
+    onRemove
+}) => {
+    const { t } = useTranslation();
+    const players = Object.values(game.players || {});
+    const isStarting = !canJoin && game.full;
+
+    return (
+        <article
+            className={classNames(
+                'flex flex-col gap-2 border px-4 py-3.5',
+                isStarting ? 'border-gold-hair bg-well' : 'border-gold-line bg-gold/6'
+            )}
+        >
+            <div className='flex items-start justify-between gap-3'>
+                <h3 className='min-w-0 wrap-break-word pt-1 font-medium text-ink'>{game.name}</h3>
+                <div className='flex shrink-0 items-center gap-1'>
+                    {isAdmin && (
+                        <PendingButton
+                            size='sm'
+                            variant='ghost'
+                            className='text-danger'
+                            isPending={pendingKind === 'Remove'}
+                            isDisabled={isBusy && pendingKind !== 'Remove'}
+                            onPress={onRemove}
+                        >
+                            {t('Remove')}
+                        </PendingButton>
+                    )}
+                    {canJoin && (
+                        <GameActionButton
+                            size='sm'
+                            isPending={pendingKind === 'Join'}
+                            isDisabled={isBusy && pendingKind !== 'Join'}
+                            onPress={onJoin}
+                        >
+                            {t('Join')}
+                        </GameActionButton>
+                    )}
+                    {isStarting && canWatch && (
+                        <GameActionButton
+                            size='sm'
+                            quiet
+                            isPending={pendingKind === 'Watch'}
+                            isDisabled={isBusy && pendingKind !== 'Watch'}
+                            onPress={onWatch}
+                        >
+                            {t('Watch')}
+                        </GameActionButton>
+                    )}
+                </div>
+            </div>
+            <GameDetails game={game} isAdmin={isAdmin} />
+            <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm'>
+                {players.map((player) => (
+                    <Player key={player.name} player={player} />
+                ))}
+                {!game.full && <span className='italic text-ink-faint'>{t('Open seat')}</span>}
+                {isStarting && <span className='text-ink-faint'>{t('Starting')}</span>}
+                <span className='ms-auto text-xs tabular-nums text-ink-faint'>
+                    {gameAge(game.createdAt, t)}
+                </span>
+            </div>
+        </article>
+    );
+};
+
+const GameInProgress = ({ game, canWatch, isAdmin, pendingKind, isBusy, onWatch, onRemove }) => {
+    const { t } = useTranslation();
+    const players = Object.values(game.players || {});
+
+    return (
+        <li className='grid grid-cols-1 items-center gap-y-1.5 border-b border-gold-hair py-2.5 lg:col-span-4 lg:grid-cols-subgrid lg:px-1'>
+            <div className='grid min-w-0 grid-cols-2 items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] lg:gap-x-3'>
+                {players.map((player, index) => (
+                    <React.Fragment key={player.name}>
+                        {index === 1 && (
+                            <span className='hidden text-center font-display text-xs font-semibold text-ink-faint sm:block'>
+                                {t('vs')}
+                            </span>
+                        )}
+                        <span
+                            className={classNames(
+                                'min-w-0',
+                                index === 0
+                                    ? 'col-start-1 justify-self-end'
+                                    : 'col-start-2 sm:col-start-3'
+                            )}
+                        >
+                            <Player player={player} mirrored={index === 0} />
+                        </span>
+                    </React.Fragment>
+                ))}
+            </div>
+            <div className='min-w-0'>
+                <div className='flex min-w-0 flex-wrap items-center justify-center gap-x-2.5 lg:flex-nowrap lg:justify-start'>
+                    <TypeAndFormat game={game} />
+                    <span className='hidden h-3.5 w-px shrink-0 bg-gold-line sm:block' />
+                    <span className='max-w-full truncate text-sm text-ink-dim'>{game.name}</span>
+                </div>
+                <GameDetails
+                    game={game}
+                    isAdmin={isAdmin}
+                    showType={false}
+                    className='mt-1 justify-center lg:justify-start'
+                />
+            </div>
+            <span className='hidden text-xs tabular-nums text-ink-faint lg:block'>
+                {gameAge(game.createdAt, t)}
+            </span>
+            <div className='flex items-center justify-center gap-1 lg:justify-end'>
+                {isAdmin && (
+                    <PendingButton
+                        size='sm'
+                        variant='ghost'
+                        className='text-danger'
+                        isPending={pendingKind === 'Remove'}
+                        isDisabled={isBusy && pendingKind !== 'Remove'}
+                        onPress={onRemove}
+                    >
+                        {t('Remove')}
+                    </PendingButton>
+                )}
+                {canWatch && (
+                    <GameActionButton
+                        size='sm'
+                        quiet
+                        isPending={pendingKind === 'Watch'}
+                        isDisabled={isBusy && pendingKind !== 'Watch'}
+                        onPress={onWatch}
+                    >
+                        {t('Watch')}
+                    </GameActionButton>
+                )}
+            </div>
+        </li>
+    );
+};
+
+const SectionHeading = ({ children, count }) => (
+    <h3 className='flex items-baseline gap-2 font-display text-lg font-semibold text-gold'>
+        {children}
+        <span className='font-sans text-sm font-normal tabular-nums text-ink-faint'>{count}</span>
+    </h3>
+);
 
 const GameList = ({ gameFilter = {}, games = [], onJoinOrWatchClick }) => {
     const dispatch = useDispatch();
     const { t } = useTranslation();
     const currentGame = useSelector((state) => state.lobby.currentGame);
+    const connected = useSelector((state) => state.lobby.connected);
+    const pendingAction = useSelector((state) => state.lobby.pendingAction);
     const socket = useSelector((state) => state.lobby.socket);
     const user = useSelector((state) => state.account.user);
+    const isAdmin = !!user?.permissions?.canManageGames;
 
-    const canWatch = useCallback(
-        (game) => !currentGame && (game.allowSpectators || user?.permissions?.canManageGames),
-        [currentGame, user]
-    );
-
-    const canJoin = useCallback(
-        (game) => !currentGame && !game.started && !game.full,
-        [currentGame]
-    );
-
-    const joinGame = useCallback(
-        (game) => {
-            if (!user) {
-                toast.danger(t('Please login before trying to join a game'));
-                return;
-            }
-
-            const isAdmin = !!user?.permissions?.canManageGames;
-            const requiresPassword = game.needsPassword && !isAdmin;
-
-            if (requiresPassword) {
-                dispatch(lobbyActions.joinPasswordGame({ game, joinType: 'Join' }));
-            } else {
-                socket.emit('joingame', game.id);
-            }
-
-            if (!requiresPassword && onJoinOrWatchClick) {
-                onJoinOrWatchClick();
-            }
-        },
-        [dispatch, onJoinOrWatchClick, socket, t, user]
-    );
-
-    const watchGame = useCallback(
-        (game) => {
-            if (!user) {
-                toast.danger(t('Please login before trying to watch a game'));
-                return;
-            }
-
-            const isAdmin = !!user?.permissions?.canManageGames;
-            const requiresPassword = game.needsPassword && !isAdmin;
-
-            if (requiresPassword) {
-                dispatch(lobbyActions.joinPasswordGame({ game, joinType: 'Watch' }));
-            } else {
-                socket.emit('watchgame', game.id);
-            }
-
-            if (!requiresPassword && onJoinOrWatchClick) {
-                onJoinOrWatchClick();
-            }
-        },
-        [dispatch, onJoinOrWatchClick, socket, t, user]
-    );
-
-    const removeGame = useCallback(
-        (game) => {
-            socket.emit('removegame', game.id);
-        },
-        [socket]
-    );
-
-    const groupedGames = useMemo(() => {
-        const isAdmin = !!user?.permissions?.canManageGames;
-        const groups = { beginner: [], casual: [], competitive: [] };
-
-        for (const game of games) {
-            if (!game.started && game.gamePrivate && !isAdmin) {
-                continue;
-            }
-
-            if (gameFilter.onlyShowNew && game.started) {
-                continue;
-            }
-
-            if (!gameFilter[game.gameFormat] || !gameFilter[game.gameType]) {
-                continue;
-            }
-
-            if (groups[game.gameType]) {
-                groups[game.gameType].push(game);
-            }
+    useEffect(() => {
+        if (!pendingAction) {
+            return;
         }
 
-        return groups;
-    }, [gameFilter, games, user]);
+        const timer = setTimeout(() => {
+            dispatch(lobbyActions.pendingActionTimedOut());
+            toast.danger(t('The server did not answer. Please try again.'));
+        }, pendingTimeout);
 
-    const sectionOrder = ['beginner', 'casual', 'competitive'];
-    const renderedSections = sectionOrder
-        .filter((type) => groupedGames[type]?.length > 0)
-        .map((type) => ({ games: groupedGames[type], type }));
+        return () => clearTimeout(timer);
+    }, [dispatch, pendingAction, t]);
 
-    if (renderedSections.length === 0) {
+    const send = useCallback(
+        (kind, message, game) => {
+            dispatch(lobbyActions.pendingActionStarted({ kind, gameId: game.id }));
+            socket.emit(message, game.id);
+        },
+        [dispatch, socket]
+    );
+
+    const joinOrWatch = useCallback(
+        (kind, game) => {
+            if (!user) {
+                toast.danger(
+                    kind === 'Join'
+                        ? t('Please login before trying to join a game')
+                        : t('Please login before trying to watch a game')
+                );
+                return;
+            }
+
+            if (game.needsPassword && !isAdmin) {
+                dispatch(lobbyActions.joinPasswordGame({ game, joinType: kind }));
+                return;
+            }
+
+            send(kind, kind === 'Join' ? 'joingame' : 'watchgame', game);
+            onJoinOrWatchClick?.();
+        },
+        [dispatch, isAdmin, onJoinOrWatchClick, send, t, user]
+    );
+
+    const { open, inProgress } = useMemo(() => {
+        const visible = games.filter(
+            (game) =>
+                gameFilter[game.gameType] !== false &&
+                gameFilter[game.gameFormat] !== false &&
+                !(gameFilter.onlyShowNew && game.started) &&
+                !(gameFilter.botGames === false && Object.values(game.players || {}).some(isBot)) &&
+                (game.started || !game.gamePrivate || isAdmin)
+        );
+        const newestFirst = (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+
+        return {
+            open: visible
+                .filter((game) => !game.started)
+                .sort((a, b) => Number(a.full) - Number(b.full) || newestFirst(a, b)),
+            inProgress: visible.filter((game) => game.started).sort(newestFirst)
+        };
+    }, [games, gameFilter, isAdmin]);
+
+    if (open.length === 0 && inProgress.length === 0) {
         return (
-            <div className='w-full'>
-                <AlertPanel
-                    type='info'
-                    message={t('There are no games matching the filters you have selected')}
-                />
-            </div>
+            <p className='py-8 text-center text-sm text-ink-dim'>
+                {t('There are no games matching the filters you have selected')}
+            </p>
         );
     }
 
+    const handlers = (game) => ({
+        isAdmin,
+        canWatch: !currentGame && (game.allowSpectators || isAdmin),
+        pendingKind: pendingAction?.gameId === game.id ? pendingAction.kind : undefined,
+        isBusy: !connected || !!pendingAction,
+        onWatch: () => joinOrWatch('Watch', game),
+        onRemove: () => send('Remove', 'removegame', game)
+    });
+
     return (
-        <div className='w-full space-y-3'>
-            {renderedSections.map(({ games: typeGames, type }) => (
-                <section key={type} className='space-y-2'>
-                    <div className='inline-flex items-center rounded-md border border-border/70 bg-surface-secondary/65 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-foreground'>
-                        {t(type)} ({typeGames.length})
+        <div className='flex flex-col gap-7'>
+            <section className='flex flex-col gap-3'>
+                <SectionHeading count={open.length}>{t('Looking for players')}</SectionHeading>
+                {open.length === 0 ? (
+                    <p className='text-sm text-ink-dim'>
+                        {t('No games are looking for players. Start one with New Game.')}
+                    </p>
+                ) : (
+                    <div className='grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3'>
+                        {open.map((game) => (
+                            <OpenGame
+                                key={game.id}
+                                game={game}
+                                canJoin={!currentGame && !game.started && !game.full}
+                                onJoin={() => joinOrWatch('Join', game)}
+                                {...handlers(game)}
+                            />
+                        ))}
                     </div>
-                    <div className='space-y-2'>
-                        {typeGames.map((game) => {
-                            const isAdmin = !!user?.permissions?.canManageGames;
-                            const elapsedMs = Math.max(0, moment().diff(moment(game.createdAt)));
-                            const elapsed = moment.utc(elapsedMs).format('HH:mm');
-                            const players = Object.values(game.players || {});
-                            const iconClass = 'h-5 w-5 object-contain invert-[0.9]';
-                            const formatStyle =
-                                gameFormatStyles[game.gameFormat] || gameFormatStyles.normal;
-                            const formatMeta = gameFormatIconMap[game.gameFormat];
-                            const rowTone =
-                                game.node && isAdmin
-                                    ? 'bg-surface-secondary/52'
-                                    : 'bg-surface-secondary/38';
-                            const seats = [players[0], players[1]];
-
-                            return (
-                                <div
-                                    key={game.id}
-                                    className={`rounded-md border border-border/50 px-3 py-2 transition hover:border-border/60 hover:bg-surface-secondary/58 ${rowTone}`}
-                                >
-                                    <div className='flex flex-wrap items-start justify-between gap-2'>
-                                        <div className='min-w-0'>
-                                            <div className='flex flex-wrap items-center gap-1.5'>
-                                                <span className='truncate text-base font-semibold text-foreground'>
-                                                    {game.name}
-                                                </span>
-                                                <span className='text-xs text-muted'>
-                                                    [{elapsed}]
-                                                </span>
-                                                <span
-                                                    className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide ${formatStyle.pillClass}`}
-                                                >
-                                                    {formatMeta ? (
-                                                        <img
-                                                            src={formatMeta.src}
-                                                            className={`h-4 w-4 object-contain ${
-                                                                formatMeta.noInvert
-                                                                    ? ''
-                                                                    : formatStyle.iconClass
-                                                            }`}
-                                                            alt={t(formatMeta.title)}
-                                                            title={t(formatMeta.title)}
-                                                        />
-                                                    ) : null}
-                                                    {t(game.gameFormat)}
-                                                </span>
-                                                {game.gamePrivate && isAdmin ? (
-                                                    <span className='rounded-sm border border-border/70 bg-overlay/80 px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted'>
-                                                        Private
-                                                    </span>
-                                                ) : null}
-                                                {game.node && isAdmin ? (
-                                                    <span className='rounded-sm border border-border/70 bg-overlay/80 px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted'>
-                                                        {game.node}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                        <div className='flex items-center gap-1.5'>
-                                            <span
-                                                className={`rounded-sm border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide ${
-                                                    typeBadgeClass[type] ||
-                                                    'border-border/70 text-muted'
-                                                }`}
-                                            >
-                                                {t(type)}
-                                            </span>
-                                            {isAdmin ? (
-                                                <Button
-                                                    isIconOnly
-                                                    size='sm'
-                                                    variant='tertiary'
-                                                    className='h-7 w-7 text-muted hover:text-foreground'
-                                                    title={t('Remove game')}
-                                                    onPress={() => removeGame(game)}
-                                                >
-                                                    <Icon icon={faTrash} />
-                                                </Button>
-                                            ) : null}
-                                        </div>
-                                    </div>
-
-                                    <div className='mt-2 rounded-md border border-border/45 bg-overlay/45 p-2'>
-                                        <div className='grid gap-2 sm:grid-cols-2'>
-                                            {seats.map((player, seatIndex) => {
-                                                if (player) {
-                                                    const userClass = `username ${
-                                                        player.role
-                                                            ? `${player.role.toLowerCase()}-role`
-                                                            : ''
-                                                    }`;
-
-                                                    return (
-                                                        <div
-                                                            key={`${game.id}-${player.name}`}
-                                                            className='flex min-h-11 items-center gap-2 rounded-md border border-border/45 bg-surface-secondary/55 px-2 py-1.5 text-foreground'
-                                                        >
-                                                            <Avatar imgPath={player.avatar} />
-                                                            <span className={userClass}>
-                                                                {player.name}
-                                                            </span>
-                                                        </div>
-                                                    );
-                                                }
-
-                                                if (canJoin(game)) {
-                                                    return (
-                                                        <button
-                                                            key={`${game.id}-seat-${seatIndex}`}
-                                                            type='button'
-                                                            className='flex min-h-11 items-center gap-2 rounded-md border border-dashed border-border/50 bg-surface-secondary/35 px-2 py-1.5 text-left text-foreground/78 transition hover:cursor-pointer hover:border-accent/45 hover:bg-accent/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45'
-                                                            onClick={() => joinGame(game)}
-                                                        >
-                                                            <span className='h-7 w-7 rounded-full border border-dashed border-border/55 bg-surface-secondary/55' />
-                                                            <span className='text-sm font-semibold text-[color:var(--brand)]'>
-                                                                {t('+ Join')}
-                                                            </span>
-                                                        </button>
-                                                    );
-                                                }
-
-                                                return (
-                                                    <div
-                                                        key={`${game.id}-seat-${seatIndex}`}
-                                                        className='flex min-h-11 items-center rounded-md border border-border/50 bg-surface-secondary/45 px-2 py-1.5 text-sm text-muted'
-                                                    >
-                                                        {t('Open slot')}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-
-                                    <div className='mt-2 flex flex-wrap items-center justify-between gap-2'>
-                                        <div className='flex items-center gap-1.5 text-foreground'>
-                                            {game.needsPassword ? (
-                                                <Icon
-                                                    icon={faLock}
-                                                    className='text-sm text-foreground/85'
-                                                    title={t('Password protected')}
-                                                />
-                                            ) : null}
-                                            {statusIcons.map(([key, icon]) => {
-                                                if (!game[key]) {
-                                                    return null;
-                                                }
-
-                                                return (
-                                                    <img
-                                                        key={key}
-                                                        src={icon.src}
-                                                        className={
-                                                            icon.noInvert
-                                                                ? 'h-5 w-5 object-contain'
-                                                                : iconClass
-                                                        }
-                                                        alt={t(icon.title)}
-                                                        title={t(icon.title)}
-                                                    />
-                                                );
-                                            })}
-                                        </div>
-                                        {canWatch(game) ? (
-                                            <Button
-                                                size='sm'
-                                                variant='tertiary'
-                                                className='text-foreground/75 hover:text-foreground'
-                                                onPress={() => watchGame(game)}
-                                            >
-                                                {t('Watch')}
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                )}
+            </section>
+            {inProgress.length > 0 && (
+                <section className='flex flex-col gap-2'>
+                    <SectionHeading count={inProgress.length}>{t('Being played')}</SectionHeading>
+                    <ul className='border-t border-gold-hair lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_4.5rem_max-content] lg:gap-x-4'>
+                        {inProgress.map((game) => (
+                            <GameInProgress key={game.id} game={game} {...handlers(game)} />
+                        ))}
+                    </ul>
                 </section>
-            ))}
+            )}
         </div>
     );
 };
 
 GameList.displayName = 'GameList';
-GameList.propTypes = {
-    gameFilter: PropTypes.object,
-    games: PropTypes.array,
-    onJoinOrWatchClick: PropTypes.func,
-    showNodes: PropTypes.bool
-};
 
 export default GameList;

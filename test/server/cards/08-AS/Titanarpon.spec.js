@@ -51,7 +51,7 @@ describe('Titanarpon', function () {
         it('should not ready token creatures', function () {
             this.player1.play(this.unbinding);
             this.player1.clickPrompt('Left');
-            let tokenCreature = this.player1.inPlay[0];
+            const tokenCreature = this.player1.inPlay[0];
             expect(tokenCreature.isToken()).toBe(true);
             expect(tokenCreature.exhausted).toBe(true);
             this.player1.playCreature(this.gub);

@@ -14,7 +14,7 @@ describe('Harvest Skimmer', function () {
         });
 
         it('discards top card of the deck', function () {
-            let p1deck = this.player1.player.deck.length;
+            const p1deck = this.player1.player.deck.length;
             this.player1.reap(this.harvestSkimmer);
             expect(this.player1.player.deck.length).toBe(p1deck - 1);
         });

@@ -1,44 +1,57 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
 import Card from './Card';
+import { boardRescaleEvent } from './Adaptive/useBoardLayout';
+
+const sizeScales = { small: 0.6, normal: 1, large: 1.4, 'x-large': 2 };
+const cardGap = 7;
+
+const scaleOf = (el, fallback) => {
+    const value = el && parseFloat(getComputedStyle(el).getPropertyValue('--fit'));
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+};
+
+const useFittedSlots = (areaRef, enabled, baseWidth, fallback) => {
+    const [slots, setSlots] = useState(null);
+    useLayoutEffect(() => {
+        const area = areaRef.current?.parentElement;
+        if (!enabled || !area) {
+            return;
+        }
+        const measure = () => {
+            const fit = scaleOf(area, fallback);
+            setSlots(Math.floor((area.clientWidth / ((baseWidth + cardGap) * fit)) * 100) / 100);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(area);
+        window.addEventListener(boardRescaleEvent, measure);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener(boardRescaleEvent, measure);
+        };
+    }, [areaRef, enabled, baseWidth, fallback]);
+    return slots;
+};
 
 const SquishableCardPanel = (props) => {
     const { i18n } = useTranslation();
     const cards = props.cards || [];
+    const areaRef = useRef(null);
+    const scale = sizeScales[props.cardSize] ?? 1;
+    const baseWidth = props.halfSize ? 75 : 65;
+    const baseHeight = props.halfSize ? 75 * 0.875 : 91;
+    const slots = useFittedSlots(areaRef, props.fitWidth, baseWidth, scale);
+    const maxCards =
+        props.fitWidth && slots !== null
+            ? Math.min(Math.max(1, slots), props.maxCards)
+            : props.maxCards;
+    const unit = (px) => `calc(${px}px * var(--fit, ${scale}))`;
 
-    const cardSizeMultiplier = useMemo(() => {
-        switch (props.cardSize) {
-            case 'small':
-                return 0.6;
-            case 'large':
-                return 1.4;
-            case 'x-large':
-                return 2;
-            default:
-                return 1;
-        }
-    }, [props.cardSize]);
-
-    const cardDimensions = useMemo(
-        () => ({
-            width: 65 * cardSizeMultiplier,
-            height: 91 * cardSizeMultiplier
-        }),
-        [cardSizeMultiplier]
-    );
-
-    const overallDimensions = useMemo(
-        () => ({
-            width: (cardDimensions.width + 7) * Math.min(props.maxCards, cards.length || 5),
-            height: cardDimensions.height
-        }),
-        [cardDimensions.height, cardDimensions.width, cards.length, props.maxCards]
-    );
-
-    const needsSquish = cards.length > props.maxCards;
+    const needsSquish = cards.length > maxCards + 0.01;
     const hasMixOfVisibleCards =
         cards.some((card) => !!card.code) && cards.some((card) => !card.code);
     const sortedCards =
@@ -46,49 +59,54 @@ const SquishableCardPanel = (props) => {
             ? [...cards].sort((a, b) => (a.facedown && !b.facedown ? -1 : 1))
             : cards;
 
-    let cardIndex = 0;
-    const requiredWidth = cards.length * cardDimensions.width;
-    const overflow = requiredWidth - overallDimensions.width;
-    const offset = overflow / (cards.length - 1 || 1);
+    // Squished, each card after the first moves along by an equal share of what is left of the panel's width
+    const shown = Math.max(1, Math.min(maxCards, cards.length));
+    const panelWidth = `calc(${unit(baseWidth + cardGap)} * ${shown})`;
+    const along = (index) =>
+        `calc((${panelWidth} - ${unit(baseWidth)} - ${cardGap}px) * ${
+            index / Math.max(1, cards.length - 1)
+        })`;
 
-    const renderedCards = sortedCards.map((card) => {
-        const left = (cardDimensions.width - offset) * cardIndex++;
-        const style = needsSquish ? { left: `${left}px` } : {};
-
-        return (
-            <Card
-                key={card.uuid}
-                card={card}
-                cardBack={props.cardBack}
-                disableMouseOver={false}
-                canDrag={props.manualMode}
-                onClick={props.onCardClick}
-                onMouseOver={props.onMouseOver}
-                onMouseOut={props.onMouseOut}
-                size={props.cardSize}
-                style={style}
-                language={i18n.language}
-                hasActiveHouse={props.hasActiveHouse}
-                isMe={props.isMe}
-                isSpectating={props.isSpectating}
-                source={props.source}
-            />
-        );
-    });
+    const renderedCards = sortedCards.map((card, index) => (
+        <Card
+            key={card.uuid}
+            card={card}
+            cardBack={props.cardBack}
+            disableMouseOver={false}
+            canDrag={props.manualMode}
+            halfSize={props.halfSize}
+            onClick={props.onCardClick}
+            onMouseOver={props.onMouseOver}
+            onMouseOut={props.onMouseOut}
+            size={props.cardSize}
+            style={needsSquish ? { left: along(index) } : undefined}
+            language={i18n.language}
+            hasActiveHouse={props.hasActiveHouse}
+            isMe={props.isMe}
+            isSpectating={props.isSpectating}
+            source={props.source}
+        />
+    ));
 
     const className = classNames('squishable-card-panel', props.className, {
         [props.cardSize]: props.cardSize !== 'normal',
+        halfSize: props.halfSize,
         squish: needsSquish
     });
 
     const style = {
-        width: `${overallDimensions.width}px`,
-        height: `${overallDimensions.height}px`,
+        width: props.fitWidth
+            ? `min(100%, calc(${unit(baseWidth + cardGap)} * ${Math.max(
+                  1,
+                  Math.min(props.maxCards, cards.length || props.maxCards)
+              )}))`
+            : `calc(${unit(baseWidth + cardGap)} * ${Math.min(props.maxCards, cards.length || 5)})`,
+        height: unit(baseHeight),
         ...(props.style || {})
     };
 
     return (
-        <div className={className} style={style}>
+        <div ref={areaRef} className={className} style={style}>
             {props.title && (
                 <div className='panel-header'>{`${props.title} (${renderedCards.length})`}</div>
             )}
@@ -99,10 +117,13 @@ const SquishableCardPanel = (props) => {
 
 SquishableCardPanel.displayName = 'SquishableCardPanel';
 SquishableCardPanel.propTypes = {
+    cardBack: PropTypes.node,
     cardSize: PropTypes.string,
     cards: PropTypes.array,
     className: PropTypes.string,
+    fitWidth: PropTypes.bool,
     groupVisibleCards: PropTypes.bool,
+    halfSize: PropTypes.bool,
     manualMode: PropTypes.bool,
     maxCards: PropTypes.number,
     onCardClick: PropTypes.func,

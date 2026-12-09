@@ -1,34 +1,18 @@
 import React from 'react';
 import { Formik } from 'formik';
 import * as yup from 'yup';
-import { Button, Input, Label } from '@heroui/react';
-import { useTranslation, Trans } from 'react-i18next';
+import { Button, Spinner } from '@heroui/react';
+import { useTranslation } from 'react-i18next';
 
-import Link from '../Components/Navigation/Link';
+import Field from './Site/Field';
+import Link from './Navigation/Link';
 
-/**
- * @typedef LoginDetails
- * @property {string} username
- * @property {string} password
- */
-
-/**
- * @typedef LoginProps
- * @property {function(LoginDetails): void} onSubmit Called when the form is submitted
- */
-
-/**
- * @type {LoginDetails}
- */
 const initialValues = {
     username: '',
     password: ''
 };
 
-/**
- * @param {LoginProps} props
- */
-const Login = (props) => {
+const Login = ({ onSubmit, isPending }) => {
     const { t } = useTranslation();
 
     const schema = yup.object({
@@ -37,67 +21,44 @@ const Login = (props) => {
     });
 
     return (
-        <Formik validationSchema={schema} onSubmit={props.onSubmit} initialValues={initialValues}>
+        <Formik validationSchema={schema} onSubmit={onSubmit} initialValues={initialValues}>
             {(formProps) => (
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        formProps.handleSubmit(event);
-                    }}
-                    className='space-y-3'
-                >
-                    <div>
-                        <Label className='sr-only' htmlFor='username'>
-                            {t('Username')}
-                        </Label>
-                        <Input
-                            id='username'
-                            name='username'
-                            type='text'
-                            placeholder={t('Username')}
-                            value={formProps.values.username}
-                            onChange={formProps.handleChange}
-                            onBlur={formProps.handleBlur}
-                            variant='tertiary'
-                            className='w-full'
-                        />
-                        {formProps.touched.username && formProps.errors.username ? (
-                            <div className='mt-1 text-sm text-red-300'>
-                                {formProps.errors.username}
-                            </div>
-                        ) : null}
-                    </div>
-                    <div>
-                        <Label className='sr-only' htmlFor='password'>
-                            {t('Password')}
-                        </Label>
-                        <Input
-                            id='password'
-                            name='password'
+                <form onSubmit={formProps.handleSubmit} className='flex flex-col gap-4'>
+                    <Field
+                        label={t('Username')}
+                        autoComplete='username'
+                        {...formProps.getFieldProps('username')}
+                        isInvalid={!!(formProps.errors.username && formProps.touched.username)}
+                        errorMessage={formProps.errors.username}
+                    />
+                    <div className='flex flex-col gap-1.5'>
+                        <Field
+                            label={t('Password')}
                             type='password'
-                            placeholder={t('Password')}
-                            value={formProps.values.password}
-                            onChange={formProps.handleChange}
-                            onBlur={formProps.handleBlur}
-                            variant='tertiary'
-                            className='w-full'
+                            autoComplete='current-password'
+                            {...formProps.getFieldProps('password')}
+                            isInvalid={!!(formProps.errors.password && formProps.touched.password)}
+                            errorMessage={formProps.errors.password}
                         />
-                        {formProps.touched.password && formProps.errors.password ? (
-                            <div className='mt-1 text-sm text-red-300'>
-                                {formProps.errors.password}
-                            </div>
-                        ) : null}
+                        <Link href='/forgot' className='self-end text-sm text-gold hover:text-ink'>
+                            {t('Forgotten your password?')}
+                        </Link>
                     </div>
-
-                    <Link href='/forgot' className='block text-link hover:text-accent'>
-                        <Trans>Forgotten your password?</Trans>
-                    </Link>
-
-                    <div className='pt-1'>
-                        <Button type='submit' variant='primary'>
-                            {t('Login')}
-                        </Button>
-                    </div>
+                    <Button
+                        className='w-full'
+                        isPending={isPending}
+                        type='submit'
+                        variant='primary'
+                    >
+                        {isPending && <Spinner color='current' size='sm' />}
+                        {t('Login')}
+                    </Button>
+                    <p className='border-t border-gold-hair pt-4 text-center text-sm text-ink-dim'>
+                        {t('New to the site?')}{' '}
+                        <Link href='/register' className='text-gold hover:text-ink'>
+                            {t('Register an account')}
+                        </Link>
+                    </p>
                 </form>
             )}
         </Formik>

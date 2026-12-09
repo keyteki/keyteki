@@ -36,7 +36,7 @@ class Server {
             });
         }
 
-        var opts = {};
+        const opts = {};
         opts.jwtFromRequest = ExtractJwt.fromAuthHeaderAsBearerToken();
         opts.secretOrKey = this.configService.getValue('secret');
 
@@ -45,7 +45,7 @@ class Server {
                 this.userService
                     .getUserById(jwtPayload.id)
                     .then((user) => {
-                        if (user) {
+                        if (user && !user.disabled) {
                             return done(null, user.getWireSafeDetails());
                         }
 
@@ -57,6 +57,10 @@ class Server {
             })
         );
         app.use(passport.initialize());
+
+        // Only trust the X-Forwarded-* headers added by our own reverse proxy (Traefik), so clients
+        // can't spoof their IP address to get around bans and rate limits
+        app.set('trust proxy', this.configService.getValueForSection('lobby', 'trustProxy') ?? 1);
 
         app.use(bodyParser.json({ limit: '5mb' }));
         app.use(bodyParser.urlencoded({ extended: false }));
@@ -112,7 +116,7 @@ class Server {
     }
 
     run() {
-        let port =
+        const port =
             process.env.PORT || this.configService.getValueForSection('lobby', 'port') || 4000;
 
         this.server.listen(port, '0.0.0.0', function onStart(err) {

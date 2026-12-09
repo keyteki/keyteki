@@ -1,11 +1,12 @@
-const { fabric } = require('fabric');
+const { pipeline } = require('stream/promises');
 const { registerFont } = require('canvas');
 const fs = require('fs');
 const path = require('path');
-const loadImage = (imgPath) =>
-    new Promise((resolve) => {
-        fabric.Image.fromURL(imgPath, (image) => resolve(image));
-    });
+const { FabricImage, FabricText, Shadow, StaticCanvas, util } = require('./fabric');
+
+const loadImage = (url) => FabricImage.fromURL(url);
+const loadAsset = (name) => loadImage(`file://${assetsPath}/${name}`);
+
 const parameters = {
     action: { top: 0, height: 250, width: 297.5 },
     artifact: { top: 0, height: 250, width: 297.5 },
@@ -17,39 +18,45 @@ const parameters = {
     ['prophecy']: { top: 0, height: 490, width: 297.5 },
     ['archon power']: { top: 0, height: 490, width: 297.5 }
 };
-const shadowProps = {
-    color: 'Black',
-    offsetX: 3,
-    offsetY: 3,
-    blur: 4
+// The room each banner leaves for a name, between its icons
+const actionNameWidth = 180;
+const creatureNameWidth = 130;
+const topNameWidth = 160;
+const shadow = new Shadow({ color: 'Black', offsetX: 3, offsetY: 3, blur: 4 });
+const smallShadow = new Shadow({ color: 'Black', offsetX: 1, offsetY: 1, blur: 1 });
+const labelProps = {
+    fill: '#fdfbfa',
+    shadow: smallShadow,
+    fontFamily: 'TeutonFett',
+    textAlign: 'center',
+    fontSize: 8,
+    originX: 'center'
+};
+const statProps = {
+    fill: '#fdfbfa',
+    fontSize: 37.5,
+    shadow,
+    fontFamily: 'Bombardier',
+    fontWeight: 800,
+    textAlign: 'center',
+    stroke: 'black',
+    strokeWidth: 1,
+    originX: 'center',
+    originY: 'center'
 };
 const assetsPath = path.join(__dirname, './assets');
 
-registerFont(path.join(__dirname, './fonts/TeutonNormal-Bold.otf'), {
-    family: 'TeutonFett',
-    weight: 'bold',
-    style: 'normal'
-});
-registerFont(path.join(__dirname, './fonts/Bombardier.ttf'), {
-    family: 'Bombardier',
-    weight: 'regular',
-    style: 'normal'
-});
-registerFont(path.join(__dirname, './fonts/ZCOOL-Regular.ttf'), {
-    family: 'TeutonFett',
-    weight: 'regular',
-    style: 'normal'
-});
-registerFont(path.join(__dirname, './fonts/Kanit-Regular.ttf'), {
-    family: 'TeutonFett',
-    weight: 'regular',
-    style: 'normal'
-});
-registerFont(path.join(__dirname, './fonts/Kanit-Bold.ttf'), {
-    family: 'TeutonFett',
-    weight: 'bold',
-    style: 'normal'
-});
+// Canvas picks the first font in a family that has the glyph, so the other scripts fall back from Teuton
+for (const [file, family, weight] of [
+    ['TeutonNormal-Bold.otf', 'TeutonFett', 'bold'],
+    ['Bombardier.ttf', 'Bombardier', 'regular'],
+    ['ZCOOL-Regular.ttf', 'TeutonFett', 'regular'],
+    ['Kanit-Regular.ttf', 'TeutonFett', 'regular'],
+    ['Kanit-Bold.ttf', 'TeutonFett', 'bold'],
+    ['DoHyeon-Regular.ttf', 'TeutonFett', 'regular']
+]) {
+    registerFont(path.join(__dirname, 'fonts', file), { family, weight, style: 'normal' });
+}
 
 const buildHalfSize = async (card, imgPath, filename, language) => {
     if (!card.locale || !card.locale[language] || !card.locale[language].name) {
@@ -57,252 +64,178 @@ const buildHalfSize = async (card, imgPath, filename, language) => {
         return;
     }
 
-    const canvas = new fabric.StaticCanvas(null, {
-        width: parameters[card.type].width,
-        height: parameters[card.type].height
-    });
-    canvas.renderOnAddRemove = false;
-    const canvasFinal = new fabric.StaticCanvas(null, { width: 300, height: 262.5 });
-    canvasFinal.renderOnAddRemove = false;
-    let framePath = assetsPath + `/${card.house}_Frame`;
-    if (card.type === 'upgrade') {
-        framePath += '_b';
-    } else if (card.type.includes('creature')) {
-        framePath += '_c';
-    } else if (card.type === 'action') {
-        framePath += '_c';
-    }
-    framePath += '.png';
-
-    const frame = await loadImage(`file://${framePath}`);
-    frame.scaleToWidth(300);
+    const localizedName = card.locale[language].name;
+    const typeLabel = card.type === 'creature1' ? 'CREATURE' : card.type.toUpperCase();
     const art = await loadImage(imgPath);
-    const artCanvas = new fabric.Image(art.toCanvasElement());
-    artCanvas.set({ top: parameters[card.type].top, left: 150, originX: 'center' });
-
-    if (
+    const split =
         card.type === 'creature1' ||
         card.type === 'creature2' ||
-        card.text.includes('Play only with the other half')
-    ) {
-        artCanvas.scaleToWidth(297.5);
-        artCanvas.set({ top: parameters[card.type].top, left: 210, originX: 'center' });
-    }
-    canvas.add(artCanvas);
-    canvas.renderAll();
-    const finalArt = new fabric.Image(canvas.toCanvasElement(), { left: 150, originX: 'center' });
-    if (card.type === 'upgrade') {
-        finalArt.set({ top: 19 });
-    }
-    canvasFinal.add(finalArt);
-    canvasFinal.add(frame);
-    canvasFinal.add(frame);
-    const localizedName =
-        (card.locale && card.locale[language] && card.locale[language].name) ||
-        (card.locale && card.locale.en && card.locale.en.name) ||
-        card.name ||
-        'Unknown';
+        card.text.includes('Play only with the other half');
 
-    let bar;
-    let barCanvas;
-    let Power;
-    let Armor;
-    let Name = new fabric.Text(localizedName, {
-        fill: '#fdfbfa',
-        fontFamily: 'TeutonFett',
-        textAlign: 'center',
-        fontSize: 20,
-        shadow: new fabric.Shadow(shadowProps)
+    // The art is cropped to the card type's window before the frame goes over it
+    const artWindow = new StaticCanvas(undefined, {
+        width: parameters[card.type].width,
+        height: parameters[card.type].height,
+        renderOnAddRemove: false
     });
-    let cardType = new fabric.Text(
-        card.type === 'creature1' ? 'CREATURE' : card.type.toUpperCase(),
-        {
-            fill: '#fdfbfa',
-            shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 }),
-            fontFamily: 'TeutonFett',
-            textAlign: 'center',
-            fontSize: 8
-        }
-    );
-    switch (card.type) {
-        case 'action':
-            Name.set({
-                originX: 'center',
-                originY: 'center',
-                left: 150,
-                top: 223.5,
-                angle: -6.5,
-                centeredRotation: true
-            });
-            cardType.set({
-                originX: 'center',
-                originY: 'center',
-                left: 150,
-                top: 247,
-                angle: -6.5,
-                centeredRotation: true
-            });
+    if (split) {
+        art.scaleToWidth(297.5);
+    }
+    art.set({ top: parameters[card.type].top, left: split ? 210 : 150, originX: 'center' });
+    artWindow.add(art);
+    artWindow.renderAll();
 
-            bar = await loadImage(`file://${assetsPath + `/${card.house}_Action.png`}`);
-            barCanvas = new fabric.Image(bar.toCanvasElement()).set({
-                originX: 'center',
-                originY: 'center',
-                top: 230,
-                left: 150
-            });
-            barCanvas.scaleToWidth(265);
-            canvasFinal.add(barCanvas);
-            canvasFinal.add(Name);
-            canvasFinal.add(cardType);
-            break;
-        case 'creature':
-        case 'creature1':
-        case 'token creature':
-            bar = await loadImage(
-                `file://${
-                    assetsPath +
-                    `/${card.house}_${card.rarity === 'Evil Twin' ? 'eviltwin' : 'Creature'}.png`
-                }`
-            );
-            barCanvas = new fabric.Image(bar.toCanvasElement()).set({
-                originX: 'center',
-                originY: 'center',
-                top: card.rarity === 'Evil Twin' ? 224 : 230,
-                left: 150
-            });
-            barCanvas.scaleToWidth(270);
-            Name = getCircularText(localizedName, 1200);
-            cardType.set({ originX: 'center', originY: 'center', left: 150, top: 242.5 });
-            Power = new fabric.Text(card.power ? card.power.toString() : '0', {
-                fill: '#fdfbfa',
-                fontSize: 37.5,
-                shadow: new fabric.Shadow(shadowProps),
-                fontFamily: 'Bombardier',
-                fontWeight: 800,
-                textAlign: 'center',
-                stroke: 'black',
-                strokeWidth: 1
-            });
-            Armor = new fabric.Text(card.armorTotal > 0 ? card.armor.toString() : '~', {
-                fill: '#fdfbfa',
-                fontSize: 37.5,
-                shadow: new fabric.Shadow(shadowProps),
-                fontFamily: 'Bombardier',
-                fontWeight: 800,
-                textAlign: 'center',
-                stroke: 'black',
-                strokeWidth: 1
-            });
-            Name.set({ originX: 'center', left: 150, top: 200 });
-            Power.set({ originX: 'center', originY: 'center', left: 38, top: 231.25 });
-            Armor.set({
-                originX: 'center',
-                originY: 'center',
-                left: 262,
-                top: card.armorTotal > 0 ? 231.25 : 241.25
-            });
-            canvasFinal.add(barCanvas, Name, Power, Armor, cardType);
-            if (card.rarity === 'Evil Twin') {
-                let EvilTwin = new fabric.Text('EVIL TWIN', {
+    const canvas = new StaticCanvas(undefined, {
+        width: 300,
+        height: 262.5,
+        renderOnAddRemove: false
+    });
+    let framePath = `${card.house}_Frame`;
+    if (card.type === 'upgrade') {
+        framePath += '_b';
+    } else if (card.type.includes('creature') || card.type === 'action') {
+        framePath += '_c';
+    }
+    const frame = await loadAsset(`${framePath}.png`);
+    frame.scaleToWidth(300);
+    canvas.add(
+        new FabricImage(artWindow.toCanvasElement(), {
+            left: 150,
+            top: card.type === 'upgrade' ? 19 : 0,
+            originX: 'center'
+        }),
+        frame
+    );
+
+    switch (card.type) {
+        case 'action': {
+            const bar = await loadAsset(`${card.house}_Action.png`);
+            bar.set({ originX: 'center', originY: 'center', top: 230, left: 150 });
+            bar.scaleToWidth(265);
+            canvas.add(
+                bar,
+                new FabricText(localizedName, {
                     fill: '#fdfbfa',
-                    shadow: new fabric.Shadow({ ...shadowProps, offsetX: 1, offsetY: 1, blur: 1 }),
                     fontFamily: 'TeutonFett',
                     textAlign: 'center',
-                    fontSize: 8
-                });
-                EvilTwin.set({ originX: 'center', left: 150, top: 196 });
-                canvasFinal.add(EvilTwin);
+                    fontSize: fitNameSize(localizedName, actionNameWidth),
+                    shadow,
+                    originX: 'center',
+                    originY: 'center',
+                    left: 150,
+                    top: 223.5,
+                    angle: -6.5
+                }),
+                new FabricText(typeLabel, {
+                    ...labelProps,
+                    originY: 'center',
+                    left: 150,
+                    top: 247,
+                    angle: -6.5
+                })
+            );
+            break;
+        }
+        case 'creature':
+        case 'creature1':
+        case 'token creature': {
+            const evilTwin = card.rarity === 'Evil Twin';
+            const bar = await loadAsset(`${card.house}_${evilTwin ? 'eviltwin' : 'Creature'}.png`);
+            bar.set({ originX: 'center', originY: 'center', top: evilTwin ? 224 : 230, left: 150 });
+            bar.scaleToWidth(270);
+            canvas.add(
+                bar,
+                getCircularText(localizedName, creatureNameWidth).set({
+                    originX: 'center',
+                    left: 150,
+                    top: 200
+                }),
+                new FabricText(card.power ? card.power.toString() : '0', {
+                    ...statProps,
+                    left: 38,
+                    top: 231.25
+                }),
+                new FabricText(card.armorTotal > 0 ? card.armor.toString() : '~', {
+                    ...statProps,
+                    left: 262,
+                    top: card.armorTotal > 0 ? 231.25 : 241.25
+                }),
+                new FabricText(typeLabel, {
+                    ...labelProps,
+                    originY: 'center',
+                    left: 150,
+                    top: 242.5
+                })
+            );
+            if (evilTwin) {
+                canvas.add(new FabricText('EVIL TWIN', { ...labelProps, left: 150, top: 196 }));
             }
             break;
+        }
         case 'artifact':
-            Name = getCircularText(localizedName, 1200);
-            bar = await loadImage(`file://${assetsPath + `/${card.house}_Upgrade.png`}`);
-            if (card.house === 'untamed') {
-                barCanvas = new fabric.Image(bar.toCanvasElement()).set({
+        case 'upgrade': {
+            const untamed = card.house === 'untamed';
+            const upgrade = card.type === 'upgrade';
+            const bar = await loadAsset(`${card.house}_Upgrade.png`);
+            bar.set({
+                originX: 'center',
+                originY: 'center',
+                top: upgrade ? (untamed ? 39 : 41) : 40,
+                left: 150
+            });
+            bar.scaleToWidth(untamed ? 270 : 280);
+            canvas.add(
+                bar,
+                getCircularText(localizedName, topNameWidth).set({
                     originX: 'center',
+                    left: 153,
+                    top: upgrade && !untamed ? 15 : 13
+                }),
+                new FabricText(typeLabel, {
+                    ...labelProps,
                     originY: 'center',
-                    top: 40,
-                    left: 150
-                });
-                barCanvas.scaleToWidth(270);
-                Name.set({ originX: 'center', left: 153, top: 13 });
-                cardType.set({ originX: 'center', originY: 'center', left: 153, top: 55 });
-            } else {
-                barCanvas = new fabric.Image(bar.toCanvasElement()).set({
-                    originX: 'center',
-                    originY: 'center',
-                    top: 40,
-                    left: 150
-                });
-                barCanvas.scaleToWidth(280);
-                Name.set({ originX: 'center', left: 153, top: 13 });
-                cardType.set({ originX: 'center', originY: 'center', left: 153, top: 56 });
-            }
-            canvasFinal.add(barCanvas);
-            canvasFinal.add(Name);
-            canvasFinal.add(cardType);
+                    left: 153,
+                    top: untamed ? (upgrade ? 54 : 55) : 56
+                })
+            );
             break;
-        case 'upgrade':
-            Name = getCircularText(card.locale[language].name, 1200);
-            bar = await loadImage(`file://${assetsPath + `/${card.house}_Upgrade.png`}`);
-            if (card.house === 'untamed') {
-                barCanvas = new fabric.Image(bar.toCanvasElement()).set({
-                    originX: 'center',
-                    originY: 'center',
-                    top: 39,
-                    left: 150
-                });
-                barCanvas.scaleToWidth(270);
-                Name.set({ originX: 'center', left: 153, top: 13 });
-                cardType.set({ originX: 'center', originY: 'center', left: 153, top: 54 });
-            } else {
-                barCanvas = new fabric.Image(bar.toCanvasElement()).set({
-                    originX: 'center',
-                    originY: 'center',
-                    top: 41,
-                    left: 150
-                });
-                barCanvas.scaleToWidth(280);
-                Name.set({ originX: 'center', left: 153, top: 15 });
-                cardType.set({ originX: 'center', originY: 'center', left: 153, top: 56 });
-            }
-            canvasFinal.add(barCanvas);
-            canvasFinal.add(Name);
-            canvasFinal.add(cardType);
-            break;
+        }
     }
 
     if (card.amber) {
-        const amber = await loadImage(
-            `file://${assetsPath + `/${card.house}_Aember_Bonus_${card.amber}.png`}`
-        );
+        const amber = await loadAsset(`${card.house}_Aember_Bonus_${card.amber}.png`);
         amber.set({ top: 57.5, left: 17.5 });
         amber.scaleToHeight(172.5);
-        canvasFinal.add(amber);
+        canvas.add(amber);
     }
 
-    canvasFinal.renderAll();
+    canvas.renderAll();
 
-    const dir = path.dirname(filename);
-    fs.mkdirSync(dir, { recursive: true });
-
-    const stream = canvasFinal.createJPEGStream();
-    const out = fs.createWriteStream(filename);
-    stream.on('data', (chunk) => {
-        out.write(chunk);
-    });
-    stream.on('end', () => {
-        console.log(`Built Half Sized image for ${card.name || 'Unknown'}: ${localizedName}`);
-        canvasFinal.dispose();
-    });
+    await fs.promises.mkdir(path.dirname(filename), { recursive: true });
+    await pipeline(canvas.createJPEGStream(), fs.createWriteStream(filename));
+    console.log(`Built Half Sized image for ${card.name || 'Unknown'}: ${localizedName}`);
+    await Promise.all([artWindow.dispose(), canvas.dispose()]);
 };
 
-const getCircularText = (text = '', diameter, yOffset = 0) => {
-    const canvas = fabric.util.createCanvasElement();
+const nameSize = 20;
+const measuringContext = util.createCanvasElement().getContext('2d');
 
-    let ctx = canvas.getContext('2d');
-    let textHeight = 40,
-        startAngle = 0;
+// Shrinks a name until it fits the gap left for it on the banner
+const fitNameSize = (text, maxWidth) => {
+    measuringContext.font = `${nameSize}px TeutonFett`;
+    const width = measuringContext.measureText(text).width;
+    return width > maxWidth ? (nameSize * maxWidth) / width : nameSize;
+};
+
+const getCircularText = (text, maxWidth) => {
+    const canvas = util.createCanvasElement();
+    const ctx = canvas.getContext('2d');
+    const radius = 600;
+    const textHeight = 40;
+    const arcRadius = radius - textHeight;
+    // Drawn a grapheme at a time, so accents and Thai marks stay on their letters
+    const graphemes = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
+
     canvas.width = 300;
     canvas.height = 262.5;
     ctx.fillStyle = '#fdfbfa';
@@ -310,37 +243,20 @@ const getCircularText = (text = '', diameter, yOffset = 0) => {
     ctx.shadowBlur = 1;
     ctx.shadowOffsetX = -1.5;
     ctx.shadowOffsetY = 5;
-    ctx.font = `${getCurvedFontSize(text.length)}px TeutonFett`;
-    ctx.fontWeight = 'bold';
+    ctx.font = `${fitNameSize(text, maxWidth)}px TeutonFett`;
+    ctx.translate(150, radius);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
 
-    text = text.split('').reverse().join('');
-
-    ctx.translate(150, Math.max((diameter + yOffset) / 2, 400 + yOffset)); // Move to center
-    ctx.textBaseline = 'middle'; // Ensure we draw in exact center
-    ctx.textAlign = 'center'; // Ensure we draw in exact center
-
-    for (let j = 0; j < text.length; j++) {
-        let charWid = ctx.measureText(text[j]).width;
-        startAngle += charWid / (diameter / 2 - textHeight) / 2;
+    const widths = graphemes.map((grapheme) => ctx.measureText(grapheme).width);
+    ctx.rotate(-widths.reduce((sum, width) => sum + width, 0) / arcRadius / 2);
+    for (const [index, grapheme] of graphemes.entries()) {
+        ctx.rotate(widths[index] / 2 / arcRadius);
+        ctx.fillText(grapheme, 0, textHeight / 2 - radius);
+        ctx.rotate(widths[index] / 2 / arcRadius);
     }
 
-    ctx.rotate(startAngle);
-
-    for (let j = 0; j < text.length; j++) {
-        let charWid = ctx.measureText(text[j]).width; // half letter
-        ctx.rotate((charWid / 2 / (diameter / 2 - textHeight)) * -1);
-        ctx.fillText(text[j], 0, 0 - diameter / 2 + textHeight / 2);
-        ctx.rotate((charWid / 2 / (diameter / 2 - textHeight)) * -1); // rotate half letter
-    }
-
-    return new fabric.Image(canvas, { left: 0, top: 0 });
-};
-
-const getCurvedFontSize = (length) => {
-    if (length < 20) {
-        return 20;
-    }
-    return (20 / length) * 20;
+    return new FabricImage(canvas);
 };
 
 module.exports = buildHalfSize;

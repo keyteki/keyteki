@@ -30,7 +30,7 @@ describe('Sabira the Medium', function () {
         });
 
         it('triggers when shuffling while drawing', function () {
-            for (let c of this.player1.player.deck) {
+            for (const c of this.player1.player.deck) {
                 this.player1.moveCard(c, 'discard');
             }
             this.player1.endTurn();

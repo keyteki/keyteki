@@ -41,7 +41,7 @@ class GameRouter extends EventEmitter {
      * @param {import("./pendinggame.js")} game
      */
     startGame(game) {
-        let node = this.getNextAvailableGameNode();
+        const node = this.getNextAvailableGameNode();
         if (!node) {
             logger.error('Could not find new node for game');
 
@@ -100,10 +100,10 @@ class GameRouter extends EventEmitter {
                 status: worker.disconnected
                     ? 'disconnected'
                     : worker.disabled
-                    ? 'disabled'
-                    : worker.draining
-                    ? 'draining'
-                    : 'active',
+                      ? 'disabled'
+                      : worker.draining
+                        ? 'draining'
+                        : 'active',
                 version: worker.version,
                 draining: worker.draining || false
             };
@@ -114,7 +114,7 @@ class GameRouter extends EventEmitter {
      * @param {string} nodeName
      */
     disableNode(nodeName) {
-        let worker = this.workers[nodeName];
+        const worker = this.workers[nodeName];
         if (!worker) {
             return false;
         }
@@ -128,7 +128,7 @@ class GameRouter extends EventEmitter {
      * @param {string} nodeName
      */
     enableNode(nodeName) {
-        let worker = this.workers[nodeName];
+        const worker = this.workers[nodeName];
         if (!worker) {
             return false;
         }
@@ -142,7 +142,7 @@ class GameRouter extends EventEmitter {
      * @param {string} nodeName
      */
     toggleNode(nodeName) {
-        let worker = this.workers[nodeName];
+        const worker = this.workers[nodeName];
         if (!worker) {
             return false;
         }
@@ -156,7 +156,7 @@ class GameRouter extends EventEmitter {
      * @param {string} nodeName
      */
     restartNode(nodeName) {
-        let worker = this.workers[nodeName];
+        const worker = this.workers[nodeName];
         if (!worker) {
             return false;
         }
@@ -227,6 +227,11 @@ class GameRouter extends EventEmitter {
         if (worker && worker.disconnected) {
             logger.info(`Worker ${identity} came back`);
             worker.disconnected = false;
+        }
+
+        if (!worker && message.command !== 'HELLO') {
+            logger.info(`Message from unknown worker ${identity}, asking it to say hello`);
+            this.sendCommand(identity, 'LOBBYHELLO');
         }
 
         switch (message.command) {
@@ -317,7 +322,7 @@ class GameRouter extends EventEmitter {
      * @param {string} command
      */
     sendCommand(channel, command, arg = {}) {
-        let object = {
+        const object = {
             command: command,
             arg: arg
         };
@@ -327,7 +332,7 @@ class GameRouter extends EventEmitter {
             objectStr = JSON.stringify(object);
         } catch (err) {
             logger.error('Failed to stringify node data', err);
-            for (let obj of Object.values(detectBinary(arg))) {
+            for (const obj of Object.values(detectBinary(arg))) {
                 logger.error(`Path: ${obj.path}, Type: ${obj.type}`);
             }
 
@@ -344,15 +349,22 @@ class GameRouter extends EventEmitter {
     checkTimeouts() {
         const currentTime = Date.now();
         const pingTimeout = 1 * 60 * 1000;
+        const disconnectedTimeout = 2 * 60 * 1000;
 
         for (const worker of Object.values(this.workers)) {
             if (worker.disconnected) {
+                if (currentTime - worker.disconnectedAt > disconnectedTimeout) {
+                    logger.info(`removing worker ${worker.identity} after being disconnected`);
+                    delete this.workers[worker.identity];
+                }
+
                 continue;
             }
 
             if (worker.pingSent && currentTime - worker.pingSent > pingTimeout) {
                 logger.info(`worker ${worker.identity} timed out`);
                 worker.disconnected = true;
+                worker.disconnectedAt = currentTime;
                 this.emit('onWorkerTimedOut', worker.identity);
             } else if (!worker.pingSent) {
                 if (currentTime - worker.lastMessage > pingTimeout) {

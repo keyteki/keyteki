@@ -1,11 +1,9 @@
-import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
-import Icon from '../Icon';
 import React, { useEffect, useState } from 'react';
-import ReactClipboard from 'react-clipboardjs-copy';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { toast } from '@heroui/react';
+import { Button, Table, toast } from '@heroui/react';
+import { faRotate } from '@fortawesome/free-solid-svg-icons';
 
 import {
     useAttachMatchLinkMutation,
@@ -13,50 +11,17 @@ import {
     useGetMatchesMutation,
     useGetTournamentsQuery
 } from '../../redux/api';
-import ApiStatus from '../Site/ApiStatus';
-import Panel from '../Site/Panel';
+import Icon from '../Icon';
+import Page from '../Site/Page';
+import Frame from '../Site/Frame';
+import Group from '../Site/Group';
+import Notice from '../Site/Notice';
+import SelectField from '../Site/SelectField';
+import PendingButton from '../Site/PendingButton';
+import LoadingSpinner from '../Site/LoadingSpinner';
 import NewGame from './NewGame';
 
-const Row = ({ children, className = '' }) => (
-    <div className={`flex flex-wrap ${className}`}>{children}</div>
-);
-Row.displayName = 'TournamentLobbyRow';
-
-const Col = ({ children, className = '' }) => <div className={className}>{children}</div>;
-Col.displayName = 'TournamentLobbyCol';
-
-const Button = ({ children, className = '', ...props }) => (
-    <button
-        type='button'
-        className={`rounded-md border border-zinc-600/80 bg-zinc-800/70 px-3 py-1.5 text-sm text-zinc-100 transition hover:bg-zinc-700/80 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-        {...props}
-    >
-        {children}
-    </button>
-);
-Button.displayName = 'TournamentLobbyButton';
-
-const Form = ({ children }) => <div>{children}</div>;
-Form.displayName = 'TournamentLobbyForm';
-
-Form.Group = ({ children, className = '' }) => <div className={className}>{children}</div>;
-Form.Group.displayName = 'TournamentLobbyFormGroup';
-
-Form.Control = ({ as, className = '', children, ...props }) =>
-    as === 'select' ? (
-        <select
-            className={`w-full rounded-md border border-zinc-600/70 bg-black/80 px-3 py-2 text-sm text-zinc-100 focus:border-zinc-400/80 focus:outline-none ${className}`}
-            {...props}
-        >
-            {children}
-        </select>
-    ) : (
-        <input
-            className={`w-full rounded-md border border-zinc-600/70 bg-black/80 px-3 py-2 text-sm text-zinc-100 focus:border-zinc-400/80 focus:outline-none ${className}`}
-            {...props}
-        />
-    );
-Form.Control.displayName = 'TournamentLobbyFormControl';
+const stateError = (state) => (state.isError ? state.error?.data?.message : undefined);
 
 const TournamentLobby = () => {
     const tournaments = useSelector((state) => state.challonge.tournaments);
@@ -76,7 +41,7 @@ const TournamentLobby = () => {
 
     useEffect(() => {
         if (matches?.length > 0) {
-            let tournament = tournaments.find((x) => x.id === matches[0].tournament_id);
+            const tournament = tournaments.find((x) => x.id === matches[0].tournament_id);
             setTournament(tournament);
         }
 
@@ -98,13 +63,21 @@ const TournamentLobby = () => {
         return participant ? participant.name : 'Unknown';
     };
 
-    const createGames = (event) => {
-        let matches = matchesWithNoGames;
-        if (event.target.value !== 'all') {
-            matches = matches.filter((match) => match.id === parseInt(event.target.value));
-        }
+    const createGames = (matchId) => {
+        setMatchesToCreate(
+            matchId === 'all'
+                ? matchesWithNoGames
+                : matchesWithNoGames.filter((match) => match.id === matchId)
+        );
+    };
 
-        setMatchesToCreate(matches);
+    const copyLink = async (game) => {
+        try {
+            await navigator.clipboard.writeText(getMatchLink(game));
+            toast.success(t('Game link copied'));
+        } catch {
+            toast.danger(t('Unable to copy game link'));
+        }
     };
 
     const getMatchLink = (game) => {
@@ -125,7 +98,7 @@ const TournamentLobby = () => {
         attachMatchLink(matchData);
     };
 
-    let openMatches = matches?.filter((match) => match.state === 'open') || [];
+    const openMatches = matches?.filter((match) => match.state === 'open') || [];
 
     const tournamentGames = games.filter(
         (game) => game.challonge && game.challonge.tournamentId === tournament?.id
@@ -139,171 +112,13 @@ const TournamentLobby = () => {
         tournamentGames.map((game) => game.challonge.matchId).includes(match.id)
     );
 
-    return (
-        <Col md={{ span: 8, offset: 2 }}>
-            <Panel title={t('Tournament Organizer Panel')}>
-                <ApiStatus state={tournamentsLoading ? { loading: true } : null} />
-                <ApiStatus
-                    state={
-                        fullTournamentState.isUninitialized
-                            ? null
-                            : {
-                                  loading: fullTournamentState.isLoading,
-                                  success: fullTournamentState.isSuccess,
-                                  message: fullTournamentState.isSuccess
-                                      ? t('Tournament fetched successfully')
-                                      : fullTournamentState.error?.data?.message
-                              }
-                    }
-                    onClose={() => fullTournamentState.reset()}
-                />
-                <ApiStatus
-                    state={
-                        matchState.isUninitialized
-                            ? null
-                            : {
-                                  loading: matchState.isLoading,
-                                  success: matchState.isSuccess,
-                                  message: matchState.isSuccess
-                                      ? t('Matches fetched successfully')
-                                      : matchState.error?.data?.message
-                              }
-                    }
-                    onClose={() => matchState.reset()}
-                />
-                <ApiStatus
-                    state={
-                        attachmentState.isUninitialized
-                            ? null
-                            : {
-                                  loading: attachmentState.isLoading,
-                                  success: attachmentState.isSuccess,
-                                  message: attachmentState.isSuccess
-                                      ? t('Attachments created successfully')
-                                      : attachmentState.error?.data?.message
-                              }
-                    }
-                    onClose={() => attachmentState.reset()}
-                />
-                <Row>
-                    <Form.Group as={Col} sm='8'>
-                        <Form.Control
-                            as='select'
-                            value={tournament?.id}
-                            onChange={(event) => {
-                                let nextTournament = tournaments.find(
-                                    (t) => t.id === parseInt(event.target.value)
-                                );
+    const errors = [fullTournamentState, matchState, attachmentState]
+        .map(stateError)
+        .filter(Boolean);
 
-                                if (nextTournament) {
-                                    fetchFullTournament(event.target.value);
-                                    setTournament(nextTournament);
-                                }
-                            }}
-                        >
-                            {!tournament?.id && <option />}
-                            {tournaments?.map((tournament, index) => (
-                                <option
-                                    value={tournament.id}
-                                    key={index}
-                                >{`${tournament.name} (${tournament.state})`}</option>
-                            ))}
-                        </Form.Control>
-                    </Form.Group>
-                    <Col sm='4'>
-                        <Button variant='primary' onClick={() => refetchTournaments()}>
-                            <Trans>Refresh Tournaments</Trans>
-                            {tournamentsLoading && <Icon icon={faCircleNotch} spin />}
-                        </Button>
-                    </Col>
-                </Row>
-                <Row>
-                    <Col>
-                        {openMatches[0] && (
-                            <div className='text-xl font-extrabold'>
-                                {'Turn: ' + openMatches[0].turn}
-                            </div>
-                        )}
-                        {openMatches.map((match, index) => {
-                            const game = tournamentGames.find(
-                                (game) => game.challonge && game.challonge.matchId === match.id
-                            );
-                            return (
-                                <Row className='mb-1' key={index}>
-                                    <Col sm='5'>
-                                        Table {index + 1}: {getParticipantName(match.player1_id)} vs{' '}
-                                        {getParticipantName(match.player2_id)} (
-                                        {game && game.started ? 'In Progress' : 'Pending'})
-                                    </Col>
-                                    <Col sm='3'>
-                                        {game ? (
-                                            game.started ? (
-                                                <Button
-                                                    variant='primary'
-                                                    value={game.id}
-                                                    onClick={(event) =>
-                                                        navigate(
-                                                            `/play?gameId=${event.target.value}`
-                                                        )
-                                                    }
-                                                >
-                                                    <Trans>Watch</Trans>
-                                                </Button>
-                                            ) : (
-                                                <ReactClipboard text={getMatchLink(game)}>
-                                                    <Button variant='primary'>
-                                                        Copy Game Link
-                                                    </Button>
-                                                </ReactClipboard>
-                                            )
-                                        ) : (
-                                            <Button
-                                                variant='primary'
-                                                value={match.id}
-                                                onClick={createGames}
-                                            >
-                                                Create Game
-                                            </Button>
-                                        )}
-                                    </Col>
-                                    {index <= 0 && (
-                                        <Col sm='3'>
-                                            <Button
-                                                variant='primary'
-                                                onClick={() => fetchMatches(tournament.id)}
-                                            >
-                                                <Trans>Refresh Matches</Trans>
-                                                {matchState.isLoading && (
-                                                    <Icon icon={faCircleNotch} spin />
-                                                )}
-                                            </Button>
-                                        </Col>
-                                    )}
-                                </Row>
-                            );
-                        })}
-                        <div className='text-center mt-3'>
-                            <Button
-                                variant='primary'
-                                value='all'
-                                disabled={matchesWithNoGames.length <= 0}
-                                onClick={createGames}
-                            >
-                                <Trans>Create All Games</Trans>
-                            </Button>
-                            <Button
-                                variant='primary'
-                                onClick={sendAttachment}
-                                disabled={matchesWithGames.length <= 0}
-                            >
-                                <Trans>Send Attachments</Trans>
-                                {attachmentState.isLoading && <Icon icon={faCircleNotch} spin />}
-                            </Button>
-                        </div>
-                    </Col>
-                </Row>
-            </Panel>
-            {matchesToCreate?.length > 0 && (
+    if (matchesToCreate?.length > 0) {
+        return (
+            <Page>
                 <NewGame
                     onClosed={() => setMatchesToCreate([])}
                     defaultGameType='competitive'
@@ -313,8 +128,187 @@ const TournamentLobby = () => {
                     matches={matchesToCreate}
                     tournament={tournament}
                 />
-            )}
-        </Col>
+            </Page>
+        );
+    }
+
+    return (
+        <Page>
+            <Frame
+                title={t('Tournament Organizer Panel')}
+                description={t('Create the games for a Challonge tournament round.')}
+            >
+                {errors.map((error) => (
+                    <Notice key={error} kind='error'>
+                        {error}
+                    </Notice>
+                ))}
+                <div className='flex flex-wrap items-end gap-2'>
+                    <SelectField
+                        label={t('Tournament')}
+                        className='min-w-0 flex-[1_1_18rem]'
+                        placeholder={t('Choose a tournament')}
+                        value={tournament?.id != null ? String(tournament.id) : null}
+                        isDisabled={tournamentsLoading}
+                        onChange={(value) => {
+                            const nextTournament = tournaments?.find(
+                                (item) => String(item.id) === String(value)
+                            );
+
+                            if (nextTournament) {
+                                fetchFullTournament(String(nextTournament.id));
+                                setTournament(nextTournament);
+                            }
+                        }}
+                        items={(tournaments || []).map((item) => ({
+                            id: String(item.id),
+                            label: `${item.name} (${item.state})`
+                        }))}
+                    />
+                    <PendingButton
+                        variant='tertiary'
+                        isPending={tournamentsLoading}
+                        onPress={() => refetchTournaments()}
+                    >
+                        <Icon icon={faRotate} />
+                        {t('Refresh Tournaments')}
+                    </PendingButton>
+                </div>
+                {fullTournamentState.isLoading ? (
+                    <LoadingSpinner />
+                ) : (
+                    tournament && (
+                        <Group
+                            title={
+                                openMatches[0]
+                                    ? t('Round {{turn}}', { turn: openMatches[0].turn })
+                                    : t('Matches')
+                            }
+                            badge={
+                                <PendingButton
+                                    size='sm'
+                                    variant='tertiary'
+                                    isPending={matchState.isLoading}
+                                    onPress={() => fetchMatches(tournament.id)}
+                                >
+                                    <Icon icon={faRotate} />
+                                    {t('Refresh Matches')}
+                                </PendingButton>
+                            }
+                        >
+                            <Table variant='secondary'>
+                                <Table.ScrollContainer>
+                                    <Table.Content aria-label={t('Matches')}>
+                                        <Table.Header>
+                                            <Table.Column className='w-16'>
+                                                {t('Table')}
+                                            </Table.Column>
+                                            <Table.Column isRowHeader>{t('Players')}</Table.Column>
+                                            <Table.Column>{t('Status')}</Table.Column>
+                                            <Table.Column>
+                                                <span className='sr-only'>{t('Actions')}</span>
+                                            </Table.Column>
+                                        </Table.Header>
+                                        <Table.Body
+                                            renderEmptyState={() => (
+                                                <p className='py-6 text-center text-sm text-ink-dim'>
+                                                    {t('There are no open matches.')}
+                                                </p>
+                                            )}
+                                        >
+                                            {openMatches.map((match, index) => {
+                                                const game = tournamentGames.find(
+                                                    (item) => item.challonge?.matchId === match.id
+                                                );
+
+                                                return (
+                                                    <Table.Row key={match.id} id={match.id}>
+                                                        <Table.Cell className='tabular-nums text-ink-dim'>
+                                                            {index + 1}
+                                                        </Table.Cell>
+                                                        <Table.Cell className='text-ink'>
+                                                            {getParticipantName(match.player1_id)}
+                                                            <span className='text-ink-faint'>
+                                                                {' '}
+                                                                {t('vs')}{' '}
+                                                            </span>
+                                                            {getParticipantName(match.player2_id)}
+                                                        </Table.Cell>
+                                                        <Table.Cell className='text-ink-dim'>
+                                                            {!game
+                                                                ? t('No game')
+                                                                : game.started
+                                                                  ? t('In progress')
+                                                                  : t('Waiting')}
+                                                        </Table.Cell>
+                                                        <Table.Cell>
+                                                            <div className='flex justify-end'>
+                                                                {!game ? (
+                                                                    <Button
+                                                                        size='sm'
+                                                                        variant='primary'
+                                                                        onPress={() =>
+                                                                            createGames(match.id)
+                                                                        }
+                                                                    >
+                                                                        {t('Create Game')}
+                                                                    </Button>
+                                                                ) : game.started ? (
+                                                                    <Button
+                                                                        size='sm'
+                                                                        variant='tertiary'
+                                                                        onPress={() =>
+                                                                            navigate(
+                                                                                `/play?gameId=${game.id}`
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        {t('Watch')}
+                                                                    </Button>
+                                                                ) : (
+                                                                    <Button
+                                                                        size='sm'
+                                                                        variant='tertiary'
+                                                                        onPress={() =>
+                                                                            copyLink(game)
+                                                                        }
+                                                                    >
+                                                                        {t('Copy link')}
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </Table.Cell>
+                                                    </Table.Row>
+                                                );
+                                            })}
+                                        </Table.Body>
+                                    </Table.Content>
+                                </Table.ScrollContainer>
+                            </Table>
+                            <div className='mt-4 flex flex-wrap justify-end gap-2'>
+                                <PendingButton
+                                    variant='tertiary'
+                                    isDisabled={
+                                        matchesWithGames.length <= 0 || attachmentState.isLoading
+                                    }
+                                    isPending={attachmentState.isLoading}
+                                    onPress={sendAttachment}
+                                >
+                                    {t('Send Attachments')}
+                                </PendingButton>
+                                <Button
+                                    variant='primary'
+                                    isDisabled={matchesWithNoGames.length <= 0}
+                                    onPress={() => createGames('all')}
+                                >
+                                    {t('Create All Games')}
+                                </Button>
+                            </div>
+                        </Group>
+                    )
+                )}
+            </Frame>
+        </Page>
     );
 };
 

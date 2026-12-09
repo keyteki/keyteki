@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 // Fail tests if Node emits a circular-dependency warning during module load.
 // These warnings ("Accessing non-existent property 'X' of module exports
 // inside circular dependency") indicate a require cycle that can cause subtle
@@ -35,7 +33,7 @@ const deckBuilder = new DeckBuilder();
 
 // Pre-build cards dictionary once (used by GameFlowWrapper)
 const cardsByCode = {};
-for (let card of deckBuilder.cards) {
+for (const card of deckBuilder.cards) {
     cardsByCode[card.id] = card;
 }
 
@@ -134,7 +132,7 @@ const customMatchers = {
     },
     toHavePromptButton: function (actual, expected) {
         const buttons = actual.currentButtons;
-        const pass = _.any(buttons, (button) => button === expected);
+        const pass = buttons.some((button) => button === expected);
 
         return {
             pass,
@@ -142,7 +140,7 @@ const customMatchers = {
                 if (pass) {
                     return `Expected ${actual.name} not to have prompt button "${expected}" but it did.`;
                 } else {
-                    const buttonText = _.map(buttons, (button) => '[' + button + ']').join('\n');
+                    const buttonText = buttons.map((button) => '[' + button + ']').join('\n');
                     return `Expected ${actual.name} to have prompt button "${expected}" but it had buttons:\n${buttonText}`;
                 }
             }
@@ -151,11 +149,11 @@ const customMatchers = {
     toHavePromptCardButton: function (actual, card) {
         const buttons = actual.currentPrompt().buttons;
 
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = actual.findCardByName(card);
         }
 
-        const pass = _.any(buttons, (button) => (button.card ? button.card.id : '') === card.id);
+        const pass = buttons.some((button) => (button.card ? button.card.id : '') === card.id);
 
         return {
             pass,
@@ -163,10 +161,9 @@ const customMatchers = {
                 if (pass) {
                     return `Expected ${actual.name} not to have prompt button "${card.name}" but it did.`;
                 } else {
-                    const buttonText = _.map(
-                        buttons,
-                        (button) => '[' + (button.card ? button.card.name : '') + ']'
-                    ).join('\n');
+                    const buttonText = buttons
+                        .map((button) => '[' + (button.card ? button.card.name : '') + ']')
+                        .join('\n');
                     return `Expected ${actual.name} to have prompt button "${card.name}" but it had buttons:\n${buttonText}`;
                 }
             }
@@ -178,7 +175,7 @@ const customMatchers = {
         player.checkUnserializableGameState();
 
         const buttons = player.currentPrompt().buttons;
-        const pass = _.any(buttons, (button) => button.text === 'No');
+        const pass = buttons.some((button) => button.text === 'No');
 
         if (pass) {
             player.clickPrompt('No');
@@ -193,7 +190,7 @@ const customMatchers = {
         };
     },
     toBeAbleToSelect: function (player, card) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = player.findCardByName(card);
         }
 
@@ -208,7 +205,7 @@ const customMatchers = {
         };
     },
     toBeAbleToPlay: function (player, card) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = player.findCardByName(card);
         }
 
@@ -246,7 +243,7 @@ const customMatchers = {
                 if (pass) {
                     return `Expected ${player.name} not to be ready to take action, but it was.`;
                 } else {
-                    let currentPrompt = player.currentPrompt();
+                    const currentPrompt = player.currentPrompt();
                     return `Expected ${player.name} to be ready to take action, but it had menuTitle "${currentPrompt.menuTitle}" and promptTitle "${currentPrompt.promptTitle}".`;
                 }
             }
@@ -327,7 +324,7 @@ if (!targetPlugin.__keytekiWrapped) {
 
 beforeEach(function () {
     // Clear previous test context
-    for (let key of Object.keys(testContext)) {
+    for (const key of Object.keys(testContext)) {
         delete testContext[key];
     }
 
@@ -344,9 +341,9 @@ beforeEach(function () {
     this.player1 = this.flow.player1;
     this.player2 = this.flow.player2;
 
-    _.each(ProxiedGameFlowWrapperMethods, (method) => {
+    for (const method of ProxiedGameFlowWrapperMethods) {
         this[method] = (...args) => this.flow[method].apply(this.flow, args);
-    });
+    }
 
     this.buildDeck = function (faction, cards) {
         return deckBuilder.buildDeck(faction, cards);
@@ -373,7 +370,6 @@ beforeEach(function () {
 
 afterEach(function () {
     if (process.env.DEBUG_TEST && this.game?.getPlainTextLog) {
-        // eslint-disable-next-line no-console
         console.info(this.game.getPlainTextLog());
     }
 });

@@ -14,7 +14,7 @@ describe('Belligerent Guard', function () {
 
         it('should enter play ready and opponent draws a card', function () {
             this.player1.player.moveCard(this.ancientBear, 'deck');
-            let deckSize = this.player2.deck.length;
+            const deckSize = this.player2.deck.length;
             this.player1.play(this.belligerentGuard);
             expect(this.belligerentGuard.location).toBe('play area');
             expect(this.belligerentGuard.exhausted).toBe(false);

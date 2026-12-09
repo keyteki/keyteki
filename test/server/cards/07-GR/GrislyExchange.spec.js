@@ -22,7 +22,7 @@ describe('Grisly Exchange', function () {
 
         it('can put 5 discard cards on bottom of opponent deck, and discard 5 cards of player deck', function () {
             this.player1.play(this.grislyExchange);
-            let p2decklen = this.player2.player.deck.length;
+            const p2decklen = this.player2.player.deck.length;
             expect(this.player1.player.discard.length).toBe(6);
             expect(this.player2.player.deck[p2decklen - 1]).toBe(this.urchin);
             expect(this.player2.player.deck[p2decklen - 2]).toBe(this.anger);

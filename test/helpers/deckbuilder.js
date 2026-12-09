@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const _ = require('underscore');
 
 const { matchCardByNameAndPack } = require('./cardutil.js');
 
@@ -35,14 +34,14 @@ class DeckBuilder {
     }
 
     loadCards(directory) {
-        let cards = {};
+        const cards = {};
 
-        let jsonPacks = fs.readdirSync(directory).filter((file) => file.endsWith('.json'));
+        const jsonPacks = fs.readdirSync(directory).filter((file) => file.endsWith('.json'));
 
-        for (let file of jsonPacks) {
-            let pack = require(path.join(directory, file));
+        for (const file of jsonPacks) {
+            const pack = require(path.join(directory, file));
 
-            for (let card of pack.cards) {
+            for (const card of pack.cards) {
                 // Ignore with cards that changed house in a later set.
                 if (maverickHouses.includes(card.house) && card.id in cards) {
                     continue;
@@ -61,7 +60,7 @@ class DeckBuilder {
     customDeck(player = {}) {
         let deck = [];
 
-        for (let zone of ['deck', 'hand', 'inPlay', 'discard', 'archives']) {
+        for (const zone of ['deck', 'hand', 'inPlay', 'discard', 'archives']) {
             if (Array.isArray(player[zone])) {
                 if (player[zone]) {
                     // Token cards are defined as 'token name:card name'
@@ -73,18 +72,20 @@ class DeckBuilder {
         }
 
         let houses = [];
-        for (let label of deck) {
-            let card = this.getCard(label);
+        for (const label of deck) {
+            const card = this.getCard(label);
             if (!houses.includes(card.house.toLowerCase())) {
                 houses.push(card.house.toLowerCase());
             }
         }
 
-        let missingHouses = 3 - houses.length;
+        const missingHouses = 3 - houses.length;
         if (missingHouses < 0) {
             throw new Error('More than 3 houses present');
         } else if (missingHouses > 0) {
-            houses = houses.concat(_.difference(fillerHouses, houses).slice(0, missingHouses));
+            houses = houses.concat(
+                fillerHouses.filter((h) => !houses.includes(h)).slice(0, missingHouses)
+            );
         }
 
         while (deck.length < minDeck) {
@@ -101,9 +102,9 @@ class DeckBuilder {
     }
 
     buildDeck(houses, token, prophecies, cardLabels, name) {
-        let cardCounts = {};
-        _.each(cardLabels, (label) => {
-            let cardData = this.getCard(label);
+        const cardCounts = {};
+        for (const label of cardLabels) {
+            const cardData = this.getCard(label);
             if (cardCounts[cardData.id]) {
                 cardCounts[cardData.id].count++;
             } else {
@@ -113,10 +114,10 @@ class DeckBuilder {
                     id: cardData.id
                 };
             }
-        });
+        }
 
         if (token) {
-            let cardData = this.getCard(token);
+            const cardData = this.getCard(token);
             if (cardData.type === 'token creature') {
                 cardCounts[cardData.id] = {
                     count: 1,
@@ -129,8 +130,8 @@ class DeckBuilder {
             }
         }
 
-        _.each(prophecies, (prophecy) => {
-            let prophecyCard = this.getCard(prophecy);
+        for (const prophecy of prophecies || []) {
+            const prophecyCard = this.getCard(prophecy);
             if (prophecyCard.type === 'prophecy') {
                 if (cardCounts[prophecyCard.id]) {
                     cardCounts[prophecyCard.id].count++;
@@ -146,7 +147,7 @@ class DeckBuilder {
             } else {
                 throw `Not a prophecy: ${prophecyCard.id}`;
             }
-        });
+        }
 
         return {
             houses: houses,
@@ -160,17 +161,16 @@ class DeckBuilder {
             return this.cards[idOrLabelOrName];
         }
 
-        let cardsByName = _.filter(this.cards, matchCardByNameAndPack(idOrLabelOrName));
+        const cardsByName = this.cards.filter(matchCardByNameAndPack(idOrLabelOrName));
 
         if (cardsByName.length === 0) {
             throw new Error(`Unable to find any card matching ${idOrLabelOrName}`);
         }
 
         if (cardsByName.length > 1) {
-            let matchingLabels = _.map(
-                cardsByName,
-                (card) => `${card.name} (${card.pack_code})`
-            ).join('\n');
+            const matchingLabels = cardsByName
+                .map((card) => `${card.name} (${card.pack_code})`)
+                .join('\n');
             throw new Error(
                 `Multiple cards match the name ${idOrLabelOrName}. Use one of these instead:\n${matchingLabels}`
             );

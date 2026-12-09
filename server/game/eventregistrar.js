@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 /**
  * @import {EventName} from './Events/types');
  */
@@ -33,15 +31,15 @@ class EventRegistrar {
      * containing a mix of event names and event-to-method mappings.
      */
     register(events) {
-        _.each(events, (event) => {
-            if (_.isString(event)) {
+        for (const event of events) {
+            if (typeof event === 'string') {
                 this.registerEvent(event);
             } else {
-                _.each(event, (methodName, eventName) => {
+                for (const [eventName, methodName] of Object.entries(event)) {
                     this.registerEvent(eventName, methodName);
-                });
+                }
             }
-        });
+        }
     }
 
     /**
@@ -52,13 +50,13 @@ class EventRegistrar {
      * handler. If not provided, the event name will be used as the method name.
      */
     registerEvent(eventName, methodName) {
-        let method = this.context[methodName || eventName];
+        const method = this.context[methodName || eventName];
 
         if (!method) {
             throw new Error(`Cannot bind event handler for ${eventName}`);
         }
 
-        let boundHandler = method.bind(this.context);
+        const boundHandler = method.bind(this.context);
         this.game.on(eventName, boundHandler);
         this.events.push({ name: eventName, handler: boundHandler });
     }
@@ -67,9 +65,9 @@ class EventRegistrar {
      * Unbinds all registered handlers from the event emitter.
      */
     unregisterAll() {
-        _.each(this.events, (event) => {
+        for (const event of this.events) {
             this.game.removeListener(event.name, event.handler);
-        });
+        }
         this.events = [];
     }
 }

@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto');
-const _ = require('underscore');
+
 const GameActions = require('./GameActions');
 
 class GameObject {
@@ -32,14 +32,14 @@ class GameObject {
     }
 
     getEffects(type, predicate = () => true) {
-        let filteredEffects = this.effects.filter(
+        const filteredEffects = this.effects.filter(
             (effect) => effect.type === type && predicate(effect)
         );
         return filteredEffects.map((effect) => effect.getValue(this));
     }
 
     sumEffects(type) {
-        let filteredEffects = this.effects.filter((effect) => effect.type === type);
+        const filteredEffects = this.effects.filter((effect) => effect.type === type);
         return filteredEffects.reduce((total, effect) => total + effect.getValue(this), 0);
     }
 
@@ -49,7 +49,7 @@ class GameObject {
 
     mostRecentEffect(type) {
         const effects = this.effects.filter((effect) => effect.type === type);
-        return _.last(effects)?.getValue(this);
+        return effects[effects.length - 1]?.getValue(this);
     }
 
     allowGameAction(actionType, context = this.game.getFrameworkContext()) {

@@ -3,9 +3,11 @@ import {
     faFileImport,
     faPlus,
     faRefresh,
+    faSearch,
     faTrash
 } from '@fortawesome/free-solid-svg-icons';
-import { Button, Input } from '@heroui/react';
+import { Button, Checkbox } from '@heroui/react';
+import classNames from 'classnames';
 import debounce from 'lodash.debounce';
 import moment from 'moment';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -17,6 +19,7 @@ import { Constants } from '../../constants';
 import { useGetDecksQuery, useGetStandaloneDecksQuery } from '../../redux/api';
 import { cardsActions } from '../../redux/slices/cardsSlice';
 import ReactTable from '../Table/ReactTable';
+import Field from '../Site/Field';
 import CardBack from './CardBack';
 import DeckSetFilter from './DeckSetFilter';
 
@@ -148,7 +151,7 @@ const DeckList = ({
         const baseColumns = [
             {
                 accessorKey: 'id',
-                header: t('Id'),
+                header: '',
                 cell: ({ row }) => (
                     <div className='h-10 w-7 px-0 [&_canvas]:!h-full [&_canvas]:!w-full [&_canvas]:!max-h-full [&_canvas]:!max-w-full'>
                         <CardBack
@@ -158,22 +161,17 @@ const DeckList = ({
                     </div>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'w-11', colWidth: '44px' }
+                meta: { className: 'w-11', colWidth: '44px', sortable: false }
             },
             {
                 accessorKey: 'name',
                 header: t('Name'),
                 cell: ({ row }) => (
                     <span
-                        className={`block max-w-full truncate text-[0.8rem] ${
-                            selectedDeck && row.original.id === selectedDeck.id
-                                ? 'text-foreground font-semibold'
-                                : ''
-                        } ${
-                            row.original.status?.basicRules === false
-                                ? 'text-[color:color-mix(in_oklab,var(--brand)_78%,black)] dark:text-[color:var(--brand-strong)]'
-                                : ''
-                        }`}
+                        className={classNames('block max-w-full truncate', {
+                            'font-medium text-ink': selectedDeck?.id === row.original.id,
+                            'text-danger': row.original.status?.basicRules === false
+                        })}
                         title={row.original.name}
                     >
                         {row.original.name}
@@ -188,7 +186,7 @@ const DeckList = ({
                 cell: ({ row }) => (
                     <div className='text-center'>
                         <img
-                            className='m-0.5 inline-block max-w-4'
+                            className='m-0.5 inline-block max-w-4 light:invert'
                             src={Constants.SetIconPaths[row.original.expansion]}
                         />
                     </div>
@@ -200,7 +198,7 @@ const DeckList = ({
                 accessorKey: 'lastUpdated',
                 header: t('Added'),
                 cell: ({ row }) => (
-                    <span className='text-center text-[0.7rem]'>
+                    <span className='text-xs tabular-nums text-ink-dim'>
                         {moment(row.original.lastUpdated).format('YYYY-MM-DD')}
                     </span>
                 ),
@@ -214,9 +212,7 @@ const DeckList = ({
                 accessorKey: 'winRate',
                 header: t('Win %'),
                 cell: ({ row }) => (
-                    <span className='text-center text-[0.8rem]'>
-                        {row.original.winRate?.toFixed(2)}%
-                    </span>
+                    <span className='tabular-nums'>{row.original.winRate?.toFixed(2)}%</span>
                 ),
                 enableColumnFilter: false,
                 meta: { className: 'text-center whitespace-nowrap', colWidth: '78px' }
@@ -227,7 +223,7 @@ const DeckList = ({
             accessorKey: 'isAlliance',
             header: t('A'),
             cell: ({ row }) => (
-                <div className='text-center text-[0.8rem]'>
+                <div className='text-center text-gold'>
                     {row.original.isAlliance ? <Icon icon={faCheck} /> : null}
                 </div>
             ),
@@ -284,13 +280,13 @@ const DeckList = ({
                 icon: <Icon icon={faFileImport} />,
                 label: t('Import Deck'),
                 onPress: onImportDeck,
-                variant: 'primary'
+                color: 'primary'
             },
             {
                 icon: <Icon icon={faPlus} />,
                 label: t('Build Alliance Deck'),
                 onPress: onNavigateAllianceDeck,
-                variant: 'tertiary'
+                color: 'tertiary'
             },
             {
                 icon: <Icon icon={faTrash} />,
@@ -298,7 +294,7 @@ const DeckList = ({
                     selectedDeckCount > 0 ? `${t('Delete')} (${selectedDeckCount})` : t('Delete'),
                 disabled: selectedDeckCount === 0,
                 onPress: onDeleteDecks,
-                variant: 'danger'
+                color: 'danger'
             }
         ];
     }, [
@@ -311,49 +307,111 @@ const DeckList = ({
         t
     ]);
 
-    return (
-        <div className='flex h-full min-h-0 flex-col pt-4'>
-            {!standaloneDecks ? (
-                <div className='mb-3 flex items-end gap-3 px-1'>
-                    <div className='min-w-0 flex-1'>
-                        <label className='mb-1 block text-sm text-foreground'>{t('Name')}</label>
-                        <Input
-                            className='w-full'
-                            name='name'
-                            placeholder={t('Filter by name')}
-                            variant='tertiary'
-                            onChange={(event) => {
-                                nameFilterValue.current = event.target.value.toLowerCase();
-                                updateFilters(nameFilterValue.current, selectedExpansions);
-                            }}
-                        />
-                    </div>
-                    <div className='min-w-0 flex-1'>
-                        <DeckSetFilter
-                            expansions={expansions}
-                            label={t('Expansion')}
-                            selectedExpansions={selectedExpansions}
-                            t={t}
-                            onChange={onSetsChange}
-                        />
-                    </div>
-                    {shouldUseRemoteDecks ? (
-                        <Button
-                            className='shrink-0'
-                            isIconOnly
-                            size='md'
-                            variant='tertiary'
-                            onPress={() => {
-                                setIsRefreshing(true);
-                                refetchRef.current?.();
-                                setTimeout(() => setIsRefreshing(false), 500);
-                            }}
+    const renderCard = (row, { isSelected, toggleSelected, onPress }) => {
+        const deck = row.original;
+        const isViewed = selectedDeck?.id === deck.id;
+
+        return (
+            <div
+                className={classNames('flex items-center gap-3 px-0.5 py-2.5', {
+                    'bg-quiet shadow-[inset_3px_0_0_var(--color-gold)]': isViewed
+                })}
+            >
+                {!hideActionButtons && !standaloneDecks && (
+                    <Checkbox
+                        aria-label={t('Select {{name}}', { name: deck.name })}
+                        isSelected={isSelected}
+                        onChange={toggleSelected}
+                        className='ps-2'
+                    >
+                        <Checkbox.Content>
+                            <Checkbox.Control>
+                                <Checkbox.Indicator />
+                            </Checkbox.Control>
+                        </Checkbox.Content>
+                    </Checkbox>
+                )}
+                <button
+                    type='button'
+                    onClick={onPress}
+                    className='flex min-w-0 flex-1 items-center gap-3 text-left'
+                >
+                    <CardBack
+                        deck={deck}
+                        zoom={false}
+                        className='h-12 w-8.5 shrink-0'
+                        imageClassName='!h-full !w-full'
+                    />
+                    <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+                        <span
+                            className={classNames('truncate text-sm', {
+                                'text-danger': deck.status?.basicRules === false,
+                                'text-ink': deck.status?.basicRules !== false
+                            })}
                         >
-                            <Icon icon={faRefresh} className={isRefreshing ? 'animate-spin' : ''} />
-                        </Button>
-                    ) : null}
+                            {deck.name}
+                        </span>
+                        <span className='flex items-center gap-2 text-xs text-ink-faint'>
+                            <img
+                                className='size-3.5 light:invert'
+                                alt=''
+                                src={Constants.SetIconPaths[deck.expansion]}
+                            />
+                            <span className='tabular-nums'>
+                                {moment(deck.lastUpdated).format('YYYY-MM-DD')}
+                            </span>
+                            {!standaloneDecks && deck.winRate != null && (
+                                <span className='tabular-nums'>
+                                    {t('{{winRate}}% won', { winRate: deck.winRate.toFixed(0) })}
+                                </span>
+                            )}
+                            {deck.isAlliance && <span className='text-gold'>{t('Alliance')}</span>}
+                        </span>
+                    </span>
+                </button>
+            </div>
+        );
+    };
+
+    return (
+        <div className='flex h-full min-h-0 flex-col gap-3'>
+            <div className='flex flex-wrap items-end gap-2'>
+                <Field
+                    className='min-w-[min(100%,14rem)] flex-1 max-sm:[&>label]:sr-only'
+                    label={t('Name')}
+                    name='name'
+                    placeholder={t('Filter by name')}
+                    startContent={<Icon icon={faSearch} className='text-ink-faint' />}
+                    onChange={(event) => {
+                        nameFilterValue.current = event.target.value.toLowerCase();
+                        updateFilters(nameFilterValue.current, selectedExpansions);
+                    }}
+                />
+                <div className='min-w-[min(100%,12rem)] flex-1'>
+                    <DeckSetFilter
+                        expansions={expansions}
+                        label={t('Expansion')}
+                        selectedExpansions={selectedExpansions}
+                        t={t}
+                        onChange={onSetsChange}
+                    />
                 </div>
-            ) : null}
+                {shouldUseRemoteDecks ? (
+                    <Button
+                        aria-label={t('Refresh')}
+                        className='shrink-0 text-ink-dim'
+                        isIconOnly
+                        variant='ghost'
+                        onPress={() => {
+                            setIsRefreshing(true);
+                            refetchRef.current?.();
+                            setTimeout(() => setIsRefreshing(false), 500);
+                        }}
+                    >
+                        <Icon icon={faRefresh} className={isRefreshing ? 'animate-spin' : ''} />
+                    </Button>
+                ) : null}
+            </div>
 
             <div className='min-h-0 flex-1'>
                 <ReactTable
@@ -370,8 +428,8 @@ const DeckList = ({
                             : undefined
                     }
                     dataProperty='decks'
-                    isStriped
-                    maxVisibleRows={15}
+                    renderCard={renderCard}
+                    disableSelection={hideActionButtons || standaloneDecks}
                     pageSizeOptions={[15, 25, 50]}
                     refetchRef={refetchRef}
                     remote={shouldUseRemoteDecks}
@@ -379,20 +437,11 @@ const DeckList = ({
                     selectedRows={selectedRows}
                     startPageSize={15}
                     tableClassName='table-fixed'
-                    getRowClassName={(row) => {
-                        const isSelected = selectedDeck && row.original.id === selectedDeck.id;
-                        const isInvalid = row.original.status?.basicRules === false;
-                        const baseRowClass =
-                            'border-[color:var(--table-border)] hover:bg-[var(--table-row-hover)] dark:border-white/10 dark:hover:bg-white/5';
-                        const selectedRowClass = isSelected
-                            ? 'bg-[var(--table-selected-bg)] ring-1 ring-inset ring-[color:var(--table-selected-ring)] [box-shadow:inset_4px_0_0_0_var(--brand)] hover:!bg-[var(--table-selected-bg-hover)]'
-                            : '';
-                        const invalidRowClass = isInvalid
-                            ? 'bg-[color:color-mix(in_oklab,var(--table-row-bg)_88%,var(--brand))] hover:!bg-[color:color-mix(in_oklab,var(--table-row-hover)_82%,var(--brand))]'
-                            : '';
-
-                        return `${baseRowClass} ${selectedRowClass} ${invalidRowClass}`.trim();
-                    }}
+                    getRowClassName={(row) =>
+                        selectedDeck?.id === row.original.id
+                            ? '[&>td]:bg-quiet [&>td:first-child]:shadow-[inset_3px_0_0_var(--color-gold)]'
+                            : ''
+                    }
                     onRowSelectionChange={(rows) =>
                         onSelectionChange
                             ? onSelectionChange(rows.map((row) => row.original))

@@ -1,7 +1,8 @@
 const MessageService = require('./MessageService');
 const CardService = require('./CardService');
+const BannerService = require('./BannerService');
 
-let services = {};
+const services = {};
 
 module.exports = {
     messageService: () => {
@@ -17,5 +18,12 @@ module.exports = {
         }
 
         return services.cardService;
+    },
+    bannerService: () => {
+        if (!services.bannerService) {
+            services.bannerService = new BannerService();
+        }
+
+        return services.bannerService;
     }
 };

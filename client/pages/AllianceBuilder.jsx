@@ -2,14 +2,24 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
-import { Button, Input, ListBox, Modal as HeroModal, Select, toast } from '@heroui/react';
+import { Button, toast } from '@heroui/react';
+import debounce from 'lodash.debounce';
+import { faSearch } from '@fortawesome/free-solid-svg-icons';
 
-import Panel from '../Components/Site/Panel';
+import Icon from '../Components/Icon';
+import Page from '../Components/Site/Page';
+import Frame from '../Components/Site/Frame';
+import Field from '../Components/Site/Field';
+import Notice from '../Components/Site/Notice';
+import SelectField from '../Components/Site/SelectField';
+import ConfirmDialog from '../Components/Site/ConfirmDialog';
 import ApiStatus from '../Components/Site/ApiStatus';
-import { useGetDecksQuery, useSaveAllianceDeckMutation } from '../redux/api';
+import { useGetAllianceSourceDecksQuery, useSaveAllianceDeckMutation } from '../redux/api';
+import { normalizeDeck } from '../redux/slices/cardsSlice';
 import { Constants } from '../constants';
-import AlertPanel from '../Components/Site/AlertPanel';
 import CardHoverPreview from '../Components/Site/CardHoverPreview';
+
+const DeckPageSize = 50;
 
 const AllianceBuilderPage = () => {
     const { i18n, t } = useTranslation();
@@ -56,7 +66,7 @@ const AllianceBuilderPage = () => {
                   : saveState.error?.data?.message
           };
 
-    const dbDecks = useSelector((state) => state.cards.decks);
+    const cardsById = useSelector((state) => state.cards.cards);
 
     const [selectedExpansion, setSelectedExpansion] = useState();
     const [selectedHouses, setSelectedHouses] = useState([null, null, null]);
@@ -87,51 +97,78 @@ const AllianceBuilderPage = () => {
     const expansionRequiresToken = Boolean(selectedExpansionConfig?.tokenRequired);
     const expansionSupportsProphecy = Boolean(selectedExpansionConfig?.prophecySupported);
 
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const updateDebouncedSearch = useMemo(() => debounce(setDebouncedSearch, 500), []);
+    useEffect(() => () => updateDebouncedSearch.cancel(), [updateDebouncedSearch]);
+
+    const deckFilter = useMemo(() => {
+        const filter = [
+            { name: 'isAlliance', value: false },
+            { name: 'expansion', value: [selectedExpansion] }
+        ];
+        if (debouncedSearch) {
+            filter.push({ name: 'name', value: debouncedSearch });
+        }
+
+        return filter;
+    }, [debouncedSearch, selectedExpansion]);
+
+    const [deckPaging, setDeckPaging] = useState({ filter: undefined, page: 1, total: 0 });
+    const isPagingCurrent = deckPaging.filter === deckFilter;
+    const deckPage = isPagingCurrent ? deckPaging.page : 1;
+    const deckTotal = isPagingCurrent ? deckPaging.total : 0;
+    const setDeckPage = (page) => setDeckPaging({ filter: deckFilter, page, total: deckTotal });
+
     const deckQueryArgs = useMemo(
         () => ({
-            page: 1,
-            pageSize: 999999,
+            page: deckPage,
+            pageSize: DeckPageSize,
             sort: 'lastUpdated',
             sortDir: 'desc',
-            filter: [{ name: 'isAlliance', value: false }]
+            filter: deckFilter
         }),
-        []
+        [deckFilter, deckPage]
     );
-    useGetDecksQuery(deckQueryArgs);
+    const {
+        currentData: deckQueryData,
+        data: lastDeckQueryData,
+        isFetching: isFetchingDecks,
+        isError: isDeckQueryError,
+        refetch: refetchDecks
+    } = useGetAllianceSourceDecksQuery(deckQueryArgs, { skip: !selectedExpansion });
+    const isShowingStaleDecks = !deckQueryData && Boolean(lastDeckQueryData);
+    const decks = (deckQueryData || lastDeckQueryData)?.decks || [];
+    const totalDeckPages = Math.max(1, Math.ceil(deckTotal / DeckPageSize));
 
-    const decksByUuid = useMemo(() => {
-        if (!dbDecks) {
-            return {};
+    useEffect(() => {
+        if (!deckQueryData) {
+            return;
         }
 
-        return dbDecks.reduce((acc, cur) => {
-            acc[cur.uuid] = cur;
-            return acc;
-        }, {});
-    }, [dbDecks]);
+        const total = deckQueryData.totalCount;
+        const pages = Math.max(1, Math.ceil(total / DeckPageSize));
+        const page = Math.min(deckPage, pages);
+        setDeckPaging((prev) =>
+            prev.filter === deckFilter && prev.page === page && prev.total === total
+                ? prev
+                : { filter: deckFilter, page, total }
+        );
+    }, [deckFilter, deckPage, deckQueryData]);
 
-    const decks = useMemo(() => {
-        if (!dbDecks) {
-            return [];
-        }
-
-        const search = sourceDeckSearch.trim().toLowerCase();
-        return dbDecks.filter((deck) => {
-            if (deck.expansion != selectedExpansion) {
-                return false;
+    const getNormalizedDeck = useMemo(() => {
+        const cache = new WeakMap();
+        return (deck) => {
+            if (!deck) {
+                return undefined;
             }
 
-            if (deck.isAlliance) {
-                return false;
+            if (!cache.has(deck)) {
+                cache.set(deck, normalizeDeck(deck, { cards: cardsById }));
             }
 
-            if (!search) {
-                return true;
-            }
-
-            return deck.name?.toLowerCase().includes(search);
-        });
-    }, [dbDecks, selectedExpansion, sourceDeckSearch]);
+            return cache.get(deck);
+        };
+    }, [cardsById]);
 
     const clearAllianceSelections = () => {
         setSelectedHouses([null, null, null]);
@@ -188,7 +225,7 @@ const AllianceBuilderPage = () => {
 
         const selectedDecks = selectedHouses
             .filter(Boolean)
-            .map((selection) => decksByUuid[selection.deckUuid])
+            .map((selection) => getNormalizedDeck(selection.deck))
             .filter(Boolean);
         const deckOptions = new Map();
 
@@ -223,7 +260,7 @@ const AllianceBuilderPage = () => {
         return Array.from(deckOptions.values()).sort((a, b) =>
             a.deckName.localeCompare(b.deckName)
         );
-    }, [decksByUuid, expansionSupportsProphecy, i18n.language, selectedHouses, t]);
+    }, [getNormalizedDeck, expansionSupportsProphecy, i18n.language, selectedHouses, t]);
 
     const selectedProphecyDeck = useMemo(
         () =>
@@ -240,7 +277,7 @@ const AllianceBuilderPage = () => {
 
         const selectedDecks = selectedHouses
             .filter(Boolean)
-            .map((selection) => decksByUuid[selection.deckUuid])
+            .map((selection) => getNormalizedDeck(selection.deck))
             .filter(Boolean);
         const tokenDeckMap = new Map();
 
@@ -272,7 +309,7 @@ const AllianceBuilderPage = () => {
         return Array.from(tokenDeckMap.values()).sort((a, b) =>
             a.deckName.localeCompare(b.deckName)
         );
-    }, [decksByUuid, expansionRequiresToken, i18n.language, selectedHouses]);
+    }, [getNormalizedDeck, expansionRequiresToken, i18n.language, selectedHouses]);
 
     const selectedTokenDeck = useMemo(
         () => availableTokenDecks.find((tokenDeck) => tokenDeck.deckUuid === selectedTokenDeckUuid),
@@ -431,7 +468,7 @@ const AllianceBuilderPage = () => {
             return [];
         }
 
-        const sourceDeck = decksByUuid[selection.deckUuid];
+        const sourceDeck = getNormalizedDeck(selection.deck);
         if (!sourceDeck) {
             return [];
         }
@@ -528,6 +565,7 @@ const AllianceBuilderPage = () => {
 
         const nextSelections = [...selectedHouses];
         nextSelections[activeSlotIndex] = {
+            deck,
             deckName: deck.name,
             deckUuid: deck.uuid,
             house
@@ -545,17 +583,42 @@ const AllianceBuilderPage = () => {
 
     if (!selectedExpansion) {
         decksList = (
-            <div className='rounded-md border border-border/70 bg-surface-secondary/45 px-4 py-6 text-center'>
-                <div className='text-sm text-foreground'>{t('Select a set to see decks')}</div>
-                <div className='mt-1 text-xs text-muted'>
+            <div className='rounded-sm border border-gold-hair bg-well px-4 py-6 text-center'>
+                <div className='text-sm text-ink'>{t('Select a set to see decks')}</div>
+                <div className='mt-1 text-xs text-ink-faint'>
                     {t('Then choose houses from decks to build your alliance')}
                 </div>
             </div>
         );
-    } else if (!decks || decks.length === 0) {
-        decksList = <AlertPanel type='info'>There are no decks from this set.</AlertPanel>;
+    } else if (isDeckQueryError) {
+        decksList = (
+            <Notice kind='error'>
+                <div className='flex items-center justify-between gap-2'>
+                    <span>{t('Failed to load decks.')}</span>
+                    <Button
+                        size='sm'
+                        variant='tertiary'
+                        isDisabled={isFetchingDecks}
+                        onPress={refetchDecks}
+                    >
+                        {t('Retry')}
+                    </Button>
+                </div>
+            </Notice>
+        );
+    } else if (isFetchingDecks && decks.length === 0) {
+        decksList = <div className='text-sm text-ink-faint'>{t('Loading decks...')}</div>;
+    } else if (decks.length === 0) {
+        decksList = (
+            <Notice kind='info'>
+                {debouncedSearch
+                    ? t('No decks from this set match your search.')
+                    : t('There are no decks from this set.')}
+            </Notice>
+        );
     } else {
-        decksList = decks.map((deck) => {
+        decksList = decks.map((rawDeck) => {
+            const deck = getNormalizedDeck(rawDeck);
             const prophecyCards = deck.cards.filter(
                 (card) => (card.card && card.card.type === 'prophecy') || card.prophecyId
             );
@@ -572,18 +635,18 @@ const AllianceBuilderPage = () => {
 
             return (
                 <div
-                    className='mt-2 flex flex-col rounded-md border border-border/70 bg-surface-secondary/60 p-2'
+                    className='mt-2 flex flex-col rounded-sm border border-gold-hair bg-well p-2'
                     key={deck.id}
                 >
                     <div className='flex items-center gap-2'>
                         <span>{deck.name}</span>
                         {hasProphecies && (
-                            <span className='inline-flex rounded-md border border-border/70 bg-surface-secondary px-2 py-0.5 text-xs uppercase tracking-wide text-muted'>
+                            <span className='inline-flex rounded-sm border border-gold-hair bg-well px-2 py-0.5 text-xs text-ink-faint'>
                                 {t('Prophecy available')}
                             </span>
                         )}
                         {hasToken && (
-                            <span className='inline-flex rounded-md border border-border/70 bg-surface-secondary px-2 py-0.5 text-xs uppercase tracking-wide text-muted'>
+                            <span className='inline-flex rounded-sm border border-gold-hair bg-well px-2 py-0.5 text-xs text-ink-faint'>
                                 {t('Token available')}
                             </span>
                         )}
@@ -609,12 +672,12 @@ const AllianceBuilderPage = () => {
                                 const isDisabled = isSelectedElsewhere && !isSelectedInAnySlot;
                                 const houseCards = getDeckHousePreviewCards(deck, house);
 
-                                const chipClasses = `inline-flex items-center rounded-md border px-2 py-1 text-xs transition ${
+                                const chipClasses = `inline-flex items-center rounded-sm border px-2 py-1 text-xs transition ${
                                     isDisabled
-                                        ? 'cursor-not-allowed border-border/50 bg-surface-secondary/50 text-muted opacity-55'
+                                        ? 'cursor-not-allowed border-edge bg-well text-ink-faint opacity-55'
                                         : isSelectedInActiveSlot || isSelectedInAnySlot
-                                        ? 'border-accent/70 bg-accent/20 text-foreground'
-                                        : 'cursor-pointer border-border/70 bg-surface-secondary/75 text-foreground hover:bg-accent/10'
+                                          ? 'border-gold bg-action-wash text-ink'
+                                          : 'cursor-pointer border-gold-hair bg-well text-ink hover:bg-quiet'
                                 }`;
 
                                 return (
@@ -630,7 +693,7 @@ const AllianceBuilderPage = () => {
                                             type='button'
                                             className={chipClasses}
                                             disabled={isDisabled}
-                                            onClick={() => chooseHouseForActiveSlot(deck, house)}
+                                            onClick={() => chooseHouseForActiveSlot(rawDeck, house)}
                                         >
                                             <img
                                                 src={Constants.HouseIconPaths[house]}
@@ -640,7 +703,7 @@ const AllianceBuilderPage = () => {
                                             <span>{getHouseLabel(house)}</span>
                                         </button>
                                         <div
-                                            className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-md border border-border/70 bg-surface/95 p-2 shadow-lg ${
+                                            className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-sm border border-gold-hair bg-overlay p-2 shadow-lg ${
                                                 activeHoverPanel === `house:${deck.uuid}:${house}`
                                                     ? 'block'
                                                     : 'hidden'
@@ -650,7 +713,7 @@ const AllianceBuilderPage = () => {
                                             }
                                             onMouseLeave={closeHoverPanel}
                                         >
-                                            <div className='mb-1 text-xs uppercase tracking-wide text-muted'>
+                                            <div className='mb-1 text-xs text-ink-faint'>
                                                 {getHouseLabel(house)}
                                             </div>
                                             <div className='max-h-56 space-y-1 overflow-y-auto pr-1'>
@@ -658,7 +721,7 @@ const AllianceBuilderPage = () => {
                                                     <button
                                                         key={houseCard.key}
                                                         type='button'
-                                                        className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-foreground hover:bg-accent/10'
+                                                        className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-ink hover:bg-quiet'
                                                         onMouseEnter={(event) => {
                                                             setHoveredCard(houseCard.card);
                                                             updateHoverPosition(event);
@@ -672,7 +735,7 @@ const AllianceBuilderPage = () => {
                                                             {houseCard.name}
                                                         </span>
                                                         {houseCard.count > 1 && (
-                                                            <span className='ml-2 shrink-0 text-muted'>
+                                                            <span className='ml-2 shrink-0 text-ink-faint'>
                                                                 x{houseCard.count}
                                                             </span>
                                                         )}
@@ -691,26 +754,30 @@ const AllianceBuilderPage = () => {
     }
 
     return (
-        <div className='h-auto lg:h-[calc(100vh-65px)] lg:overflow-hidden'>
+        <Page size='wide' className='lg:h-full lg:min-h-0'>
             <CardHoverPreview card={hoveredCard} position={hoverPosition} />
-            <div className='grid min-h-0 gap-3 lg:h-full lg:grid-cols-2'>
+            <div className='grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-2'>
                 <div className='min-h-0'>
-                    <Panel title={t('Alliance')} className='h-full !mb-0'>
+                    <Frame
+                        title={t('Alliance')}
+                        className='h-full min-h-0'
+                        bodyClassName='min-h-0 gap-4'
+                    >
                         <ApiStatus state={apiState} onClose={() => saveState.reset()} />
                         <div className='flex h-full min-h-0 flex-col'>
-                            <div className='min-h-0 flex-1 space-y-3 overflow-y-auto pb-20 pr-1'>
+                            <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pr-1'>
                                 <div className='space-y-2'>
-                                    <label className='mb-1 block text-sm text-foreground'>
+                                    <h3 className='font-display text-lg font-semibold text-gold'>
                                         {t('House Selection Builder')}
-                                    </label>
+                                    </h3>
                                     <div
                                         className={`grid gap-2 sm:grid-cols-2 ${
                                             expansionRequiresToken && expansionSupportsProphecy
                                                 ? 'xl:grid-cols-5'
                                                 : expansionRequiresToken ||
-                                                  expansionSupportsProphecy
-                                                ? 'xl:grid-cols-4'
-                                                : 'xl:grid-cols-3'
+                                                    expansionSupportsProphecy
+                                                  ? 'xl:grid-cols-4'
+                                                  : 'xl:grid-cols-3'
                                         }`}
                                     >
                                         {[0, 1, 2].map((slotIndex) => {
@@ -721,14 +788,14 @@ const AllianceBuilderPage = () => {
                                                 <button
                                                     key={slotIndex}
                                                     type='button'
-                                                    className={`relative rounded-md border p-2 text-left transition ${
+                                                    className={`relative rounded-sm border p-2 text-left transition ${
                                                         isActive
-                                                            ? 'border-accent/70 bg-accent/10'
-                                                            : 'border-border/70 bg-surface-secondary/65'
+                                                            ? 'border-gold bg-quiet'
+                                                            : 'border-gold-hair bg-well'
                                                     }`}
                                                     onClick={() => setActiveSlotIndex(slotIndex)}
                                                 >
-                                                    <div className='text-xs uppercase tracking-wide text-muted'>
+                                                    <div className='text-xs text-ink-faint'>
                                                         {t('House')} {slotIndex + 1}
                                                     </div>
                                                     {selection ? (
@@ -736,7 +803,7 @@ const AllianceBuilderPage = () => {
                                                             <button
                                                                 type='button'
                                                                 aria-label={t('Remove')}
-                                                                className='absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-border/70 bg-surface/60 text-xs leading-none text-muted transition hover:border-accent/40 hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50'
+                                                                className='absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-gold-hair bg-panel text-xs leading-none text-ink-faint transition hover:border-gold-line hover:bg-quiet hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold'
                                                                 onClick={(event) => {
                                                                     event.stopPropagation();
                                                                     setSelectedHouses(
@@ -755,7 +822,7 @@ const AllianceBuilderPage = () => {
                                                             >
                                                                 &times;
                                                             </button>
-                                                            <div className='flex items-center gap-1.5 text-sm text-foreground'>
+                                                            <div className='flex items-center gap-1.5 text-sm text-ink'>
                                                                 <img
                                                                     src={
                                                                         Constants.HouseIconPaths[
@@ -771,12 +838,12 @@ const AllianceBuilderPage = () => {
                                                                     {getHouseLabel(selection.house)}
                                                                 </span>
                                                             </div>
-                                                            <div className='truncate text-xs text-muted'>
+                                                            <div className='truncate text-xs text-ink-faint'>
                                                                 {selection.deckName}
                                                             </div>
                                                         </div>
                                                     ) : (
-                                                        <div className='mt-1 text-xs text-muted'>
+                                                        <div className='mt-1 text-xs text-ink-faint'>
                                                             {t('Select a house')}
                                                         </div>
                                                     )}
@@ -785,8 +852,8 @@ const AllianceBuilderPage = () => {
                                         })}
 
                                         {expansionRequiresToken && (
-                                            <div className='relative rounded-md border border-border/70 bg-surface-secondary/65 p-2 text-left'>
-                                                <div className='text-xs uppercase tracking-wide text-muted'>
+                                            <div className='relative rounded-sm border border-gold-hair bg-well p-2 text-left'>
+                                                <div className='text-xs text-ink-faint'>
                                                     {t('Token')}
                                                 </div>
                                                 {selectedTokenDeck ? (
@@ -797,10 +864,10 @@ const AllianceBuilderPage = () => {
                                                             disabled={
                                                                 availableTokenDecks.length === 1
                                                             }
-                                                            className={`absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border text-xs leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                                                            className={`absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border text-xs leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                                                                 availableTokenDecks.length === 1
-                                                                    ? 'cursor-not-allowed border-border/50 bg-surface/40 text-muted/60'
-                                                                    : 'border-border/70 bg-surface/60 text-muted hover:border-accent/40 hover:bg-accent/10 hover:text-foreground'
+                                                                    ? 'cursor-not-allowed border-edge bg-panel text-ink-faint/60'
+                                                                    : 'border-gold-hair bg-panel text-ink-faint hover:border-gold-line hover:bg-quiet hover:text-ink'
                                                             }`}
                                                             onClick={() =>
                                                                 setSelectedTokenDeckUuid(undefined)
@@ -808,19 +875,19 @@ const AllianceBuilderPage = () => {
                                                         >
                                                             &times;
                                                         </button>
-                                                        <div className='text-sm text-foreground'>
+                                                        <div className='text-sm text-ink'>
                                                             {selectedTokenDeck.tokenName}
                                                         </div>
-                                                        <div className='truncate text-xs text-muted'>
+                                                        <div className='truncate text-xs text-ink-faint'>
                                                             {selectedTokenDeck.deckName}
                                                         </div>
                                                     </div>
                                                 ) : availableTokenDecks.length > 0 ? (
-                                                    <div className='mt-1 text-xs text-muted'>
+                                                    <div className='mt-1 text-xs text-ink-faint'>
                                                         {t('Select a token source')}
                                                     </div>
                                                 ) : (
-                                                    <div className='mt-1 text-xs text-muted'>
+                                                    <div className='mt-1 text-xs text-ink-faint'>
                                                         {t('No token source available')}
                                                     </div>
                                                 )}
@@ -828,8 +895,8 @@ const AllianceBuilderPage = () => {
                                         )}
 
                                         {expansionSupportsProphecy && (
-                                            <div className='relative rounded-md border border-border/70 bg-surface-secondary/65 p-2 text-left'>
-                                                <div className='text-xs uppercase tracking-wide text-muted'>
+                                            <div className='relative rounded-sm border border-gold-hair bg-well p-2 text-left'>
+                                                <div className='text-xs text-ink-faint'>
                                                     {t('Prophecy')}
                                                 </div>
                                                 {selectedProphecyDeck ? (
@@ -840,10 +907,10 @@ const AllianceBuilderPage = () => {
                                                             disabled={
                                                                 availableProphecyDecks.length === 1
                                                             }
-                                                            className={`absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border text-xs leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                                                            className={`absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-sm border text-xs leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                                                                 availableProphecyDecks.length === 1
-                                                                    ? 'cursor-not-allowed border-border/50 bg-surface/40 text-muted/60'
-                                                                    : 'border-border/70 bg-surface/60 text-muted hover:border-accent/40 hover:bg-accent/10 hover:text-foreground'
+                                                                    ? 'cursor-not-allowed border-edge bg-panel text-ink-faint/60'
+                                                                    : 'border-gold-hair bg-panel text-ink-faint hover:border-gold-line hover:bg-quiet hover:text-ink'
                                                             }`}
                                                             onClick={() =>
                                                                 setSelectedProphecyKey(undefined)
@@ -851,99 +918,67 @@ const AllianceBuilderPage = () => {
                                                         >
                                                             &times;
                                                         </button>
-                                                        <div className='text-sm text-foreground'>
+                                                        <div className='text-sm text-ink'>
                                                             {t('All prophecies')}
                                                         </div>
-                                                        <div className='truncate text-xs text-muted'>
+                                                        <div className='truncate text-xs text-ink-faint'>
                                                             {selectedProphecyDeck.deckName}
                                                         </div>
                                                     </div>
                                                 ) : availableProphecyDecks.length > 0 ? (
-                                                    <div className='mt-1 text-xs text-muted'>
+                                                    <div className='mt-1 text-xs text-ink-faint'>
                                                         {t('Select a prophecy source')}
                                                     </div>
                                                 ) : (
-                                                    <div className='mt-1 text-xs text-muted'>
+                                                    <div className='mt-1 text-xs text-ink-faint'>
                                                         {t('No prophecy required')}
                                                     </div>
                                                 )}
                                             </div>
                                         )}
                                     </div>
-                                    <p className='text-xs text-muted'>
+                                    <p className='text-xs text-ink-faint'>
                                         {t('Pick 3 houses; each pulls cards from its source deck.')}
                                     </p>
                                 </div>
 
                                 <div className='grid gap-3 sm:grid-cols-2'>
-                                    <div>
-                                        <label className='mb-1 block text-sm text-foreground'>
-                                            <Trans>Deck Name</Trans>
-                                        </label>
-                                        <div className='px-0.5'>
-                                            <Input
-                                                className='w-full'
-                                                value={deckName}
-                                                onChange={(event) =>
-                                                    setDeckName(event.target.value)
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className='mb-1 block text-sm text-foreground'>
-                                            <Trans>Set</Trans>
-                                        </label>
-                                        <Select
-                                            value={selectedExpansion || ''}
-                                            onChange={handleExpansionChange}
-                                        >
-                                            <Select.Trigger>
-                                                <Select.Value />
-                                                <Select.Indicator />
-                                            </Select.Trigger>
-                                            <Select.Popover>
-                                                <ListBox>
-                                                    <ListBox.Item
-                                                        id=''
-                                                        textValue={t('Please select')}
-                                                    >
-                                                        {t('Please select')}
-                                                        <ListBox.ItemIndicator />
-                                                    </ListBox.Item>
-                                                    {Constants.Expansions.map((expansion) => (
-                                                        <ListBox.Item
-                                                            key={expansion.value}
-                                                            id={expansion.value}
-                                                            textValue={expansion.label}
-                                                        >
-                                                            {expansion.label}
-                                                            <ListBox.ItemIndicator />
-                                                        </ListBox.Item>
-                                                    ))}
-                                                </ListBox>
-                                            </Select.Popover>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <label className='mb-1 block text-sm text-foreground'>
-                                    {t('Choose houses from decks')}
-                                </label>
-                                <div className='px-0.5'>
-                                    <Input
-                                        className='mb-2 w-full'
-                                        value={sourceDeckSearch}
-                                        placeholder={t('Filter decks by name')}
-                                        onChange={(event) =>
-                                            setSourceDeckSearch(event.target.value)
-                                        }
+                                    <Field
+                                        label={t('Deck Name')}
+                                        value={deckName}
+                                        onValueChange={setDeckName}
+                                    />
+                                    <SelectField
+                                        label={t('Set')}
+                                        placeholder={t('Please select')}
+                                        value={selectedExpansion || null}
+                                        onChange={handleExpansionChange}
+                                        items={Constants.Expansions.map((expansion) => ({
+                                            id: expansion.value,
+                                            label: expansion.label
+                                        }))}
                                     />
                                 </div>
+
+                                <h3 className='font-display text-lg font-semibold text-gold'>
+                                    {t('Choose houses from decks')}
+                                </h3>
+                                <Field
+                                    aria-label={t('Filter decks by name')}
+                                    value={sourceDeckSearch}
+                                    placeholder={t('Filter decks by name')}
+                                    startContent={
+                                        <Icon icon={faSearch} className='text-ink-faint' />
+                                    }
+                                    onValueChange={(value) => {
+                                        setSourceDeckSearch(value);
+                                        updateDebouncedSearch(value.trim().toLowerCase());
+                                    }}
+                                />
                                 {expansionRequiresToken &&
                                     (availableTokenDecks.length > 1 || selectedTokenDeck) && (
-                                        <div className='mb-2 rounded-md border border-border/70 bg-surface-secondary/55 p-2'>
-                                            <label className='mb-2 block text-sm text-foreground'>
+                                        <div className='mb-2 rounded-sm border border-gold-hair bg-well p-2'>
+                                            <label className='mb-2 block text-sm text-ink-dim'>
                                                 {t('Token Source Deck')}
                                             </label>
                                             <div className='flex flex-wrap gap-2'>
@@ -964,10 +999,10 @@ const AllianceBuilderPage = () => {
                                                         >
                                                             <button
                                                                 type='button'
-                                                                className={`rounded-md border px-2 py-1 text-left text-xs transition ${
+                                                                className={`rounded-sm border px-2 py-1 text-left text-xs transition ${
                                                                     isSelected
-                                                                        ? 'border-accent/70 bg-accent/20 text-foreground'
-                                                                        : 'border-border/70 bg-surface-secondary/75 text-foreground hover:bg-accent/10'
+                                                                        ? 'border-gold bg-action-wash text-ink'
+                                                                        : 'border-gold-hair bg-well text-ink hover:bg-quiet'
                                                                 }`}
                                                                 onClick={() =>
                                                                     setSelectedTokenDeckUuid(
@@ -980,12 +1015,12 @@ const AllianceBuilderPage = () => {
                                                                 <span className='block font-medium'>
                                                                     {tokenDeck.deckName}
                                                                 </span>
-                                                                <span className='block text-xs text-muted'>
+                                                                <span className='block text-xs text-ink-faint'>
                                                                     {tokenDeck.tokenName}
                                                                 </span>
                                                             </button>
                                                             <div
-                                                                className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-md border border-border/70 bg-surface/95 p-2 shadow-lg ${
+                                                                className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-sm border border-gold-hair bg-overlay p-2 shadow-lg ${
                                                                     activeHoverPanel ===
                                                                     `token:${tokenDeck.deckUuid}`
                                                                         ? 'block'
@@ -998,12 +1033,12 @@ const AllianceBuilderPage = () => {
                                                                 }
                                                                 onMouseLeave={closeHoverPanel}
                                                             >
-                                                                <div className='mb-1 text-xs uppercase tracking-wide text-muted'>
+                                                                <div className='mb-1 text-xs text-ink-faint'>
                                                                     {t('Token')}
                                                                 </div>
                                                                 <button
                                                                     type='button'
-                                                                    className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-foreground hover:bg-accent/10'
+                                                                    className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-ink hover:bg-quiet'
                                                                     onMouseEnter={(event) => {
                                                                         setHoveredCard(
                                                                             tokenDeck.tokenCard
@@ -1030,8 +1065,8 @@ const AllianceBuilderPage = () => {
                                     )}
                                 {expansionSupportsProphecy &&
                                     (availableProphecyDecks.length > 1 || selectedProphecyDeck) && (
-                                        <div className='mb-2 rounded-md border border-border/70 bg-surface-secondary/55 p-2'>
-                                            <label className='mb-2 block text-sm text-foreground'>
+                                        <div className='mb-2 rounded-sm border border-gold-hair bg-well p-2'>
+                                            <label className='mb-2 block text-sm text-ink-dim'>
                                                 {t('Prophecy Source Deck')}
                                             </label>
                                             <div className='flex flex-wrap gap-2'>
@@ -1052,10 +1087,10 @@ const AllianceBuilderPage = () => {
                                                         >
                                                             <button
                                                                 type='button'
-                                                                className={`rounded-md border px-2 py-1 text-left text-xs transition ${
+                                                                className={`rounded-sm border px-2 py-1 text-left text-xs transition ${
                                                                     isSelected
-                                                                        ? 'border-accent/70 bg-accent/20 text-foreground'
-                                                                        : 'border-border/70 bg-surface-secondary/75 text-foreground hover:bg-accent/10'
+                                                                        ? 'border-gold bg-action-wash text-ink'
+                                                                        : 'border-gold-hair bg-well text-ink hover:bg-quiet'
                                                                 }`}
                                                                 onClick={() =>
                                                                     setSelectedProphecyKey(
@@ -1068,7 +1103,7 @@ const AllianceBuilderPage = () => {
                                                                 <span className='block font-medium'>
                                                                     {prophecyDeck.deckName}
                                                                 </span>
-                                                                <span className='block text-xs text-muted'>
+                                                                <span className='block text-xs text-ink-faint'>
                                                                     {t(
                                                                         '{{count}} prophecy card(s)',
                                                                         {
@@ -1078,7 +1113,7 @@ const AllianceBuilderPage = () => {
                                                                 </span>
                                                             </button>
                                                             <div
-                                                                className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-md border border-border/70 bg-surface/95 p-2 shadow-lg ${
+                                                                className={`absolute left-0 top-full -mt-px z-20 min-w-60 max-w-80 rounded-sm border border-gold-hair bg-overlay p-2 shadow-lg ${
                                                                     activeHoverPanel ===
                                                                     `prophecy:${prophecyDeck.deckUuid}`
                                                                         ? 'block'
@@ -1091,7 +1126,7 @@ const AllianceBuilderPage = () => {
                                                                 }
                                                                 onMouseLeave={closeHoverPanel}
                                                             >
-                                                                <div className='mb-1 text-xs uppercase tracking-wide text-muted'>
+                                                                <div className='mb-1 text-xs text-ink-faint'>
                                                                     {t('Prophecies')}
                                                                 </div>
                                                                 <div className='max-h-56 space-y-1 overflow-y-auto pr-1'>
@@ -1102,7 +1137,7 @@ const AllianceBuilderPage = () => {
                                                                                     prophecyEntry.key
                                                                                 }
                                                                                 type='button'
-                                                                                className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-foreground hover:bg-accent/10'
+                                                                                className='pointer-events-auto flex w-full items-center justify-between rounded-sm px-1 py-0.5 text-left text-xs text-ink hover:bg-quiet'
                                                                                 onMouseEnter={(
                                                                                     event
                                                                                 ) => {
@@ -1138,15 +1173,51 @@ const AllianceBuilderPage = () => {
                                             </div>
                                         </div>
                                     )}
-                                <div className='pb-2 pt-1'>{decksList}</div>
+                                <div
+                                    className={`pb-2 pt-1 transition-opacity ${
+                                        isShowingStaleDecks ? 'pointer-events-none opacity-50' : ''
+                                    }`}
+                                    aria-busy={isShowingStaleDecks}
+                                    inert={isShowingStaleDecks}
+                                >
+                                    {decksList}
+                                </div>
+                                {selectedExpansion && totalDeckPages > 1 && (
+                                    <div className='flex items-center justify-between gap-2 pb-2'>
+                                        <Button
+                                            size='sm'
+                                            variant='tertiary'
+                                            isDisabled={deckPage <= 1 || isFetchingDecks}
+                                            onPress={() => setDeckPage(deckPage - 1)}
+                                        >
+                                            {t('Previous')}
+                                        </Button>
+                                        <span className='text-xs text-ink-faint'>
+                                            {t('Page {{page}} of {{total}}', {
+                                                page: deckPage,
+                                                total: totalDeckPages
+                                            })}
+                                        </span>
+                                        <Button
+                                            size='sm'
+                                            variant='tertiary'
+                                            isDisabled={
+                                                deckPage >= totalDeckPages || isFetchingDecks
+                                            }
+                                            onPress={() => setDeckPage(deckPage + 1)}
+                                        >
+                                            {t('Next')}
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
                         </div>
-                        <div className='sticky bottom-0 z-10 border-t border-border/70 bg-surface/95 px-3 py-2 backdrop-blur-sm'>
+                        <div className='sticky bottom-0 z-10 border-t border-gold-line bg-frame pt-3'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
                                     <span
                                         className={`inline-flex items-center gap-1 ${
-                                            housesComplete ? 'text-emerald-500' : 'text-rose-500'
+                                            housesComplete ? 'text-success' : 'text-danger'
                                         }`}
                                     >
                                         <span aria-hidden='true'>
@@ -1159,7 +1230,7 @@ const AllianceBuilderPage = () => {
                                     {expansionRequiresToken && (
                                         <span
                                             className={`inline-flex items-center gap-1 ${
-                                                tokenComplete ? 'text-emerald-500' : 'text-rose-500'
+                                                tokenComplete ? 'text-success' : 'text-danger'
                                             }`}
                                         >
                                             <span aria-hidden='true'>
@@ -1177,8 +1248,8 @@ const AllianceBuilderPage = () => {
                                             <span
                                                 className={`inline-flex items-center gap-1 ${
                                                     prophecyComplete
-                                                        ? 'text-emerald-500'
-                                                        : 'text-rose-500'
+                                                        ? 'text-success'
+                                                        : 'text-danger'
                                                 }`}
                                             >
                                                 <span aria-hidden='true'>
@@ -1196,8 +1267,8 @@ const AllianceBuilderPage = () => {
                                     <span
                                         className={`inline-flex items-center gap-1 ${
                                             saveState.isError || saveValidation.disabled
-                                                ? 'text-rose-500'
-                                                : 'text-emerald-500'
+                                                ? 'text-danger'
+                                                : 'text-success'
                                         }`}
                                     >
                                         <span aria-hidden='true'>
@@ -1217,7 +1288,7 @@ const AllianceBuilderPage = () => {
                                     <Trans>Save alliance deck</Trans>
                                 </Button>
                             </div>
-                            <div className='mt-1 text-xs text-muted'>
+                            <div className='mt-1 text-xs text-ink-faint'>
                                 {saveState.isSuccess
                                     ? t('Your alliance deck was created.')
                                     : t(
@@ -1225,19 +1296,23 @@ const AllianceBuilderPage = () => {
                                       )}
                             </div>
                         </div>
-                    </Panel>
+                    </Frame>
                 </div>
 
                 <div className='min-h-0'>
-                    <Panel title={deckName || t('Alliance Preview')} className='h-full !mb-0'>
+                    <Frame
+                        title={deckName || t('Alliance Preview')}
+                        className='h-full min-h-0'
+                        bodyClassName='min-h-0 gap-4'
+                    >
                         <div className='min-h-0 overflow-auto'>
                             {expansionRequiresToken && selectedTokenDeck && (
-                                <div className='mb-2 text-xs text-muted'>
+                                <div className='mb-2 text-xs text-ink-faint'>
                                     {t('Token source')}: {selectedTokenDeck.deckName}
                                 </div>
                             )}
                             {expansionSupportsProphecy && selectedProphecyDeck && (
-                                <div className='mb-2 text-xs text-muted'>
+                                <div className='mb-2 text-xs text-ink-faint'>
                                     {t('Prophecy source')}: {selectedProphecyDeck.deckName}
                                 </div>
                             )}
@@ -1250,12 +1325,12 @@ const AllianceBuilderPage = () => {
                                         return (
                                             <div
                                                 key={slotIndex}
-                                                className='rounded-md border border-dashed border-border/70 bg-surface-secondary/45 p-3'
+                                                className='rounded-sm border border-dashed border-gold-hair bg-well p-3'
                                             >
-                                                <div className='text-sm text-muted'>
+                                                <div className='text-sm text-ink-faint'>
                                                     {t('House')} {slotIndex + 1}
                                                 </div>
-                                                <div className='mt-2 text-xs text-muted'>
+                                                <div className='mt-2 text-xs text-ink-faint'>
                                                     {t('Select a house')}
                                                 </div>
                                             </div>
@@ -1265,9 +1340,9 @@ const AllianceBuilderPage = () => {
                                     return (
                                         <div
                                             key={slotIndex}
-                                            className='rounded-md border border-border/70 bg-surface-secondary/55 p-3'
+                                            className='rounded-sm border border-gold-hair bg-well p-3'
                                         >
-                                            <div className='flex items-center gap-2 text-sm text-foreground'>
+                                            <div className='flex items-center gap-2 text-sm text-ink'>
                                                 <img
                                                     src={Constants.HouseIconPaths[selection.house]}
                                                     alt={getHouseLabel(selection.house)}
@@ -1275,7 +1350,7 @@ const AllianceBuilderPage = () => {
                                                 />
                                                 <span>{getHouseLabel(selection.house)}</span>
                                             </div>
-                                            <div className='mt-1 truncate text-xs text-muted'>
+                                            <div className='mt-1 truncate text-xs text-ink-faint'>
                                                 {selection.deckName}
                                             </div>
                                             <div className='mt-2 space-y-1 text-sm'>
@@ -1297,7 +1372,7 @@ const AllianceBuilderPage = () => {
                                                         </div>
                                                     ))
                                                 ) : (
-                                                    <div className='text-xs text-muted'>
+                                                    <div className='text-xs text-ink-faint'>
                                                         {t('No cards available')}
                                                     </div>
                                                 )}
@@ -1307,36 +1382,23 @@ const AllianceBuilderPage = () => {
                                 })}
                             </div>
                         </div>
-                    </Panel>
+                    </Frame>
                 </div>
             </div>
 
-            <HeroModal.Backdrop isOpen={showSetChangeModal} onOpenChange={setShowSetChangeModal}>
-                <HeroModal.Container placement='center'>
-                    <HeroModal.Dialog className='sm:max-w-md'>
-                        <HeroModal.CloseTrigger />
-                        <HeroModal.Header>
-                            <HeroModal.Heading>{t('Change Set')}</HeroModal.Heading>
-                        </HeroModal.Header>
-                        <HeroModal.Body>
-                            <p className='text-sm text-muted'>
-                                {t(
-                                    'Changing set will clear your current house, prophecy and token selections.'
-                                )}
-                            </p>
-                        </HeroModal.Body>
-                        <HeroModal.Footer>
-                            <Button variant='tertiary' onPress={cancelExpansionChange}>
-                                {t('Cancel')}
-                            </Button>
-                            <Button variant='primary' onPress={confirmExpansionChange}>
-                                {t('Continue')}
-                            </Button>
-                        </HeroModal.Footer>
-                    </HeroModal.Dialog>
-                </HeroModal.Container>
-            </HeroModal.Backdrop>
-        </div>
+            <ConfirmDialog
+                isOpen={showSetChangeModal}
+                onOpenChange={(open) => !open && cancelExpansionChange()}
+                title={t('Change Set')}
+                message={t(
+                    'Changing set will clear your current house, prophecy and token selections.'
+                )}
+                okLabel={t('Continue')}
+                cancelLabel={t('Cancel')}
+                onCancel={cancelExpansionChange}
+                onOk={confirmExpansionChange}
+            />
+        </Page>
     );
 };
 

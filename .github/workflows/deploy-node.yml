@@ -6,6 +6,27 @@ on:
                 type: environment
                 description: Select the environment
                 default: Production
+            image_tag:
+                type: string
+                description: Image tag to deploy, e.g. sha-<commit> (leave empty for the environment's)
+                default: ''
+    workflow_call:
+        inputs:
+            environment:
+                type: string
+                required: true
+            ref:
+                type: string
+                description: The commit to deploy the charts from
+                default: ''
+            image_tag:
+                type: string
+                description: The image tag to deploy, overriding the environment's
+                default: ''
+
+concurrency:
+    group: deploy-node-${{ inputs.environment }}
+    cancel-in-progress: false
 
 jobs:
     deploy:
@@ -14,17 +35,26 @@ jobs:
         steps:
             - name: Checkout repo
               uses: actions/checkout@v3
+              with:
+                  ref: ${{ inputs.ref }}
 
             - name: Deploy Game Nodes
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
               run: |
-                  ENV=$(echo "${{ github.event.inputs.environment }}" | tr '[:upper:]' '[:lower:]')
+                  if ! grep -q 'type: OnDelete' ./infrastructure/node/templates/statefulset.yaml; then
+                    echo "::error::This commit's node chart doesn't use the OnDelete update strategy, so helm would restart nodes with games on them. Merge master into the branch first."
+                    exit 1
+                  fi
 
-                  if [ "${{ github.event.inputs.environment }}" = "Production" ]; then
+                  ENV=$(echo "${{ inputs.environment }}" | tr '[:upper:]' '[:lower:]')
+
+                  if [ "${{ inputs.environment }}" = "Production" ]; then
                     NAMESPACE="keyteki"
                     REPLICAS=2
                     SCALE_INCREMENT=2
                     ENV_SUBDOMAIN="production"
-                  elif [ "${{ github.event.inputs.environment }}" = "Development" ]; then
+                  elif [ "${{ inputs.environment }}" = "Development" ]; then
                     NAMESPACE="keyteki-development"
                     REPLICAS=1
                     SCALE_INCREMENT=1
@@ -40,11 +70,20 @@ jobs:
                   DEPLOY_TIME=$(date +%s)
                   echo "Deployment timestamp: $DEPLOY_TIME"
 
+                  HELM_IMAGE_FLAGS=""
+                  if [ -n "$IMAGE_TAG" ]; then
+                    if ! [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+                      echo "::error::Invalid image tag '$IMAGE_TAG'"
+                      exit 1
+                    fi
+                    HELM_IMAGE_FLAGS="--set-string image.tag=$IMAGE_TAG"
+                  fi
+
                   cat > /tmp/node-secrets.yaml <<EOF
                   nodeConfig:
                     env: "production"
                     sentryDsn: "${{ secrets.SENTRY_DSN }}"
-                    redisKeyPrefix: "keyteki:$ENV"
+                    redisKeyPrefix: "keyteki:$ENV_SUBDOMAIN"
                     redisUrl: "${{ secrets.REDIS_URL }}"
                     gameNode:
                       host: null
@@ -52,71 +91,137 @@ jobs:
                     secret: "${{ secrets.SECRET }}"
                   EOF
 
+                  CURRENT_REPLICAS=$(kubectl get statefulset node -n $NAMESPACE -o jsonpath='{.spec.replicas}' 2>/dev/null || true)
+                  CURRENT_REPLICAS=${CURRENT_REPLICAS:-$REPLICAS}
+
                   helm upgrade --install game-node ./infrastructure/node \
                     --set namespace=$NAMESPACE \
-                    --set replicaCount=$REPLICAS \
-                    --set updatePartition=$REPLICAS \
+                    --set replicaCount=$CURRENT_REPLICAS \
                     --set environment=$ENV_SUBDOMAIN \
                     --set deployTime=$DEPLOY_TIME \
+                    $HELM_IMAGE_FLAGS \
                     -f /tmp/node-secrets.yaml \
                     -n $NAMESPACE
-
-                  echo "Starting graceful rollout..."
-
-                  NEW_REPLICAS=$((REPLICAS + SCALE_INCREMENT))
-                  echo "Scaling up to $NEW_REPLICAS replicas..."
-                  kubectl scale statefulset node -n $NAMESPACE --replicas=$NEW_REPLICAS
-
-                  for i in $(seq $REPLICAS $((NEW_REPLICAS - 1))); do
-                    NEW_POD="node-$i"
-                    echo "Waiting for $NEW_POD to become ready..."
-                    kubectl wait --for=condition=ready pod/$NEW_POD -n $NAMESPACE --timeout=30m
-                    echo "$NEW_POD is ready."
-                  done
-
-                  OLD_PODS=$(kubectl get pods -n $NAMESPACE -l app=game-node -o jsonpath='{.items[*].metadata.name}' | tr ' ' '\n' | sort | head -n $REPLICAS)
-                  echo "Old pods: $OLD_PODS"
-
-                  echo "Sending SIGTERM to all old pods to start draining..."
-                  for POD in $OLD_PODS; do
-                    echo "Signaling $POD..."
-                    kubectl exec -n $NAMESPACE $POD -- /bin/sh -c "kill -TERM \$(pidof node)" || true
-                  done
-
-                  echo "Waiting for all old pods to drain..."
-                  for POD in $OLD_PODS; do
-                    echo "Monitoring $POD..."
-                    ATTEMPTS=0
-                    while [ $ATTEMPTS -lt 540 ]; do
-                      GAMES=$(kubectl exec -n $NAMESPACE $POD -- wget -q -O- http://localhost:9000/health/games 2>/dev/null || echo "error")
-                      if [ "$GAMES" = "error" ]; then
-                        echo "$POD: Health check failed; assuming node shutting down."
-                        break
-                      fi
-                      if [ "$GAMES" = "0" ]; then
-                        echo "$POD: All games finished."
-                        break
-                      fi
-                      echo "$POD: Still running $GAMES games... ($ATTEMPTS/540)"
-                      ATTEMPTS=$((ATTEMPTS + 1))
-                      sleep 10
-                    done
-                  done
-
-                  echo "Updating old pods to new version..."
-                  helm upgrade --install game-node ./infrastructure/node \
-                    --set namespace=$NAMESPACE \
-                    --set replicaCount=$NEW_REPLICAS \
-                    --set updatePartition=0 \
-                    --set environment=$ENV_SUBDOMAIN \
-                    --set deployTime=$DEPLOY_TIME \
-                    -f /tmp/node-secrets.yaml \
-                    -n $NAMESPACE
-
-                  echo "Waiting for rollout to complete..."
-                  kubectl rollout status statefulset/node -n $NAMESPACE --timeout=30m
 
                   rm /tmp/node-secrets.yaml
+
+                  GENERATION=$(kubectl get statefulset node -n $NAMESPACE -o jsonpath='{.metadata.generation}')
+                  until [ "$(kubectl get statefulset node -n $NAMESPACE -o jsonpath='{.status.observedGeneration}')" = "$GENERATION" ]; do
+                    sleep 2
+                  done
+                  UPDATE_REVISION=$(kubectl get statefulset node -n $NAMESPACE -o jsonpath='{.status.updateRevision}')
+                  echo "Rolling out revision $UPDATE_REVISION"
+
+                  pod_exists() {
+                    kubectl get pod "$1" -n $NAMESPACE >/dev/null 2>&1
+                  }
+
+                  pod_revision() {
+                    kubectl get pod "$1" -n $NAMESPACE -o jsonpath='{.metadata.labels.controller-revision-hash}' 2>/dev/null || true
+                  }
+
+                  wait_for_new_pod() {
+                    local POD=$1
+                    echo "Waiting for $POD to be ready on the new revision..."
+                    for ATTEMPT in $(seq 1 360); do
+                      READY=$(kubectl get pod "$POD" -n $NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+                      if [ "$(pod_revision $POD)" = "$UPDATE_REVISION" ] && [ "$READY" = "True" ]; then
+                        echo "$POD is ready."
+                        return 0
+                      fi
+                      sleep 5
+                    done
+                    echo "$POD did not become ready."
+                    return 1
+                  }
+
+                  restart_count() {
+                    kubectl get pod "$1" -n $NAMESPACE -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || true
+                  }
+
+                  drain() {
+                    ACTION=$1
+                    shift
+                    declare -A RESTARTS
+                    for POD in "$@"; do
+                      RESTARTS[$POD]=$(restart_count $POD)
+                      echo "Draining $POD..."
+                      RESULT=$(kubectl exec -n $NAMESPACE $POD -- wget -q -O- --post-data='' http://localhost:9000/health/drain 2>/dev/null || echo "error")
+                      if [ "$RESULT" = "error" ]; then
+                        echo "$POD has no drain endpoint; sending SIGTERM."
+                        kubectl exec -n $NAMESPACE $POD -- /bin/sh -c "kill -TERM \$(pidof node)" || true
+                      fi
+                    done
+
+                    PENDING="$*"
+                    ATTEMPTS=0
+                    while [ -n "$PENDING" ]; do
+                      STILL_PENDING=""
+                      for POD in $PENDING; do
+                        if ! pod_exists $POD; then
+                          echo "$POD is gone."
+                        elif [ "$(restart_count $POD)" != "${RESTARTS[$POD]}" ]; then
+                          echo "$POD: The node process has exited."
+                        elif [ $ATTEMPTS -ge 1080 ]; then
+                          echo "$POD: Timed out waiting for games to finish."
+                        else
+                          GAMES=$(kubectl exec -n $NAMESPACE $POD -- wget -q -O- http://localhost:9000/health/games 2>/dev/null || echo "error")
+                          if [ "$GAMES" != "0" ]; then
+                            echo "$POD: Still running $GAMES games... ($ATTEMPTS/1080)"
+                            STILL_PENDING="$STILL_PENDING $POD"
+                            continue
+                          fi
+                          echo "$POD: All games finished."
+                        fi
+                        if [ "$ACTION" = "replace" ]; then
+                          echo "Replacing $POD..."
+                          kubectl delete pod $POD -n $NAMESPACE --ignore-not-found --wait=false
+                        fi
+                      done
+                      PENDING=$STILL_PENDING
+                      if [ -n "$PENDING" ]; then
+                        ATTEMPTS=$((ATTEMPTS + 1))
+                        sleep 5
+                      fi
+                    done
+                  }
+
+                  TEMP_REPLICAS=$((REPLICAS + SCALE_INCREMENT))
+                  if [ "$CURRENT_REPLICAS" -lt "$TEMP_REPLICAS" ]; then
+                    echo "Scaling up to $TEMP_REPLICAS replicas..."
+                    kubectl scale statefulset node -n $NAMESPACE --replicas=$TEMP_REPLICAS
+                  fi
+                  for i in $(seq $REPLICAS $((TEMP_REPLICAS - 1))); do
+                    POD="node-$i"
+                    until pod_exists $POD; do sleep 2; done
+                    echo "Waiting for $POD to become ready..."
+                    kubectl wait --for=condition=ready pod/$POD -n $NAMESPACE --timeout=30m
+                  done
+
+                  OLD_PODS=""
+                  for i in $(seq 0 $((REPLICAS - 1))); do
+                    POD="node-$i"
+                    if pod_exists $POD && [ "$(pod_revision $POD)" != "$UPDATE_REVISION" ]; then
+                      OLD_PODS="$OLD_PODS $POD"
+                    fi
+                  done
+                  echo "Replacing:$OLD_PODS"
+
+                  if [ -n "$OLD_PODS" ]; then
+                    drain replace $OLD_PODS
+                  fi
+                  for i in $(seq 0 $((REPLICAS - 1))); do
+                    POD="node-$i"
+                    until pod_exists $POD; do sleep 2; done
+                    wait_for_new_pod $POD
+                  done
+
+                  TEMP_PODS=""
+                  for i in $(seq $REPLICAS $((TEMP_REPLICAS - 1))); do
+                    TEMP_PODS="$TEMP_PODS node-$i"
+                  done
+                  echo "Draining temporary pods:$TEMP_PODS"
+                  drain keep $TEMP_PODS
 
                   echo "Scaling back down to $REPLICAS replicas..."
                   kubectl scale statefulset node -n $NAMESPACE --replicas=$REPLICAS

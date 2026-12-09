@@ -25,7 +25,11 @@ class CardVisibility {
     }
 
     isPublicRule(card) {
-        return OpenInformationLocations.includes(card.location) && !card.facedown;
+        return (
+            (OpenInformationLocations.includes(card.location) ||
+                this.game.pendingAttachments.get(card)?.revealed) &&
+            !card.facedown
+        );
     }
 
     isProphecyRule(card) {
@@ -45,7 +49,7 @@ class CardVisibility {
     }
 
     isControllerRule(card, player) {
-        return card.controller === player && (card.location !== 'draw deck' || player.showDeck);
+        return card.controller === player;
     }
 
     isSpectatorRule(card, player) {

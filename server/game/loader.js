@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const _ = require('underscore');
 
 function getDirectories(srcpath) {
     return fs.readdirSync(srcpath).filter(function (file) {
@@ -10,17 +9,17 @@ function getDirectories(srcpath) {
 
 module.exports = {
     loadCards: function (basePath, directory) {
-        var cards = {};
+        const cards = {};
 
-        _.each(getDirectories(directory), (dir) => {
-            var normalisedPath = path.join(directory, dir);
+        for (const dir of getDirectories(directory)) {
+            const normalisedPath = path.join(directory, dir);
 
-            _.each(fs.readdirSync(normalisedPath), (file) => {
-                var card = require('./cards/' + basePath + '/' + dir + '/' + file);
+            for (const file of fs.readdirSync(normalisedPath)) {
+                const card = require('./cards/' + basePath + '/' + dir + '/' + file);
 
                 cards[card.id] = card;
-            });
-        });
+            }
+        }
 
         return cards;
     }

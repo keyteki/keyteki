@@ -1,5 +1,4 @@
 const { randomUUID } = require('node:crypto');
-const _ = require('underscore');
 const crypto = require('crypto');
 
 const GameChat = require('./game/gamechat.js');
@@ -8,6 +7,7 @@ const logger = require('./log');
 class PendingGame {
     constructor(owner, details) {
         this.adaptive = details.adaptive;
+        this.allowBots = details.allowBots !== false;
         this.allowSpectators = details.allowSpectators;
         this.challonge = details.challonge;
         this.createdAt = new Date();
@@ -55,8 +55,12 @@ class PendingGame {
         return this.players[playerName];
     }
 
+    hasBot() {
+        return Object.values(this.players).some((player) => !player.left && player.user.isBot);
+    }
+
     getSaveState() {
-        let players = _.map(this.getPlayers(), (player) => {
+        const players = Object.values(this.getPlayers()).map((player) => {
             return {
                 houses: player.houses,
                 name: player.name,
@@ -120,16 +124,24 @@ class PendingGame {
     }
 
     isUserBlocked(user) {
-        return _.contains(this.owner.blockList, user.username.toLowerCase());
+        return (this.owner.blockList || []).includes(user.username.toLowerCase());
+    }
+
+    isFull() {
+        return Object.keys(this.players).length >= 2;
     }
 
     join(id, user, password) {
-        if (_.size(this.players) === 2 || this.started) {
+        if (this.isFull() || this.started) {
             return 'Game full';
         }
 
         if (this.isUserBlocked(user)) {
             return 'Cannot join game';
+        }
+
+        if (user.isBot && !this.allowBots) {
+            return 'This game does not allow bot opponents';
         }
 
         if (this.password) {
@@ -139,10 +151,14 @@ class PendingGame {
         }
 
         this.addMessage('{0} has joined the game', user.username);
+        if (user.isBot) {
+            this.addMessage('{0} is an AI bot, not a person', user.username);
+        }
+
         this.addPlayer(id, user);
 
         if (!this.isOwner(this.owner.username)) {
-            let otherPlayer = Object.values(this.players).find(
+            const otherPlayer = Object.values(this.players).find(
                 (player) => player.name !== this.owner.username
             );
 
@@ -182,7 +198,7 @@ class PendingGame {
     }
 
     leave(playerName) {
-        let player = this.getPlayerOrSpectator(playerName);
+        const player = this.getPlayerOrSpectator(playerName);
         if (!player) {
             return;
         }
@@ -207,7 +223,7 @@ class PendingGame {
     }
 
     disconnect(playerName) {
-        let player = this.getPlayerOrSpectator(playerName);
+        const player = this.getPlayerOrSpectator(playerName);
         if (!player) {
             return;
         }
@@ -228,7 +244,7 @@ class PendingGame {
     }
 
     chat(playerName, message) {
-        let player = this.getPlayerOrSpectator(playerName);
+        const player = this.getPlayerOrSpectator(playerName);
         if (!player) {
             return;
         }
@@ -239,7 +255,7 @@ class PendingGame {
     }
 
     selectDeck(playerName, deck) {
-        var player = this.getPlayerByName(playerName);
+        const player = this.getPlayerByName(playerName);
         if (!player) {
             return;
         }
@@ -254,13 +270,13 @@ class PendingGame {
 
     // interrogators
     isEmpty() {
-        return !_.any(this.getPlayersAndSpectators(), (player) =>
+        return !Object.values(this.getPlayersAndSpectators()).some((player) =>
             this.hasActivePlayer(player.name)
         );
     }
 
     isOwner(playerName) {
-        let player = this.players[playerName];
+        const player = this.players[playerName];
 
         if (!player || !player.owner) {
             return false;
@@ -271,7 +287,9 @@ class PendingGame {
 
     removeAndResetOwner(playerName) {
         if (this.isOwner(playerName)) {
-            let otherPlayer = _.find(this.players, (player) => player.name !== playerName);
+            const otherPlayer = Object.values(this.players).find(
+                (player) => player.name !== playerName
+            );
 
             if (otherPlayer) {
                 this.owner = otherPlayer.user;
@@ -298,7 +316,7 @@ class PendingGame {
             return true;
         }
 
-        let players = Object.values(this.players);
+        const players = Object.values(this.players);
         return (
             !this.owner.hasUserBlocked(user) &&
             !user.hasUserBlocked(this.owner) &&
@@ -308,20 +326,25 @@ class PendingGame {
 
     // Summary
     getSummary(activePlayer) {
-        let playerSummaries = {};
-        let playersInGame = _.filter(this.players, (player) => !player.left);
+        const playerSummaries = {};
+        const playersInGame = Object.values(this.players).filter((player) => !player.left);
 
-        _.each(playersInGame, (player) => {
+        for (const player of playersInGame) {
             let deck;
 
             if (activePlayer === player.name && player.deck && this.gameFormat !== 'sealed') {
                 deck = {
                     name: player.deck.name,
+                    record: player.deck.record,
                     selected: player.deck.selected,
                     status: player.deck.status
                 };
             } else if (player.deck) {
-                deck = { selected: player.deck.selected, status: player.deck.status };
+                deck = {
+                    record: player.deck.record,
+                    selected: player.deck.selected,
+                    status: player.deck.status
+                };
             } else {
                 deck = {};
             }
@@ -337,13 +360,14 @@ class PendingGame {
                 role: player.user.role,
                 wins: player.wins
             };
-        });
+        }
 
         return {
             adaptive: this.adaptive,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
+            full: this.isFull(),
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
             gameType: this.gameType,
@@ -373,27 +397,28 @@ class PendingGame {
     getStartGameDetails() {
         const players = {};
 
-        for (let playerDetails of Object.values(this.players)) {
+        for (const playerDetails of Object.values(this.players)) {
             const { name, user, ...rest } = playerDetails;
             players[name] = {
                 name,
-                user: user.getDetails(),
+                user: user.getGameNodeDetails(),
                 ...rest
             };
         }
 
         const spectators = {};
-        for (let spectatorDetails of Object.values(this.spectators)) {
+        for (const spectatorDetails of Object.values(this.spectators)) {
             const { name, user, ...rest } = spectatorDetails;
             spectators[name] = {
                 name,
-                user: user.getDetails(),
+                user: user.getGameNodeDetails(),
                 ...rest
             };
         }
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
@@ -406,7 +431,7 @@ class PendingGame {
             muteSpectators: this.muteSpectators,
             name: this.name,
             needsPassword: !!this.password,
-            owner: this.owner.getDetails(),
+            owner: this.owner.getGameNodeDetails(),
             players,
             previousWinner: this.previousWinner,
             showHand: this.showHand,

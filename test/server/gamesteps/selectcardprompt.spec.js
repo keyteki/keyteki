@@ -1,13 +1,12 @@
-const _ = require('underscore');
 const SelectCardPrompt = require('../../../server/game/gamesteps/selectcardprompt.js');
 
 describe.skip('the SelectCardPrompt', function () {
     function createCardSpy(properties = {}) {
-        let card = {
+        const card = {
             allowGameAction: vi.fn().mockReturnValue(true),
             getType: vi.fn().mockReturnValue('character')
         };
-        _.extend(card, properties);
+        Object.assign(card, properties);
         return card;
     }
 

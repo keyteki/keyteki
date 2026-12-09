@@ -22,7 +22,7 @@ describe('Gezrăhi Blacksmith', function () {
 
         it('lets the player draw a card', function () {
             this.player1.endTurn();
-            let handSize = this.player2.hand.length;
+            const handSize = this.player2.hand.length;
             this.player2.clickPrompt('Draw a card');
             expect(this.player2.hand.length).toBe(handSize + 1);
         });

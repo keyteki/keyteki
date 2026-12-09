@@ -23,7 +23,7 @@ describe('Ironyx Banner', function () {
             this.player1.play(this.ironyxBanner);
             this.player1.clickPrompt('Left');
             expect(this.ironyxBanner.location).toBe('play area');
-            let rebel = this.player1.inPlay[0];
+            const rebel = this.player1.inPlay[0];
             expect(rebel).toBe(this.deckCard);
             expect(rebel.name).toBe('Rebel');
             expect(rebel.armor).toBe(1);

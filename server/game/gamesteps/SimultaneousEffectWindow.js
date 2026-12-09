@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 const ForcedTriggeredAbilityWindow = require('./forcedtriggeredabilitywindow.js');
 
 class SimultaneousEffectWindow extends ForcedTriggeredAbilityWindow {
@@ -16,7 +14,7 @@ class SimultaneousEffectWindow extends ForcedTriggeredAbilityWindow {
     }
 
     filterChoices() {
-        let choices = this.choices.filter((choice) => choice.condition());
+        const choices = this.choices.filter((choice) => choice.condition());
         if (choices.length === 0) {
             return true;
         }
@@ -35,8 +33,8 @@ class SimultaneousEffectWindow extends ForcedTriggeredAbilityWindow {
             source: 'Order Simultaneous effects',
             activePromptTitle: 'Choose an effect to be resolved',
             waitingPromptTitle: 'Waiting for opponent',
-            choices: _.map(choices, (choice) => choice.title),
-            handlers: _.map(choices, (choice) => () => this.resolveEffect(choice))
+            choices: choices.map((choice) => choice.title),
+            handlers: choices.map((choice) => () => this.resolveEffect(choice))
         });
     }
 

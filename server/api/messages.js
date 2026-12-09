@@ -4,7 +4,7 @@ const ServiceFactory = require('../services/ServiceFactory.js');
 
 const logger = require('../log.js');
 
-let messageService = ServiceFactory.messageService();
+const messageService = ServiceFactory.messageService();
 
 module.exports.init = function (server) {
     server.delete(
@@ -12,7 +12,7 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         function (req, res) {
             if (!req.user.permissions || !req.user.permissions.canModerateChat) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             messageService

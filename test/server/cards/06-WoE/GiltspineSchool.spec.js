@@ -28,9 +28,9 @@ describe('Giltspine School', function () {
             this.player1.clickPrompt('Left');
             this.player1.clickPrompt('Left');
             expect(this.giltspineSchool.location).toBe('play area');
-            let priest1 = this.player1.inPlay[2];
-            let priest2 = this.player1.inPlay[1];
-            let priest3 = this.player1.inPlay[0];
+            const priest1 = this.player1.inPlay[2];
+            const priest2 = this.player1.inPlay[1];
+            const priest3 = this.player1.inPlay[0];
             expect(priest1.isToken()).toBe(true);
             expect(priest2.isToken()).toBe(true);
             expect(priest3.isToken()).toBe(true);
@@ -52,9 +52,9 @@ describe('Giltspine School', function () {
             this.player1.clickPrompt('Left');
             this.player1.clickPrompt('Left');
             expect(this.giltspineSchool.location).toBe('play area');
-            let priest1 = this.player1.inPlay[2];
-            let priest2 = this.player1.inPlay[1];
-            let priest3 = this.player1.inPlay[0];
+            const priest1 = this.player1.inPlay[2];
+            const priest2 = this.player1.inPlay[1];
+            const priest3 = this.player1.inPlay[0];
             this.player1.endTurn();
             expect(priest1.exhausted).toBe(true);
             expect(priest2.exhausted).toBe(true);
@@ -63,7 +63,7 @@ describe('Giltspine School', function () {
             this.player2.clickPrompt('brobnar');
             this.player2.play(this.pressGang);
             this.player2.clickPrompt('Left');
-            let grumpus = this.player2.inPlay[0];
+            const grumpus = this.player2.inPlay[0];
             this.player2.endTurn();
             expect(priest1.exhausted).toBe(true);
             expect(priest2.exhausted).toBe(true);

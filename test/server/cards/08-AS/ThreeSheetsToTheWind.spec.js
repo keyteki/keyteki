@@ -18,7 +18,7 @@ describe('Three Sheets to the Wind', function () {
         });
 
         it('should cause opponent to draw 3 cards, then discard one, return one to deck, and purge one', function () {
-            let deckLen = this.player2.player.deck.length;
+            const deckLen = this.player2.player.deck.length;
             this.player1.play(this.threeSheetsToTheWind);
             expect(this.player2.player.hand.length).toBe(1);
             expect(this.player2.player.deck.length).toBe(deckLen - 2);

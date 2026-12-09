@@ -1,5 +1,8 @@
 const fs = require('fs');
-const request = require('request');
+
+const { cardIdFromMasterVault } = require('./cardId');
+const { httpRequest, parseKeywords, parseStat, sortLocales, writePack } = require('./cardData');
+const { applyOverrides } = require('./overrides');
 
 // KeyForge API requires full BCP 47 locales (e.g. 'de-de'), not short codes
 const LANGUAGE_TO_API_LOCALE = {
@@ -30,48 +33,6 @@ function toApiLocale(language) {
     return `${language}-${language}`;
 }
 
-const ValidKeywords = [
-    'elusive',
-    'skirmish',
-    'taunt',
-    'deploy',
-    'alpha',
-    'omega',
-    'hazardous',
-    'assault',
-    'poison',
-    'splash-attack',
-    'treachery',
-    'versatile',
-    'entrench'
-];
-
-function httpRequest(url, options = {}) {
-    return new Promise((resolve, reject) => {
-        request(url, options, (err, res, body) => {
-            if (err) {
-                if (res) {
-                    err.statusCode = res.statusCode;
-                }
-
-                return reject(err);
-            }
-
-            if (res.statusCode !== 200) {
-                let err = new Error('Request failed');
-                if (res) {
-                    err.statusCode = res.statusCode;
-                    err.res = res;
-                }
-
-                return reject(err);
-            }
-
-            resolve(body);
-        });
-    });
-}
-
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -80,7 +41,7 @@ class KeyforgeApiToKeytekiConverter {
     async convert({ pathToPackFile, language, cyclePrefix, pagesToFetch }) {
         console.log('Loading ' + language + ' cards...');
 
-        let pack = JSON.parse(fs.readFileSync(pathToPackFile));
+        const pack = JSON.parse(fs.readFileSync(pathToPackFile));
 
         this.cyclePrefix = cyclePrefix;
 
@@ -109,7 +70,8 @@ class KeyforgeApiToKeytekiConverter {
 
         pack.cards = cards;
 
-        fs.writeFileSync(pathToPackFile, JSON.stringify(pack, null, 4) + '\n');
+        applyOverrides(pack.cards);
+        writePack(pathToPackFile, pack);
         console.log('Import of cards for', pack.name, 'has been completed.');
 
         if (result.pagesWithNewCards) {
@@ -123,16 +85,16 @@ class KeyforgeApiToKeytekiConverter {
         const apiUrl = 'https://www.keyforgegame.com/api/decks';
         const apiLocale = toApiLocale(language);
 
-        let packCardMap = pack.cards.reduce(function (map, obj) {
-            let cardKey = `${obj.number}/${obj.type}/${obj.house}/${obj.rarity.toLowerCase()}`;
+        const packCardMap = pack.cards.reduce(function (map, obj) {
+            const cardKey = `${obj.number}/${obj.type}/${obj.house}/${obj.rarity.toLowerCase()}`;
 
             map[cardKey] = obj;
             return map;
         }, {});
 
         let response;
-        let cards = {};
-        let pageErrors = [];
+        const cards = {};
+        const pageErrors = [];
         let pagesWithNewCards = null;
         let pageIteration;
 
@@ -154,11 +116,11 @@ class KeyforgeApiToKeytekiConverter {
                     });
                     responseReceived = true;
                 } catch (err) {
-                    let res = err.res;
+                    const res = err.res;
 
                     if (res && res.statusCode === 429) {
-                        let timeoutMatch = res.body.detail.match(/(\d+)/);
-                        let timeout = timeoutMatch[1] * 2;
+                        const timeoutMatch = res.body.detail.match(/(\d+)/);
+                        const timeout = timeoutMatch[1] * 2;
 
                         console.info(`API calls being throttled, sleeping for ${timeout} seconds`);
 
@@ -172,8 +134,8 @@ class KeyforgeApiToKeytekiConverter {
                 }
             }
 
-            let deckCount = response.count;
-            let totalPages = Math.ceil(deckCount / pageSize);
+            const deckCount = response.count;
+            const totalPages = Math.ceil(deckCount / pageSize);
             pageIteration = { type: 'full', totalPages };
             pagesWithNewCards = new Set();
 
@@ -181,7 +143,7 @@ class KeyforgeApiToKeytekiConverter {
             console.info(`Looking for ${pack.cardCount} cards`);
         }
 
-        let stupidCards = { MM341: true, MoMu324: true };
+        const stupidCards = { MM341: true, MoMu324: true };
 
         let pageNumbers;
         if (pageIteration.type === 'partial') {
@@ -201,11 +163,11 @@ class KeyforgeApiToKeytekiConverter {
                     { json: true, headers: { 'Accept-Language': apiLocale } }
                 );
             } catch (err) {
-                let res = err.res;
+                const res = err.res;
 
                 if (res && res.statusCode === 429) {
-                    let timeoutMatch = res.body.detail.match(/(\d+)/);
-                    let timeout = timeoutMatch[1] * 2;
+                    const timeoutMatch = res.body.detail.match(/(\d+)/);
+                    const timeout = timeoutMatch[1] * 2;
 
                     console.info(`API calls being throttled, sleeping for ${timeout} seconds`);
 
@@ -228,7 +190,7 @@ class KeyforgeApiToKeytekiConverter {
                 continue;
             }
 
-            for (let card of response._linked.cards) {
+            for (const card of response._linked.cards) {
                 // Fix the house of an anomalies and other special
                 // cards to brobnar so that we can test them until
                 // they get a real house
@@ -240,10 +202,10 @@ class KeyforgeApiToKeytekiConverter {
                     card.rarity = 'Special';
                 }
 
-                let cardKey = `${card.card_number}/${card.card_type}/${
+                const cardKey = `${card.card_number}/${card.card_type}/${
                     card.house
                 }/${card.rarity.toLowerCase()}`;
-                let stupidKey = pack.code + card.card_number;
+                const stupidKey = pack.code + card.card_number;
                 if (
                     !pack.ids.includes('' + card.expansion) ||
                     cards[cardKey] ||
@@ -265,28 +227,23 @@ class KeyforgeApiToKeytekiConverter {
 
                 if (language === 'en') {
                     newCard = {
-                        id: card.card_title
-                            .toLowerCase()
-                            .replace(/[?.!",“”]/gi, '')
-                            .replace(/[ '’]/gi, '-'),
+                        id: cardIdFromMasterVault(card),
                         name: card.card_title,
                         number: card.card_number,
                         image: card.front_image,
                         expansion: card.expansion,
                         house: card.house.toLowerCase().replace(' ', ''),
-                        keywords: this.parseKeywords(card.card_text),
+                        keywords: parseKeywords(card.card_text),
                         traits: !card.traits
                             ? []
                             : card.traits.split(' • ').map((trait) => trait.toLowerCase()),
                         type: normalizedCardType,
                         rarity: card.rarity,
-                        amber: card.amber === '' ? 0 : parseInt(card.amber),
-                        armor: normalizedCardType.startsWith('creature')
-                            ? card.armor !== ''
-                                ? parseInt(card.armor)
-                                : 0
+                        amber: parseStat(card.amber) || 0,
+                        armor: normalizedCardType.includes('creature')
+                            ? parseStat(card.armor) || 0
                             : null,
-                        power: card.power === '' ? null : parseInt(card.power),
+                        power: parseStat(card.power),
                         text: card.card_text,
                         locale: {
                             en: {
@@ -294,10 +251,6 @@ class KeyforgeApiToKeytekiConverter {
                             }
                         }
                     };
-
-                    if (newCard.rarity == 'Evil Twin') {
-                        newCard.id = newCard.id + '-evil-twin';
-                    }
                 } else {
                     // Append locale information
                     let type = card.card_type;
@@ -310,7 +263,7 @@ class KeyforgeApiToKeytekiConverter {
                         type = 'Creature';
                     }
 
-                    let cardKey = `${card.card_number}/${type.toLowerCase()}/${card.house
+                    const cardKey = `${card.card_number}/${type.toLowerCase()}/${card.house
                         .toLowerCase()
                         .replace(' ', '')}/${card.rarity.toLowerCase()}`;
                     newCard = packCardMap[cardKey];
@@ -331,13 +284,7 @@ class KeyforgeApiToKeytekiConverter {
                     };
                 }
 
-                // Sort locale by key
-                newCard.locale = Object.keys(newCard.locale)
-                    .sort()
-                    .reduce((newLocale, currentValue) => {
-                        newLocale[currentValue] = newCard.locale[currentValue];
-                        return newLocale;
-                    }, {});
+                newCard.locale = sortLocales(newCard.locale);
 
                 cards[cardKey] = newCard;
                 pageContributed = true;
@@ -362,7 +309,7 @@ class KeyforgeApiToKeytekiConverter {
             }
         }
 
-        for (let card of Object.values(cards)) {
+        for (const card of Object.values(cards)) {
             if (card.type === 'creature1') {
                 card.type = 'creature';
             } else if (card.type === 'creature2') {
@@ -371,7 +318,7 @@ class KeyforgeApiToKeytekiConverter {
                     card.id += '2';
                 }
 
-                let cardKey = `${card.number}/Creature1/${
+                const cardKey = `${card.number}/Creature1/${
                     card.house.charAt(0).toUpperCase() + card.house.slice(1)
                 }`;
 
@@ -403,7 +350,7 @@ class KeyforgeApiToKeytekiConverter {
                     h = 'Star Alliance';
                 }
 
-                let keys = [
+                const keys = [
                     `${card.number}/creature/${card.house}/rare`,
                     `${card.number}/Creature/${h}/rare`,
                     `${card.number}/Gigantic Creature Art/${h}/rare`,
@@ -412,7 +359,7 @@ class KeyforgeApiToKeytekiConverter {
                 ];
 
                 let topHalf = null;
-                for (let k of keys) {
+                for (const k of keys) {
                     if (cards[k]) {
                         topHalf = cards[k];
                         break;
@@ -440,23 +387,6 @@ class KeyforgeApiToKeytekiConverter {
                 ? Array.from(pagesWithNewCards).sort((a, b) => a - b)
                 : undefined
         };
-    }
-
-    parseKeywords(text) {
-        let lines = text.split(/[\n\r\v]/);
-        let potentialKeywords = [];
-
-        for (let line of lines) {
-            potentialKeywords = potentialKeywords.concat(
-                line.split('.').map((k) => k.toLowerCase().trim().replace(' ', ':'))
-            );
-        }
-
-        let printedKeywords = potentialKeywords.filter((potentialKeyword) => {
-            return ValidKeywords.some((keyword) => potentialKeyword.indexOf(keyword) === 0);
-        });
-
-        return printedKeywords;
     }
 }
 

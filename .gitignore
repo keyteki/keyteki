@@ -2,6 +2,7 @@ bower_components
 node_modules
 public/*
 !public/banner
+!public/email
 dist*
 typings
 coverage
@@ -9,7 +10,9 @@ coverage
 *.json
 !client/locales/*.json
 !master-vault-data/**/*.json
+!test/fixtures/**/*.json
 !server/game/chatCommands.json
+!client/dev/boardFixtures.json
 server/events.txt
 .DS_Store
 config/local*
@@ -21,6 +24,7 @@ mongodb
 keyteki-json-data
 
 /.idea/
+.eslintcache
 server/game/partialcards
 server/game/generatedcards
 
@@ -31,3 +35,4 @@ bin/
 obj/
 .env.development
 tmp/
+testoutput/

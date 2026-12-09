@@ -8,12 +8,9 @@ spec:
     serviceName: node
     # prettier-ignore
     replicas: {{ .Values.replicaCount }}
-    # Rolling update strategy: create new pods before terminating old ones
+    # Deploy Game Nodes replaces each pod once its games have finished
     updateStrategy:
-        type: RollingUpdate
-        rollingUpdate:
-            # prettier-ignore
-            partition: {{ .Values.updatePartition | default 0 }}
+        type: OnDelete
     podManagementPolicy: Parallel
     selector:
         matchLabels:
