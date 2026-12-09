@@ -261,9 +261,10 @@ describe('Wrapped', function () {
                 '2026-01-01',
                 '2026-12-15'
             );
-            expect(this.query).toHaveBeenCalledWith('DELETE FROM "UserWrapped" WHERE "Year" < $1', [
-                2026
-            ]);
+            expect(this.query).toHaveBeenCalledWith(
+                'DELETE FROM "UserWrapped" WHERE "Year" < $1',
+                [2026]
+            );
         });
 
         it("should only remove earlier years' snapshots when generating everyone's", async function () {

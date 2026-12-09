@@ -16,8 +16,8 @@ const sourceFiles = (dir) =>
             entry.isDirectory()
                 ? sourceFiles(path.join(dir, entry.name))
                 : /\.jsx?$/.test(entry.name)
-                ? [path.join(dir, entry.name)]
-                : []
+                  ? [path.join(dir, entry.name)]
+                  : []
         );
 
 const panels = ['ConnectionLost.jsx', 'MovablePanel.jsx', 'WaitingChip.jsx'];

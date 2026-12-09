@@ -118,7 +118,6 @@ const later = (apply) => {
 };
 
 const receiveMessage = (message, ...args) => {
-    // eslint-disable-next-line no-console
     console.info('[dev board]', message, ...args);
     if (server.lost) {
         return;

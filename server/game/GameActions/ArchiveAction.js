@@ -31,8 +31,8 @@ class ArchiveAction extends CardGameAction {
                 let player = this.owner
                     ? card.owner
                     : this.opponent
-                    ? context.player.opponent
-                    : context.player;
+                      ? context.player.opponent
+                      : context.player;
                 if (card.location === 'play area') {
                     event.leavesPlayEvent = context.game.getEvent(
                         EVENTS.onCardLeavesPlay,

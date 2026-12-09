@@ -37,12 +37,12 @@ const GameClock = ({ className }) => {
     const [icon, title] = ended
         ? [faFlagCheckered, t('Game over')]
         : !limit
-        ? [undefined, t('Time played')]
-        : seconds === 0
-        ? [faHourglassEnd, t('Time is up')]
-        : startedAt
-        ? [faHourglassHalf, t('Game time left')]
-        : [faHourglassStart, t('Game time left (starts after setup)')];
+          ? [undefined, t('Time played')]
+          : seconds === 0
+            ? [faHourglassEnd, t('Time is up')]
+            : startedAt
+              ? [faHourglassHalf, t('Game time left')]
+              : [faHourglassStart, t('Game time left (starts after setup)')];
 
     return (
         <span

@@ -79,8 +79,8 @@ const MotdAdmin = () => {
                         {isChanged
                             ? 'Not published yet'
                             : liveText
-                            ? 'This is the live message'
-                            : 'No message is showing'}
+                              ? 'This is the live message'
+                              : 'No message is showing'}
                     </span>
                     <div className='ms-auto flex gap-2'>
                         <Button

@@ -166,7 +166,9 @@
 }
 
 .shadow {
-    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    box-shadow:
+        0 0 12px rgba(0, 0, 0, 0.4),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 html,
@@ -518,10 +520,17 @@ pre {
     --base-shadow: 0 0 14px #00000073, inset 0 0 0 1px #ffffff1a;
     position: relative;
     border-radius: 8px;
-    box-shadow: 0 0 0 var(--ring-w) var(--c-ring), var(--extra-shadow), var(--base-shadow);
+    box-shadow:
+        0 0 0 var(--ring-w) var(--c-ring),
+        var(--extra-shadow),
+        var(--base-shadow);
     overflow: hidden;
     z-index: 10;
-    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease, scale 150ms ease;
+    transition:
+        transform 120ms ease,
+        box-shadow 120ms ease,
+        filter 120ms ease,
+        scale 150ms ease;
 }
 .game-card.small {
     --card-scale: var(--fit, var(--card-scale-small));
@@ -606,12 +615,18 @@ pre {
 }
 @keyframes ring-breathe {
     50% {
-        box-shadow: 0 0 0 var(--ring-w) #6dd889e6, 0 0 14px 3px #6dd88966, var(--base-shadow);
+        box-shadow:
+            0 0 0 var(--ring-w) #6dd889e6,
+            0 0 14px 3px #6dd88966,
+            var(--base-shadow);
     }
 }
 @keyframes ring-arrive {
     from {
-        box-shadow: 0 0 0 var(--ring-w) #0dcaf0, 0 0 18px 6px #0dcaf0e6, var(--base-shadow);
+        box-shadow:
+            0 0 0 var(--ring-w) #0dcaf0,
+            0 0 18px 6px #0dcaf0e6,
+            var(--base-shadow);
     }
 }
 [data-motion='off'] .game-card.selectable,
@@ -670,7 +685,9 @@ pre {
     font-size: 11px;
     line-height: 1;
     font-weight: 700;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    box-shadow:
+        0 0 0 2px rgba(0, 0, 0, 0.6),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.35);
     z-index: 3;
     pointer-events: none;
 }
@@ -1199,7 +1216,9 @@ pre {
 }
 .fight-target.over {
     background: color-mix(in oklab, var(--danger) 35%, transparent);
-    box-shadow: 0 0 0 3px var(--danger), 0 0 18px var(--danger);
+    box-shadow:
+        0 0 0 3px var(--danger),
+        0 0 18px var(--danger);
 }
 .flank-label {
     position: relative;
@@ -1504,11 +1523,14 @@ pre {
     position: relative;
     display: flex;
     border-radius: 9999px;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), 0 0 0 1px var(--color-ink-faint);
+    box-shadow:
+        0 2px 6px rgb(0 0 0 / 0.5),
+        0 0 0 1px var(--color-ink-faint);
     transition: box-shadow 160ms;
 }
 .player-stats.active .bar-avatar {
-    box-shadow: 0 0 0 2px var(--color-gold),
+    box-shadow:
+        0 0 0 2px var(--color-gold),
         0 0 10px color-mix(in oklab, var(--color-gold) 60%, transparent);
 }
 .bar-name {
@@ -1717,7 +1739,9 @@ pre {
     line-height: 1;
     color: #fff;
     -webkit-text-stroke: 1px #000;
-    text-shadow: 0 0 6px var(--color-danger-solid), 0 2px 4px #000;
+    text-shadow:
+        0 0 6px var(--color-danger-solid),
+        0 2px 4px #000;
 }
 .stat-image.amber {
     background-image: url('assets/img/amber.png');
@@ -2065,7 +2089,9 @@ span.stat-digit {
     height: calc(var(--card-base-height) * var(--prophecy-fit));
     border-radius: calc(var(--prophecy-fit) * 6px);
     box-shadow: 0 1px 4px #0007;
-    transition: opacity 150ms, box-shadow 150ms;
+    transition:
+        opacity 150ms,
+        box-shadow 150ms;
 }
 .prophecy-face img {
     display: block;
@@ -2078,7 +2104,8 @@ span.stat-digit {
     opacity: 0.55;
 }
 .prophecy-face.active {
-    box-shadow: 0 0 0 2px var(--color-gold),
+    box-shadow:
+        0 0 0 2px var(--color-gold),
         0 0 10px color-mix(in oklab, var(--color-gold) 60%, transparent);
 }
 .prophecy-face.can-activate {
@@ -2088,7 +2115,9 @@ span.stat-digit {
     box-shadow: 0 0 0 2px var(--color-select);
 }
 .prophecy-face.selected {
-    box-shadow: 0 0 0 3px var(--color-select), 0 0 10px var(--color-select);
+    box-shadow:
+        0 0 0 3px var(--color-select),
+        0 0 10px var(--color-select);
 }
 .prophecy-face.clickable {
     cursor: pointer;
@@ -2199,7 +2228,8 @@ button.prophecy-under::before {
     rotate: 180deg;
 }
 .tide-marker.can-raise img {
-    box-shadow: 0 0 0 2px var(--color-gold),
+    box-shadow:
+        0 0 0 2px var(--color-gold),
         0 0 14px color-mix(in oklab, var(--color-gold) 70%, transparent);
 }
 .tide-marker.as-pill {
@@ -2521,7 +2551,8 @@ button.prophecy-under::before {
 }
 .prompt-bar.selecting {
     border-color: var(--color-select);
-    box-shadow: 0 0 0 1px var(--color-select),
+    box-shadow:
+        0 0 0 1px var(--color-select),
         0 0 14px color-mix(in oklab, var(--color-select) 45%, transparent);
 }
 .prompt-track {
@@ -2621,7 +2652,9 @@ button.prophecy-under::before {
         #000 calc(100% - var(--log-fade-end)),
         transparent
     );
-    transition: --log-fade-start 250ms ease-out, --log-fade-end 250ms ease-out;
+    transition:
+        --log-fade-start 250ms ease-out,
+        --log-fade-end 250ms ease-out;
 }
 .log-fade[data-fade-start] {
     --log-fade-start: 1.5rem;

@@ -100,7 +100,7 @@ const ConnectionLost = () => {
         if (lost && online) {
             dispatch(gamesActions.reconnectNow());
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, [online]);
 
     if (!shown) {

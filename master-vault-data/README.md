@@ -2,13 +2,13 @@
 
 Card data used by The Crucible / keyteki.
 
--   `expansions.json` lists every expansion keyteki knows about, in release order. It drives the
-    expansion lists on the server and client, and the release date decides which printing of a
-    card is the latest.
--   `packs/` holds one file per expansion with cards, imported from the Master Vault API.
--   `overrides.json` corrects cards that Master Vault has wrong. Overrides are applied whenever
-    cards are imported, so fixes aren't lost when a pack is re-imported. Don't edit pack files by
-    hand: add an override with a `reason` instead.
+- `expansions.json` lists every expansion keyteki knows about, in release order. It drives the
+  expansion lists on the server and client, and the release date decides which printing of a
+  card is the latest.
+- `packs/` holds one file per expansion with cards, imported from the Master Vault API.
+- `overrides.json` corrects cards that Master Vault has wrong. Overrides are applied whenever
+  cards are imported, so fixes aren't lost when a pack is re-imported. Don't edit pack files by
+  hand: add an override with a `reason` instead.
 
 Card ids are derived from card titles by `src/cardId.js`, which deck import also uses.
 

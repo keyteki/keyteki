@@ -200,7 +200,7 @@ const GameMenu = ({ items: given, after }) => {
         const observer = new ResizeObserver(fit);
         observer.observe(row);
         return () => observer.disconnect();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, [itemsKey, manualMode]);
 
     const barButton = (item, measure = false) => {

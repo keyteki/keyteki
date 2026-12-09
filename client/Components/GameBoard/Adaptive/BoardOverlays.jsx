@@ -420,7 +420,7 @@ const BoardOverlays = ({ thisPlayer, otherPlayer, spectating, onButtonClick }) =
     const me = spectating ? null : thisPlayer;
     const prompt = me ? textOf(thisPlayer.promptTitle) : undefined;
     // 'Game over' is a rematch or continue request waiting on an answer
-    const buttons = endPrompts.includes(prompt) ? thisPlayer.buttons ?? [] : [];
+    const buttons = endPrompts.includes(prompt) ? (thisPlayer.buttons ?? []) : [];
     const question = prompt === 'Game over' ? thisPlayer.menuTitle : null;
 
     return createPortal(

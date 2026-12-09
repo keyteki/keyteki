@@ -1,4 +1,4 @@
-/* eslint-env node, browser */
+/* global document, window, getComputedStyle */
 // Screenshots of the dev board's fixtures (/dev/board) at each screen size and theme, with a report of anything
 // that scrolls and any page errors. Needs the dev server running.
 //

@@ -8,8 +8,8 @@ const Tag = ({ tone, className, children }) => (
             tone === 'warning'
                 ? 'border-warning/40 text-warning'
                 : tone === 'danger'
-                ? 'border-danger/40 text-danger'
-                : 'border-gold-hair text-ink-faint',
+                  ? 'border-danger/40 text-danger'
+                  : 'border-gold-hair text-ink-faint',
             className
         )}
     >

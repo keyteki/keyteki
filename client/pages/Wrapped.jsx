@@ -44,10 +44,10 @@ const Wrapped = () => {
                                   { year }
                               )
                             : error?.status === 410
-                            ? t("Your {{year}} Archon's Chronicle is no longer available.", {
-                                  year
-                              })
-                            : t("Your Archon's Chronicle could not be loaded.")
+                              ? t("Your {{year}} Archon's Chronicle is no longer available.", {
+                                    year
+                                })
+                              : t("Your Archon's Chronicle could not be loaded.")
                     }
                 />
             </div>

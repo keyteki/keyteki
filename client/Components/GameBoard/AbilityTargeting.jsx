@@ -45,8 +45,8 @@ const AbilityTargeting = (props) => {
     const overlapMargin = props.compact
         ? { marginLeft: '-0.75rem' }
         : count > 1
-        ? { marginLeft: `calc((100% - ${count} * 4rem) / ${count - 1})` }
-        : undefined;
+          ? { marginLeft: `calc((100% - ${count} * 4rem) / ${count - 1})` }
+          : undefined;
 
     return (
         <div className={`ability-targeting${props.compact ? ' compact' : ''}`}>

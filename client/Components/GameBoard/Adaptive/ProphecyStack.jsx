@@ -111,10 +111,10 @@ const ProphecyCard = ({
     const onClick = card.selectable
         ? () => onCardClick(card)
         : clickable
-        ? () => (hasMenu ? onToggleMenu(card.uuid) : onClickProphecy(card))
-        : active && under.length > 0 && onShowUnder
-        ? () => onShowUnder(card.uuid)
-        : undefined;
+          ? () => (hasMenu ? onToggleMenu(card.uuid) : onClickProphecy(card))
+          : active && under.length > 0 && onShowUnder
+            ? () => onShowUnder(card.uuid)
+            : undefined;
 
     const zoom = (shown) =>
         onMouseOver({

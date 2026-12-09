@@ -139,7 +139,8 @@
         position: absolute;
         inset: -0.125rem;
         pointer-events: none;
-        background: var(--gem-image) top left / 1rem no-repeat,
+        background:
+            var(--gem-image) top left / 1rem no-repeat,
             var(--gem-image) top right / 1rem no-repeat,
             var(--gem-image) bottom left / 1rem no-repeat,
             var(--gem-image) bottom right / 1rem no-repeat;

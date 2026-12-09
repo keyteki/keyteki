@@ -238,8 +238,8 @@ const TournamentLobby = () => {
                                                             {!game
                                                                 ? t('No game')
                                                                 : game.started
-                                                                ? t('In progress')
-                                                                : t('Waiting')}
+                                                                  ? t('In progress')
+                                                                  : t('Waiting')}
                                                         </Table.Cell>
                                                         <Table.Cell>
                                                             <div className='flex justify-end'>
