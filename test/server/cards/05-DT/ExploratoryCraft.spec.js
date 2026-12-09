@@ -16,7 +16,7 @@ describe('Exploratory Craft', function () {
         });
 
         it('should allow to use and select no cards and draw nothing', function () {
-            let startingHandSize = this.player1.hand.length;
+            const startingHandSize = this.player1.hand.length;
 
             this.player1.useAction(this.exploratoryCraft);
             expect(this.player1).toHavePromptButton('Done');
@@ -30,7 +30,7 @@ describe('Exploratory Craft', function () {
         });
 
         it('should allow to use and select 2 cards to exhaust and draw', function () {
-            let startingHandSize = this.player1.hand.length;
+            const startingHandSize = this.player1.hand.length;
 
             this.player1.useAction(this.exploratoryCraft);
             expect(this.player1).toHavePromptButton('Done');
@@ -46,7 +46,7 @@ describe('Exploratory Craft', function () {
         });
 
         it('should allow to use and select 3 cards to exhaust and draw', function () {
-            let startingHandSize = this.player1.hand.length;
+            const startingHandSize = this.player1.hand.length;
 
             this.player1.useAction(this.exploratoryCraft);
             expect(this.player1).toHavePromptButton('Done');
@@ -63,7 +63,7 @@ describe('Exploratory Craft', function () {
         });
 
         it('should not grant extra cards when those cards share a house', function () {
-            let startingHandSize = this.player1.hand.length;
+            const startingHandSize = this.player1.hand.length;
 
             this.player1.useAction(this.exploratoryCraft);
             expect(this.player1).toHavePromptButton('Done');
@@ -78,7 +78,7 @@ describe('Exploratory Craft', function () {
         });
 
         it('should not allow to select exhausted cards', function () {
-            let startingHandSize = this.player1.hand.length;
+            const startingHandSize = this.player1.hand.length;
 
             this.mother.exhaust();
 

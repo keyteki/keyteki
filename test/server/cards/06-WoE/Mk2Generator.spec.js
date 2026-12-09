@@ -27,7 +27,7 @@ describe('Mk.2 Generator', function () {
         it('should make a token creature', function () {
             this.player1.useAction(this.mk2Generator);
             this.player1.clickPrompt('Left');
-            let rebel = this.player1.inPlay[0];
+            const rebel = this.player1.inPlay[0];
             expect(rebel.name).toBe('Rebel');
             expect(rebel).toBe(this.deckCard);
             expect(rebel.exhausted).toBe(true);

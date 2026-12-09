@@ -27,10 +27,10 @@ let DeckListIcon;
 let MaverickIcon;
 let TCOIcon;
 let DefaultCard;
-let Tokens = {};
+const Tokens = {};
 let cacheLoaded = false;
 let cachePromise;
-let Rarities = {};
+const Rarities = {};
 
 const fontProps = {
     fontWeight: 600,
@@ -422,9 +422,9 @@ export const buildDeckList = async (
         2: { x: 562, y: 101 }
     };
 
-    let cardList = [];
-    let nonDeckCards = [];
-    let prophecyCards = [];
+    const cardList = [];
+    const nonDeckCards = [];
+    const prophecyCards = [];
 
     for (const { count, card } of deck.cards) {
         if (!card || card.isNonDeck) {
@@ -554,7 +554,7 @@ export const buildCardBack = async (
 
     const evil = deck.cards.some((card) => card.card && card.card.rarity === 'Evil Twin');
 
-    let hash = deck.name.split('').reduce(function (a, b) {
+    const hash = deck.name.split('').reduce(function (a, b) {
         a = (a << 5) - a + b.charCodeAt(0);
         return a & a;
     }, 0);

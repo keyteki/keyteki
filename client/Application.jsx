@@ -64,8 +64,8 @@ const Application = () => {
             setIncompatibleBrowser(true);
         } else {
             try {
-                let token = localStorage.getItem('token');
-                let refreshToken = localStorage.getItem('refreshToken');
+                const token = localStorage.getItem('token');
+                const refreshToken = localStorage.getItem('refreshToken');
                 if (refreshToken) {
                     const parsedToken = tryParseJSON(refreshToken);
                     if (parsedToken) {
@@ -118,11 +118,11 @@ const Application = () => {
             user &&
             activePlayer.name === user.username
         ) {
-            let oldTitle = document.title;
-            let msg = 'Alert!';
+            const oldTitle = document.title;
+            const msg = 'Alert!';
             let timeoutId = false;
 
-            let blink = function () {
+            const blink = function () {
                 document.title = document.title === msg ? oldTitle : msg;
 
                 if (document.hasFocus()) {

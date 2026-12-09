@@ -17,13 +17,13 @@ function pp(value) {
 // Add custom toString methods for better test output
 function formatObject(...keys) {
     return function () {
-        let properties = {};
-        for (let key of keys) {
+        const properties = {};
+        for (const key of keys) {
             if (key in this) {
                 properties[key] = this[key];
             }
         }
-        let formattedProperties = Object.entries(properties).map(
+        const formattedProperties = Object.entries(properties).map(
             ([key, value]) => key + ': ' + pp(value)
         );
         return this.constructor.name + '({ ' + formattedProperties.join(', ') + ' })';

@@ -9,13 +9,13 @@ function getDirectories(srcpath) {
 
 module.exports = {
     loadCards: function (basePath, directory) {
-        var cards = {};
+        const cards = {};
 
         for (const dir of getDirectories(directory)) {
-            var normalisedPath = path.join(directory, dir);
+            const normalisedPath = path.join(directory, dir);
 
             for (const file of fs.readdirSync(normalisedPath)) {
-                var card = require('./cards/' + basePath + '/' + dir + '/' + file);
+                const card = require('./cards/' + basePath + '/' + dir + '/' + file);
 
                 cards[card.id] = card;
             }

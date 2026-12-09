@@ -21,7 +21,7 @@ describe('Hapsis', function () {
         });
 
         it('should draw a card when it attacks and destroys a creature', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.chronus);
             expect(this.chronus.location).toBe('discard');
             expect(this.hapsis.damage).toBe(3);
@@ -32,7 +32,7 @@ describe('Hapsis', function () {
         it('should draw a card and ward when it is attacked and the attacker is destroyed', function () {
             this.player1.endTurn();
             this.player2.clickPrompt('logos');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player2.fightWith(this.chronus, this.hapsis);
             expect(this.chronus.location).toBe('discard');
             expect(this.hapsis.damage).toBe(3);
@@ -42,7 +42,7 @@ describe('Hapsis', function () {
 
         it('should not draw a card when it does not kill a creature', function () {
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.zenzizenzizenzic);
             expect(this.zenzizenzizenzic.location).toBe('play area');
             expect(this.zenzizenzizenzic.damage).toBe(3);
@@ -54,7 +54,7 @@ describe('Hapsis', function () {
         it('should not draw a card when it does not kill a creature due to ward', function () {
             this.chronus.ward();
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.chronus);
             expect(this.chronus.location).toBe('play area');
             expect(this.chronus.damage).toBe(0);
@@ -64,7 +64,7 @@ describe('Hapsis', function () {
         });
 
         it('should not draw a card when it kills by assault', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.eyegor);
             expect(this.eyegor.location).toBe('discard');
             expect(this.hapsis.damage).toBe(0);
@@ -84,7 +84,7 @@ describe('Hapsis', function () {
             this.player1.clickPrompt('logos');
 
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.zenzizenzizenzic);
             this.player1.clickCard(this.hapsis);
             this.player1.clickPrompt('Deal 2 damage');
@@ -97,7 +97,7 @@ describe('Hapsis', function () {
 
         it('should happen after destroyed effects', function () {
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.darkMinion);
             expect(this.player1).isReadyToTakeAction();
             expect(this.darkMinion.location).toBe('discard');
@@ -107,7 +107,7 @@ describe('Hapsis', function () {
         });
 
         it('should be destroyed when fighting harbinger', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.harbingerOfDoom);
             expect(this.harbingerOfDoom.location).toBe('discard');
             expect(this.hapsis.location).toBe('discard');
@@ -122,7 +122,7 @@ describe('Hapsis', function () {
             this.player1.clickPrompt('logos');
 
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.hapsis, this.eyegor);
             expect(this.eyegor.location).toBe('discard');
             expect(this.hapsis.damage).toBe(2);

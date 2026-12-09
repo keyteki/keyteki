@@ -22,7 +22,7 @@ describe('Ironyx Propaganda', function () {
         it('should make a token creature after reap', function () {
             this.player1.reap(this.tunk);
             this.player1.clickPrompt('Left');
-            let grunt = this.player1.inPlay[0];
+            const grunt = this.player1.inPlay[0];
             expect(grunt.name).toBe('Grunt');
             expect(grunt).toBe(this.deckCard);
             this.player1.endTurn();
@@ -31,7 +31,7 @@ describe('Ironyx Propaganda', function () {
         it('should make a token creature after fight', function () {
             this.player1.fightWith(this.tunk, this.lamindra);
             this.player1.clickPrompt('Left');
-            let grunt = this.player1.inPlay[0];
+            const grunt = this.player1.inPlay[0];
             expect(grunt).toBe(this.deckCard);
             expect(grunt.name).toBe('Grunt');
             this.player1.endTurn();

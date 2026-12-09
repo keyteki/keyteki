@@ -2,7 +2,7 @@ const ConfigService = require('../services/ConfigService');
 const WrappedEmailService = require('../services/WrappedEmailService');
 const { wrapAsync } = require('../util.js');
 
-let wrappedEmailService = new WrappedEmailService(new ConfigService());
+const wrappedEmailService = new WrappedEmailService(new ConfigService());
 
 module.exports.init = function (server) {
     // Used by the unsubscribe page, and by mail clients' one-click unsubscribe (RFC 8058), which POSTs to the

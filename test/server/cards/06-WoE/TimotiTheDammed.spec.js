@@ -53,7 +53,7 @@ describe('Timoti the Dammed', function () {
         it('should not stop forging once the tokens die', function () {
             this.player1.play(this.timotiTheDammed);
             this.player1.clickPrompt('Right');
-            let priest = this.player1.player.creaturesInPlay[1];
+            const priest = this.player1.player.creaturesInPlay[1];
             this.player1.endTurn();
             this.player2.clickPrompt('untamed');
             this.player2.fightWith(this.lupoTheScarred, priest);

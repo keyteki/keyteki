@@ -27,18 +27,18 @@ module.exports = {
      */
     query: async (text, params = []) => {
         logger.debug(text, params);
-        let res = await getPool().query(text, params);
+        const res = await getPool().query(text, params);
 
         return res.rows;
     },
     queryTran: async (client, text, params = []) => {
         logger.debug(text, params);
-        let res = await client.query(text, params);
+        const res = await client.query(text, params);
 
         return res.rows;
     },
     startTransaction: async () => {
-        let client = await getPool().connect();
+        const client = await getPool().connect();
 
         try {
             await client.query('BEGIN');

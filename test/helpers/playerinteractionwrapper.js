@@ -61,7 +61,7 @@ class PlayerInteractionWrapper {
      */
     set hand(cards = []) {
         //Move all cards in hand to the deck
-        var cardsInHand = this.hand;
+        const cardsInHand = this.hand;
         for (const card of cardsInHand) {
             this.moveCard(card, 'deck');
         }
@@ -137,7 +137,7 @@ class PlayerInteractionWrapper {
         this.player.deck = [];
 
         // Add cards in reverse order so first card ends up on top
-        let cards = this.mixedListToCardList(newContents, 'discard');
+        const cards = this.mixedListToCardList(newContents, 'discard');
         for (const card of [...cards].reverse()) {
             this.moveCard(card, 'deck');
         }
@@ -155,7 +155,7 @@ class PlayerInteractionWrapper {
         // Move cards to the discard in reverse order
         // (helps with referring to cards by index)
         for (const name of [...newContents].reverse()) {
-            var card = this.findCardByName(name, 'deck');
+            const card = this.findCardByName(name, 'deck');
             this.moveCard(card, 'discard');
         }
     }
@@ -165,11 +165,11 @@ class PlayerInteractionWrapper {
     }
 
     set archives(newContents = []) {
-        var cardsInArchives = this.archives;
+        const cardsInArchives = this.archives;
         for (const card of cardsInArchives) {
             this.moveCard(card, 'deck');
         }
-        let cards = this.mixedListToCardList(newContents, 'deck');
+        const cards = this.mixedListToCardList(newContents, 'deck');
         for (const card of cards) {
             this.moveCard(card, 'archives');
         }
@@ -237,7 +237,7 @@ class PlayerInteractionWrapper {
     }
 
     executeCommand(command) {
-        let args = command.split(' ');
+        const args = command.split(' ');
         if (this.game.chatCommands.executeCommand(this.player, args[0], args)) {
             this.game.checkGameState(true);
             this.game.continue();
@@ -276,7 +276,7 @@ class PlayerInteractionWrapper {
 
         let result = title.text;
         if (title.values) {
-            for (var key in title.values) {
+            for (const key in title.values) {
                 result = result.replace('{{' + key + '}}', title.values[key]);
             }
         }
@@ -285,11 +285,11 @@ class PlayerInteractionWrapper {
     }
 
     currentPrompt() {
-        let currentPrompt = this.player.currentPrompt();
+        const currentPrompt = this.player.currentPrompt();
 
         // Replace variable place holders
-        let menuTitle = this.replaceLocalizedValues(currentPrompt.menuTitle);
-        let promptTitle = this.replaceLocalizedValues(currentPrompt.promptTitle);
+        const menuTitle = this.replaceLocalizedValues(currentPrompt.menuTitle);
+        const promptTitle = this.replaceLocalizedValues(currentPrompt.promptTitle);
 
         currentPrompt.menuTitle = menuTitle;
         currentPrompt.promptTitle = promptTitle;
@@ -297,7 +297,7 @@ class PlayerInteractionWrapper {
     }
 
     get currentButtons() {
-        let buttons = this.currentPrompt().buttons;
+        const buttons = this.currentPrompt().buttons;
         return buttons.map((button) => this.replaceLocalizedValues(button));
     }
 
@@ -326,8 +326,8 @@ class PlayerInteractionWrapper {
     }
 
     formatPrompt() {
-        var prompt = this.currentPrompt();
-        var selectableCards = this.currentActionTargets;
+        const prompt = this.currentPrompt();
+        const selectableCards = this.currentActionTargets;
 
         if (!prompt) {
             return 'no prompt active';
@@ -353,7 +353,7 @@ class PlayerInteractionWrapper {
      * @param {?String} side - set to 'opponent' to search in opponent's cards
      */
     filterCardsByName(name, locations = 'any', side) {
-        var matchFunc = matchCardByNameAndPack(name);
+        const matchFunc = matchCardByNameAndPack(name);
         // So that function can accept either lists or single locations
         if (locations !== 'any') {
             if (!Array.isArray(locations)) {
@@ -362,8 +362,9 @@ class PlayerInteractionWrapper {
             // 'provinces' = ['province 1', 'province 2', etc.]
         }
 
+        let cards;
         try {
-            var cards = this.filterCards(
+            cards = this.filterCards(
                 (card) =>
                     matchFunc(card.cardData) &&
                     (locations === 'any' || locations.includes(card.location)),
@@ -386,12 +387,12 @@ class PlayerInteractionWrapper {
      *   @param {String} [side] - set to 'opponent' to search in opponent's cards
      */
     filterCards(condition, side) {
-        var player = this.player;
+        let player = this.player;
         if (side === 'opponent') {
             player = this.opponent;
         }
 
-        var cards = player.allCards.filter(condition);
+        const cards = player.allCards.filter(condition);
         if (cards.length === 0) {
             throw new Error(`Could not find any matching cards for ${player.name}`);
         }
@@ -423,7 +424,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPlayCreaturePrompt(menuTitle, creatureName) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             currentPrompt.menuTitle &&
@@ -434,7 +435,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPrompt(title) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             ((currentPrompt.menuTitle &&
@@ -445,7 +446,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPromptImage(imageID) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             currentPrompt.controls &&
@@ -459,8 +460,8 @@ class PlayerInteractionWrapper {
 
     clickPrompt(text, num = 0) {
         text = text.toString();
-        var currentPrompt = this.player.currentPrompt();
-        var promptButtons = currentPrompt.buttons.filter(
+        const currentPrompt = this.player.currentPrompt();
+        const promptButtons = currentPrompt.buttons.filter(
             (button) =>
                 this.replaceLocalizedValues(button).toString().toLowerCase() === text.toLowerCase()
         );
@@ -499,7 +500,7 @@ class PlayerInteractionWrapper {
             card = this.findCardByName(card);
         }
 
-        var items = card.getMenu().filter((item) => item.text === menuText);
+        const items = card.getMenu().filter((item) => item.text === menuText);
 
         if (items.length === 0) {
             throw new Error(`Card ${card.name} does not have a menu item "${menuText}"`);
@@ -511,8 +512,8 @@ class PlayerInteractionWrapper {
     }
 
     selectTrait(trait) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptControl = currentPrompt.controls.find(
+        const currentPrompt = this.player.currentPrompt();
+        const promptControl = currentPrompt.controls.find(
             (control) => control.type.toString().toLowerCase() === 'trait-name'
         );
 
@@ -530,8 +531,8 @@ class PlayerInteractionWrapper {
     }
 
     selectCardName(cardName) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptControl = currentPrompt.controls.find(
+        const currentPrompt = this.player.currentPrompt();
+        const promptControl = currentPrompt.controls.find(
             (control) => control.type.toString().toLowerCase() === 'card-name'
         );
 
@@ -549,8 +550,8 @@ class PlayerInteractionWrapper {
     }
 
     selectOption(option) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptButton = currentPrompt.buttons.find((button) => button.arg === option);
+        const currentPrompt = this.player.currentPrompt();
+        const promptButton = currentPrompt.buttons.find((button) => button.arg === option);
 
         if (!promptButton) {
             throw new Error(
@@ -678,7 +679,7 @@ class PlayerInteractionWrapper {
     }
 
     playUpgrade(upgrade, target) {
-        let card = this.clickCard(upgrade, 'hand');
+        const card = this.clickCard(upgrade, 'hand');
         this.clickPrompt('Play this upgrade');
         this.clickCard(target, 'play area');
         return card;
@@ -727,12 +728,12 @@ class PlayerInteractionWrapper {
         }
 
         // Yank all the non-string cards
-        var cardList = mixed.filter((card) => typeof card !== 'string');
+        const cardList = mixed.filter((card) => typeof card !== 'string');
         mixed = mixed.filter((card) => typeof card === 'string');
         // Find cards objects for the rest
         for (const card of mixed) {
             //Find only those cards that aren't already in the list
-            var cardObject = this.filterCardsByName(card, locations).find(
+            const cardObject = this.filterCardsByName(card, locations).find(
                 (card) => !cardList.includes(card)
             );
             if (!cardObject) {
@@ -746,8 +747,8 @@ class PlayerInteractionWrapper {
     }
 
     checkUnserializableGameState() {
-        let state = this.game.getState(this.player.name);
-        let results = detectBinary(state);
+        const state = this.game.getState(this.player.name);
+        const results = detectBinary(state);
 
         if (results.length !== 0) {
             throw new Error(
@@ -777,7 +778,7 @@ class PlayerInteractionWrapper {
     }
 
     makeTokenCreature() {
-        let card = this.player.deck[0];
+        const card = this.player.deck[0];
         this.game.actions
             .makeTokenCreature({
                 target: card,

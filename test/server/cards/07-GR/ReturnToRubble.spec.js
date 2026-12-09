@@ -15,8 +15,8 @@ describe('Return to Rubble', function () {
         });
 
         it('just shuffles discard into deck with fewer than 10 cards', function () {
-            let p1deck = this.player1.player.deck.length;
-            let p1discard = this.player1.player.discard.length;
+            const p1deck = this.player1.player.deck.length;
+            const p1discard = this.player1.player.discard.length;
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
             this.player1.play(this.returnToRubble);
@@ -31,8 +31,8 @@ describe('Return to Rubble', function () {
 
         it('destroys each creature if shuffling 10 cards', function () {
             this.player1.play(this.aStrongFeeling);
-            let p1deck = this.player1.player.deck.length;
-            let p1discard = this.player1.player.discard.length;
+            const p1deck = this.player1.player.deck.length;
+            const p1discard = this.player1.player.discard.length;
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
             this.player1.play(this.returnToRubble);
@@ -49,8 +49,8 @@ describe('Return to Rubble', function () {
         it('only shuffles 10 cards', function () {
             this.player1.play(this.aStrongFeeling);
             this.player1.play(this.replicativeGrowth);
-            let p1deck = this.player1.player.deck.length;
-            let p1discard = this.player1.player.discard.length;
+            const p1deck = this.player1.player.deck.length;
+            const p1discard = this.player1.player.discard.length;
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
             this.player1.play(this.returnToRubble);

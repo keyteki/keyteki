@@ -93,7 +93,7 @@ class Effect {
             return true;
         }
 
-        let effectOnSource = this.source.persistentEffects.some(
+        const effectOnSource = this.source.persistentEffects.some(
             (effect) => effect.ref && effect.ref.includes(this)
         );
         return (this.location === 'any' || !this.source.facedown) && effectOnSource;
@@ -106,7 +106,7 @@ class Effect {
             return stateChanged;
         } else if (typeof this.match === 'function') {
             // Get any targets which are no longer valid
-            let invalidTargets = this.targets.filter(
+            const invalidTargets = this.targets.filter(
                 (target) => !this.match(target, this.context) || !this.isValidTarget(target)
             );
             // Remove invalid targets
@@ -117,7 +117,7 @@ class Effect {
                 stateChanged = this.effect.recalculate(target) || stateChanged;
             }
             // Check for new targets
-            let newTargets = this.getTargets().filter(
+            const newTargets = this.getTargets().filter(
                 (target) => !this.targets.includes(target) && this.isValidTarget(target)
             );
             // Apply the effect to new targets

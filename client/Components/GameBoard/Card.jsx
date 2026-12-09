@@ -180,14 +180,14 @@ const CardView = ({
         }
 
         const scale = `var(--fit, ${getCardSizeMultiplier()})`;
-        let upgrades = card.upgrades.map((upgrade, index) => {
+        const upgrades = card.upgrades.map((upgrade, index) => {
             const rise = index + 1;
             // An exhausted creature is shorter than the upgrade behind it, which would show below it
             const below =
                 card.exhausted && !halfSize
                     ? cardUnit.height - cardUnit.width - rise * stackPeek
                     : 0;
-            let returnedupgrade = (
+            const returnedupgrade = (
                 <Card
                     key={upgrade.uuid}
                     source={source}
@@ -228,12 +228,12 @@ const CardView = ({
         // TODO: Right now it is assumed that all cards in the childCards array
         // are being placed underneath the current card. In the future there may
         // be other types of cards in this array and it should be filtered.
-        let underneathCards = card.childCards;
+        const underneathCards = card.childCards;
         if (!underneathCards || underneathCards.length === 0) {
             return;
         }
 
-        let maxCards = 1 + (underneathCards.length - 1) / 6;
+        const maxCards = 1 + (underneathCards.length - 1) / 6;
         return (
             <SquishableCardPanel
                 cardBack={cardBack}
@@ -287,9 +287,9 @@ const CardView = ({
         }
 
         const shouldMuteCannotPlay = !isSpectating && hasActiveHouse;
-        let statusClass = getStatusClass();
+        const statusClass = getStatusClass();
 
-        let cardClass = classNames(
+        const cardClass = classNames(
             'game-card',
             `card-type-${card.type}`,
             className,
@@ -315,10 +315,16 @@ const CardView = ({
                 taunt: card.taunt && source === 'play area'
             }
         );
-        let imageClass = classNames('card-image vertical', sizeClass, halfSize ? 'halfSize' : '', {
-            exhausted: orientation === 'exhausted' || card.exhausted || orientation === 'horizontal'
-        });
-        let image = card ? (
+        const imageClass = classNames(
+            'card-image vertical',
+            sizeClass,
+            halfSize ? 'halfSize' : '',
+            {
+                exhausted:
+                    orientation === 'exhausted' || card.exhausted || orientation === 'horizontal'
+            }
+        );
+        const image = card ? (
             <div className={imageClass}>
                 <CardImage card={card} cardBack={cardBack} halfSize={halfSize} />
             </div>

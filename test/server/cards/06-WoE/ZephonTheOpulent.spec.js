@@ -20,7 +20,7 @@ describe('Zephon the Opulent', function () {
             this.player1.clickPrompt('Right');
             this.player1.clickPrompt('Right');
 
-            let creatures = this.player1.player.creaturesInPlay;
+            const creatures = this.player1.player.creaturesInPlay;
 
             expect(creatures.length).toBe(3);
 
@@ -45,8 +45,8 @@ describe('Zephon the Opulent', function () {
         });
 
         it('should gain 3 amber', function () {
-            let AMBER_GAIN = 3;
-            let initial_amber = this.player1.amber;
+            const AMBER_GAIN = 3;
+            const initial_amber = this.player1.amber;
 
             this.player1.reap(this.zephonTheOpulent);
 

@@ -21,9 +21,9 @@ class DiscardTopOfDeckAction extends PlayerAction {
     }
 
     getEvent(player, context) {
-        let amount = Math.min(this.amount, player.deck.length);
+        const amount = Math.min(this.amount, player.deck.length);
         return super.createEvent(EVENTS.unnamedEvent, { player, context, amount }, (event) => {
-            let cards = player.deck.slice(0, event.amount);
+            const cards = player.deck.slice(0, event.amount);
             event.cards = cards;
             if (cards.length > 0 && this.chatMessage) {
                 context.game.addMessage(

@@ -20,7 +20,7 @@ describe('Reiteration', function () {
         });
 
         it('should draw 2 cards and put 2 cards on bottom of deck when played', function () {
-            let p1DeckLength = this.player1.deck.length;
+            const p1DeckLength = this.player1.deck.length;
             this.player1.play(this.reiteration);
             expect(this.player1).toBeAbleToSelect(this.flaxia);
             expect(this.player1).toBeAbleToSelect(this.searine);
@@ -50,8 +50,8 @@ describe('Reiteration', function () {
             this.player1.activateProphecy(this.overreach, this.reiteration);
             this.player1.endTurn();
             this.player2.clickPrompt('dis');
-            let p2HandLength = this.player2.hand.length;
-            let p2DiscardLength = this.player2.discard.length;
+            const p2HandLength = this.player2.hand.length;
+            const p2DiscardLength = this.player2.discard.length;
             this.player2.reap(this.emberImp);
             expect(this.player2.hand.length).toBe(p2HandLength - 2); // 4 initial - 2 discarded
             expect(this.player2.discard.length).toBe(p2DiscardLength + 2); // 2 initial + 2 discarded

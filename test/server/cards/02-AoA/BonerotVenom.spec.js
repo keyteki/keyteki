@@ -149,7 +149,7 @@ describe('Bonerot Venom', function () {
             expect(this.player1).toHavePrompt('Ganger Chieftain');
             expect(this.player1).toBeAbleToSelect(this.umbra);
             this.player1.clickCard(this.umbra);
-            let blypyp = this.player2.findCardByName('blypyp');
+            const blypyp = this.player2.findCardByName('blypyp');
             expect(this.player1).toBeAbleToSelect(blypyp);
             this.player1.clickCard(blypyp);
             expect(blypyp.location).toBe('discard');
@@ -198,7 +198,7 @@ describe('Bonerot Venom', function () {
             expect(this.player1).toHavePrompt('Ganger Chieftain');
             expect(this.player1).toBeAbleToSelect(this.mackTheKnife);
             this.player1.clickCard(this.mackTheKnife);
-            let blypyp = this.player2.findCardByName('blypyp');
+            const blypyp = this.player2.findCardByName('blypyp');
             expect(this.player1).toBeAbleToSelect(blypyp);
             this.player1.clickCard(blypyp);
             expect(blypyp.location).toBe('discard');

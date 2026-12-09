@@ -2,7 +2,7 @@ const SelectCardPrompt = require('../../../server/game/gamesteps/selectcardpromp
 
 describe.skip('the SelectCardPrompt', function () {
     function createCardSpy(properties = {}) {
-        let card = {
+        const card = {
             allowGameAction: vi.fn().mockReturnValue(true),
             getType: vi.fn().mockReturnValue('character')
         };

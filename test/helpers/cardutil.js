@@ -1,11 +1,11 @@
 const CardUtil = {
     matchCardByNameAndPack(labelOrName) {
-        var name = labelOrName;
-        var pack;
+        let name = labelOrName;
+        let pack;
         /* In throneteki, they have multiple cards with the same name,
         differentiated by what pack they came from
         */
-        var match = labelOrName.match(/^(.*)\s\((.*)\)$/);
+        const match = labelOrName.match(/^(.*)\s\((.*)\)$/);
         if (match) {
             name = match[1];
             pack = match[2];

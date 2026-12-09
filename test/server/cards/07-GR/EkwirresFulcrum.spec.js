@@ -14,7 +14,7 @@ describe('Ekwirres Fulcrum', function () {
         });
 
         it('can choose to do nothing', function () {
-            let p2hand = this.player2.player.hand.length;
+            const p2hand = this.player2.player.hand.length;
             this.player1.endTurn();
             this.player1.clickPrompt('Done');
             expect(this.player1.amber).toBe(1);
@@ -23,7 +23,7 @@ describe('Ekwirres Fulcrum', function () {
         });
 
         it('can choose to gain amber and opponent draw cards', function () {
-            let p2hand = this.player2.player.hand.length;
+            const p2hand = this.player2.player.hand.length;
             this.player1.endTurn();
             this.player1.clickCard(this.ekwirrĕSFulcrum);
             expect(this.player1.amber).toBe(2);
@@ -35,7 +35,7 @@ describe('Ekwirres Fulcrum', function () {
             this.player1.endTurn();
             this.player1.clickPrompt('Done');
             this.player2.clickPrompt('untamed');
-            let p1hand = this.player1.player.hand.length;
+            const p1hand = this.player1.player.hand.length;
             this.player2.endTurn();
             this.player2.clickCard(this.ekwirrĕSFulcrum);
             expect(this.player1.amber).toBe(1);

@@ -9,9 +9,9 @@ const DrawDeck = (props) => {
 
     const { cards, isMe, spectating } = props;
 
-    let hasCards = cards?.length !== 0;
+    const hasCards = cards?.length !== 0;
 
-    let drawDeck = (
+    const drawDeck = (
         <CardPileLink
             {...props}
             className='draw'

@@ -71,13 +71,13 @@ mockContext.event.context = mockContext;
 
 function expectLocalizedString(str) {
     if (isNaN(str)) {
-        let localeStr = str.text ? str.text : str;
+        const localeStr = str.text ? str.text : str;
         expect(localeEn[localeStr]).toBe(localeStr);
     }
 }
 
 function expectLocalizedPromptForSelect(gameAction) {
-    let gameActions = Array.isArray(gameAction) ? gameAction : [gameAction];
+    const gameActions = Array.isArray(gameAction) ? gameAction : [gameAction];
     for (const ga of gameActions) {
         if (ga.promptForSelect && ga.promptForSelect.activePromptTitle) {
             expectLocalizedString(ga.promptForSelect.activePromptTitle);

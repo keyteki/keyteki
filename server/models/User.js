@@ -186,7 +186,7 @@ class User {
 
     // Only what a game node needs to run a game; game nodes should never see emails, OAuth tokens etc.
     getGameNodeDetails() {
-        let user = Settings.getUserWithDefaultsSet({
+        const user = Settings.getUserWithDefaultsSet({
             id: this.userData.id,
             username: this.userData.username,
             emailHash: this.userData.emailHash,

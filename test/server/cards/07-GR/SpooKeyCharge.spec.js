@@ -14,7 +14,7 @@ describe('Spoo-key Charge', function () {
 
         it('does not forge if you are not haunted, but still shuffles', function () {
             this.player1.reap(this.dustPixie);
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.play(this.spooKeyCharge);
             expect(this.player1).isReadyToTakeAction();
             expect(this.spooKeyCharge.location).toBe('discard');
@@ -26,7 +26,7 @@ describe('Spoo-key Charge', function () {
         it('does not forge if you are haunted but without enough amber', function () {
             this.player1.clickCard(this.theCommonCold);
             this.player1.clickPrompt('Discard this card');
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.play(this.spooKeyCharge);
             expect(this.player1).isReadyToTakeAction();
             expect(this.spooKeyCharge.location).toBe('discard');
@@ -38,7 +38,7 @@ describe('Spoo-key Charge', function () {
 
         it('forges if you are haunted', function () {
             this.player1.play(this.theCommonCold);
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.play(this.spooKeyCharge);
             this.player1.forgeKey('Red');
             expect(this.player1.player.keys.red).toBe(true);

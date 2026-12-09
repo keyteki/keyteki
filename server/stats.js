@@ -12,26 +12,26 @@ const bannedDecks = [
     'khyrmn-hierophant-of-the-nihilistic-haunt'
 ];
 
-let db = monk(config.dbPath);
-let gameService = new GameService(db);
+const db = monk(config.dbPath);
+const gameService = new GameService(db);
 
-let start = new Date('2018-08-26T13:00:00');
-let end = new Date();
+const start = new Date('2018-08-26T13:00:00');
+const end = new Date();
 //console.info('Running stats between', args[0], 'and', args[1]);
 console.info('Running stats between', start, 'and', end);
 
 gameService
     .getAllGames(start, end)
     .then((games) => {
-        let rejected = { singlePlayer: 0, noWinner: 0, banned: 0, mirror: 0 };
+        const rejected = { singlePlayer: 0, noWinner: 0, banned: 0, mirror: 0 };
 
         console.info('' + games.length, 'total games');
 
-        let players = {};
-        let decks = {};
-        let fpWinRates = { first: 0, second: 0 };
-        let houses = {};
-        for (let house of Constants.Houses) {
+        const players = {};
+        const decks = {};
+        const fpWinRates = { first: 0, second: 0 };
+        const houses = {};
+        for (const house of Constants.Houses) {
             houses[house] = { name: house, wins: 0, losses: 0 };
         }
 
@@ -72,8 +72,8 @@ gameService
                     decks[player.deck] = { name: player.deck, wins: 0, losses: 0 };
                 }
 
-                var playerStat = players[player.name];
-                var deckStat = decks[player.deck];
+                const playerStat = players[player.name];
+                const deckStat = decks[player.deck];
 
                 if (player.name === game.winner) {
                     playerStat.wins++;
@@ -91,12 +91,12 @@ gameService
             }
         }
 
-        let winners = Object.values(players)
+        const winners = Object.values(players)
             .sort((a, b) => b.wins - a.wins)
             .slice(0, 10);
 
-        let winRates = winners.map((player) => {
-            let games = player.wins + player.losses;
+        const winRates = winners.map((player) => {
+            const games = player.wins + player.losses;
 
             return {
                 name: player.name,
@@ -106,10 +106,10 @@ gameService
             };
         });
 
-        let winRateStats = winRates.sort((a, b) => b.winRate - a.winRate).slice(0, 10);
+        const winRateStats = winRates.sort((a, b) => b.winRate - a.winRate).slice(0, 10);
 
-        let deckWinRates = Object.values(decks).map((deck) => {
-            let games = deck.wins + deck.losses;
+        const deckWinRates = Object.values(decks).map((deck) => {
+            const games = deck.wins + deck.losses;
 
             return {
                 name: deck.name,
@@ -119,8 +119,8 @@ gameService
             };
         });
 
-        let houseWinRates = Object.values(houses).map((house) => {
-            let games = house.wins + house.losses;
+        const houseWinRates = Object.values(houses).map((house) => {
+            const games = house.wins + house.losses;
 
             return {
                 name: house.name,
@@ -130,7 +130,7 @@ gameService
             };
         });
 
-        let deckWinRateStats = [...deckWinRates].sort((a, b) => b.winRate - a.winRate);
+        const deckWinRateStats = [...deckWinRates].sort((a, b) => b.winRate - a.winRate);
 
         console.info('### Top 10\n\nName | Number of wins\n----|----------------');
 

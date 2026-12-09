@@ -28,7 +28,7 @@ class ArchiveAction extends CardGameAction {
             EVENTS.onCardArchived,
             { card: card, context: context },
             (event) => {
-                let player = this.owner
+                const player = this.owner
                     ? card.owner
                     : this.opponent
                       ? context.player.opponent

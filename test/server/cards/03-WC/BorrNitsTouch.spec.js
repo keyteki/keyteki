@@ -24,11 +24,11 @@ describe("Borr Nit'sTouch", function () {
             // play Borr Nit's Touch before each test
             this.player1.play(this.borrNitSTouch);
 
-            for (let card of this.player1.player.hand) {
+            for (const card of this.player1.player.hand) {
                 this.player1.moveCard(card, 'deck');
             }
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 this.player2.moveCard(card, 'deck');
             }
         });

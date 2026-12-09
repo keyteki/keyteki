@@ -14,7 +14,7 @@ class EffectSource extends GameObject {
      * Applies an immediate effect which lasts until the end of the phase.
      */
     untilPhaseEnd(propertyFactory) {
-        var properties = propertyFactory(AbilityDsl);
+        const properties = propertyFactory(AbilityDsl);
         return this.addEffectToEngine(
             Object.assign({ duration: 'untilPhaseEnd', location: 'any' }, properties)
         );
@@ -24,14 +24,14 @@ class EffectSource extends GameObject {
      * Applies an immediate effect which lasts until the end of the turn.
      */
     untilPlayerTurnEnd(propertyFactory) {
-        var properties = propertyFactory(AbilityDsl);
+        const properties = propertyFactory(AbilityDsl);
         return this.addEffectToEngine(
             Object.assign({ duration: 'untilPlayerTurnEnd', location: 'any' }, properties)
         );
     }
 
     untilPlayerNextTurnStart(propertyFactory) {
-        let properties = propertyFactory(AbilityDsl);
+        const properties = propertyFactory(AbilityDsl);
         return this.addEffectToEngine(
             Object.assign({ duration: 'untilPlayerNextTurnStart', location: 'any' }, properties)
         );
@@ -42,7 +42,7 @@ class EffectSource extends GameObject {
      * `until` property for the effect has occurred.
      */
     lastingEffect(propertyFactory) {
-        let properties = propertyFactory(AbilityDsl);
+        const properties = propertyFactory(AbilityDsl);
         return this.addEffectToEngine(
             Object.assign({ duration: 'custom', location: 'any' }, properties)
         );
@@ -52,7 +52,7 @@ class EffectSource extends GameObject {
      * Applies a delayed effect
      */
     delayedEffect(propertyFactory) {
-        let effect = new DelayedEffect(this.game, this, propertyFactory(AbilityDsl));
+        const effect = new DelayedEffect(this.game, this, propertyFactory(AbilityDsl));
         this.game.effectEngine.addDelayedEffect(effect);
         return effect;
     }
@@ -61,7 +61,7 @@ class EffectSource extends GameObject {
      * Applies a terminal condition
      */
     terminalCondition(propertyFactory) {
-        let effect = new TerminalCondition(this.game, this, propertyFactory(AbilityDsl));
+        const effect = new TerminalCondition(this.game, this, propertyFactory(AbilityDsl));
         this.game.effectEngine.addTerminalCondition(effect);
         return effect;
     }
@@ -71,13 +71,11 @@ class EffectSource extends GameObject {
      * @param {Object} properties - properties for the effect - see Effects/Effect.js
      */
     addEffectToEngine(properties) {
-        let { effect, ...rest } = properties;
+        const { effect, ...rest } = properties;
         properties = rest;
-        if (!Array.isArray(effect)) {
-            effect = [effect];
-        }
+        const effects = Array.isArray(effect) ? effect : [effect];
 
-        return effect.map((factory) =>
+        return effects.map((factory) =>
             this.game.effectEngine.add(factory(this.game, this, properties))
         );
     }

@@ -94,7 +94,7 @@ describe('Knightapult', function () {
                 this.player1.clickPrompt('Play this artifact');
                 this.player1.clickPrompt('Left');
                 expect(this.exoShellSystem.exhausted).toBe(true);
-                let tokenCreature = this.player1.inPlay[0];
+                const tokenCreature = this.player1.inPlay[0];
                 expect(tokenCreature.isToken()).toBe(true);
                 expect(tokenCreature.exhausted).toBe(false);
                 this.player1.clickCard(this.holdfast);
@@ -190,7 +190,7 @@ describe('Knightapult', function () {
                 this.player1.clickPrompt('Left');
                 this.player1.clickCard(this.flaxia);
 
-                let tokenCreature = this.player1.inPlay[0];
+                const tokenCreature = this.player1.inPlay[0];
                 expect(tokenCreature.isToken()).toBe(true);
                 expect(tokenCreature.exhausted).toBe(false);
             });
@@ -214,7 +214,7 @@ describe('Knightapult', function () {
             it('not to be ready', function () {
                 this.player1.clickPrompt('Left');
 
-                let tokenCreature = this.player1.inPlay[0];
+                const tokenCreature = this.player1.inPlay[0];
                 expect(tokenCreature.isToken()).toBe(true);
                 expect(tokenCreature.exhausted).toBe(true);
             });
@@ -323,7 +323,7 @@ describe('Knightapult', function () {
                 this.player1.clickPrompt('Left');
                 this.player1.clickPrompt('Left');
 
-                let alakaToken = this.player2.inPlay[0];
+                const alakaToken = this.player2.inPlay[0];
                 expect(alakaToken.isToken()).toBe(true);
                 expect(alakaToken.exhausted).toBe(true);
             });

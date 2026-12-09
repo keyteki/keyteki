@@ -191,7 +191,7 @@ class CardService {
             return this.cardCache;
         }
 
-        let redisCards = await this.redis.get('cards');
+        const redisCards = await this.redis.get('cards');
         if (redisCards) {
             logger.info('Found cached cards in redis');
 
@@ -221,7 +221,7 @@ class CardService {
             return this.cardExpansionCache[expansionId];
         }
 
-        let redisCards = await this.redis.get(`cards:${expansionId}`);
+        const redisCards = await this.redis.get(`cards:${expansionId}`);
         if (redisCards) {
             logger.info(`Found cached cards for ${expansionId} in redis`);
 
@@ -310,7 +310,7 @@ class CardService {
     }
 
     mapCard(card, languages, options, locale) {
-        let retCard = {
+        const retCard = {
             id: card.CardId,
             name: card.Name,
             type: card.Type,
@@ -323,7 +323,7 @@ class CardService {
             locale: locale
         };
 
-        for (let language of languages) {
+        for (const language of languages) {
             retCard.locale[language.Locale] = { name: language.Name };
         }
 

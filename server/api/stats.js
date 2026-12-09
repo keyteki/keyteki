@@ -4,8 +4,8 @@ const UserStatsService = require('../services/UserStatsService.js');
 const WrappedService = require('../services/WrappedService.js');
 const { wrapAsync } = require('../util.js');
 
-let userStatsService = new UserStatsService();
-let wrappedService = new WrappedService();
+const userStatsService = new UserStatsService();
+const wrappedService = new WrappedService();
 
 module.exports.init = function (server) {
     server.get(

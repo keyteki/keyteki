@@ -84,7 +84,7 @@ class UserService extends EventEmitter {
 
     // throwOnError, for callers that must not take a failed lookup for a missing user or token
     async getFullUserByUsername(username, options = {}) {
-        let user = await this.getUserByUsername(username, options);
+        const user = await this.getUserByUsername(username, options);
 
         if (!user) {
             return user;
@@ -126,7 +126,7 @@ class UserService extends EventEmitter {
             return null;
         }
 
-        let user = this.getUserFromDbUser(rows[0]);
+        const user = this.getUserFromDbUser(rows[0]);
 
         if (!user) {
             return user;
@@ -154,7 +154,7 @@ class UserService extends EventEmitter {
     }
 
     async addUser(user) {
-        let ret = await db.query(
+        const ret = await db.query(
             'INSERT INTO "Users" ' +
                 '("Username", "Password", "Email", "Registered", "RegisterIp", "Settings_Avatar", "Verified", "ActivationToken", "ActivationTokenExpiry") VALUES ' +
                 '($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING "Id"',
@@ -420,7 +420,7 @@ class UserService extends EventEmitter {
     }
 
     async clearUserSessions(username) {
-        let user = await this.getFullUserByUsername(username);
+        const user = await this.getFullUserByUsername(username);
 
         if (!user) {
             throw 'User not found';
@@ -438,16 +438,16 @@ class UserService extends EventEmitter {
     }
 
     async addRefreshToken(user, token, ip) {
-        let expiration = moment().utc().add(1, 'months');
-        let hmac = crypto.createHmac(
+        const expiration = moment().utc().add(1, 'months');
+        const hmac = crypto.createHmac(
             'sha512',
             this.configService.getValueForSection('lobby', 'hmacSecret')
         );
 
-        let tokenId = crypto.randomUUID();
+        const tokenId = crypto.randomUUID();
 
-        let encodedToken = hmac.update(`REFRESH ${user.username} ${tokenId}`).digest('hex');
-        let res = await db.query(
+        const encodedToken = hmac.update(`REFRESH ${user.username} ${tokenId}`).digest('hex');
+        const res = await db.query(
             'INSERT INTO "RefreshToken" ("UserId", "Token", "TokenId", "Expiry", "Ip", "LastUsed") VALUES ($1, $2, $3, $4, $5, $6) RETURNING "Id"',
             [user.id, encodedToken, tokenId, expiration, ip, new Date()]
         );
@@ -460,18 +460,20 @@ class UserService extends EventEmitter {
     }
 
     verifyRefreshToken(username, refreshToken, suppliedToken) {
-        let hmac = crypto.createHmac(
+        const hmac = crypto.createHmac(
             'sha512',
             this.configService.getValueForSection('lobby', 'hmacSecret')
         );
-        let encodedToken = hmac.update(`REFRESH ${username} ${refreshToken.tokenId}`).digest('hex');
+        const encodedToken = hmac
+            .update(`REFRESH ${username} ${refreshToken.tokenId}`)
+            .digest('hex');
 
         if (encodedToken !== refreshToken.token) {
             return false;
         }
 
-        let supplied = Buffer.from(typeof suppliedToken === 'string' ? suppliedToken : '');
-        let stored = Buffer.from(encodedToken);
+        const supplied = Buffer.from(typeof suppliedToken === 'string' ? suppliedToken : '');
+        const stored = Buffer.from(encodedToken);
         if (supplied.length !== stored.length || !crypto.timingSafeEqual(supplied, stored)) {
             return false;
         }
@@ -533,11 +535,11 @@ class UserService extends EventEmitter {
     }
 
     async setSupporterStatus(userId, isSupporter) {
-        let supporterRoles = await db.query(
+        const supporterRoles = await db.query(
             'SELECT 1 FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId" WHERE "UserId" = $1 AND r."Name" = \'Supporter\'',
             [userId]
         );
-        let isExistingSupporter = supporterRoles && supporterRoles.length > 0;
+        const isExistingSupporter = supporterRoles && supporterRoles.length > 0;
 
         if (isExistingSupporter && !isSupporter) {
             try {
@@ -757,7 +759,7 @@ class UserService extends EventEmitter {
     }
 
     mapPermissions(permissions) {
-        let ret = {
+        const ret = {
             canEditNews: false,
             canManageUsers: false,
             canManagePermissions: false,
@@ -778,7 +780,7 @@ class UserService extends EventEmitter {
             keepsSupporterWithNoPatreon: false
         };
 
-        for (let permission of permissions) {
+        for (const permission of permissions) {
             switch (permission.Name) {
                 case 'NewsManager':
                     ret.canEditNews = true;

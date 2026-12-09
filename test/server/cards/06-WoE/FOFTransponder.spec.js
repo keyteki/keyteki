@@ -27,7 +27,7 @@ describe('FOF Transponder', function () {
             expect(this.helmsmanSpears.location).toBe('discard');
             expect(this.fofTransponder.location).toBe('play area');
             expect(this.player1.player.creaturesInPlay.length).toBe(1);
-            let token = this.player1.player.creaturesInPlay[0];
+            const token = this.player1.player.creaturesInPlay[0];
             expect(token.upgrades).toContain(this.fofTransponder);
             expect(this.player1).isReadyToTakeAction();
         });
@@ -41,7 +41,7 @@ describe('FOF Transponder', function () {
             expect(this.helmsmanSpears.location).toBe('discard');
             expect(this.fofTransponder.location).toBe('play area');
             expect(this.player1.player.creaturesInPlay.length).toBe(1);
-            let token = this.player1.player.creaturesInPlay[0];
+            const token = this.player1.player.creaturesInPlay[0];
             expect(token.upgrades).toContain(this.fofTransponder);
             expect(this.player2).isReadyToTakeAction();
         });
@@ -58,8 +58,8 @@ describe('FOF Transponder', function () {
             expect(this.fofTransponder.location).toBe('play area');
             expect(this.fofTransponder2.location).toBe('play area');
             expect(this.player1.player.creaturesInPlay.length).toBe(2);
-            let token1 = this.player1.player.creaturesInPlay[0];
-            let token2 = this.player1.player.creaturesInPlay[1];
+            const token1 = this.player1.player.creaturesInPlay[0];
+            const token2 = this.player1.player.creaturesInPlay[1];
             expect(token1.upgrades).toContain(this.fofTransponder);
             expect(token2.upgrades).toContain(this.fofTransponder2);
             expect(this.player1).isReadyToTakeAction();

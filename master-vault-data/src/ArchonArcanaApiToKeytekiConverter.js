@@ -16,7 +16,7 @@ class ArchonArcanaApiToKeytekiConverter {
     async convert({ pathToPackFile, language, setName }) {
         console.log('Loading ' + language + ' cards...');
 
-        let pack = JSON.parse(fs.readFileSync(pathToPackFile));
+        const pack = JSON.parse(fs.readFileSync(pathToPackFile));
 
         let cards;
         try {
@@ -51,7 +51,7 @@ class ArchonArcanaApiToKeytekiConverter {
             'CardData.SearchText,CardData.SearchFlavorText,CardData.Traits,CardData.Armor,CardData.Source,CardData.Amber,' +
             'CardData._rowID&limit=500&offset=0&order_by=CardNumber';
 
-        let packCardMap = pack.cards.reduce(function (map, obj) {
+        const packCardMap = pack.cards.reduce(function (map, obj) {
             map[obj.number] = obj;
             return map;
         }, {});
@@ -65,14 +65,14 @@ class ArchonArcanaApiToKeytekiConverter {
             return;
         }
 
-        let cards = {};
+        const cards = {};
         let generatedNumber = 900;
-        let generatedNumberCards = {};
+        const generatedNumberCards = {};
 
         console.log(`Loading ${response.cargoquery.length} cards for ${setName}`);
 
-        for (let el of response.cargoquery) {
-            let card = el.title;
+        for (const el of response.cargoquery) {
+            const card = el.title;
 
             if (!card.Name) {
                 continue;
@@ -106,7 +106,7 @@ class ArchonArcanaApiToKeytekiConverter {
             let newCard = null;
 
             if (language === 'en') {
-                let cardText = !card.SearchText
+                const cardText = !card.SearchText
                     ? ''
                     : card.SearchText.replace(/&lt;/gi, '<')
                           .replace(/&gt;/gi, '>')

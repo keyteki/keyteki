@@ -23,6 +23,8 @@ const config: Linter.Config[] = [
         },
         rules: {
             curly: ['error', 'all'],
+            'no-var': 'error',
+            'prefer-const': 'error',
             // The new JSX transform doesn't need React in scope, but most components still import it.
             'no-unused-vars': ['error', { caughtErrors: 'none', varsIgnorePattern: '^React$' }],
             // TODO: rules new since ESLint 7, off until the codebase is fixed

@@ -19,7 +19,7 @@ describe('Sleight', function () {
         });
 
         it('should shuffle all creatures into their owners deck when destroyed', function () {
-            let shuffled = [];
+            const shuffled = [];
             this.player2.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
             this.player1.fightWith(this.sleight, this.krump);
             expect(shuffled).toContain(this.player1.player);
@@ -55,7 +55,7 @@ describe('Sleight', function () {
             this.player1.activateProphecy(this.overreach, this.sleight);
             this.player1.endTurn();
             this.player2.clickPrompt('shadows');
-            let shuffled = [];
+            const shuffled = [];
             this.player2.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
             this.player2.reap(this.mooncurser);
             // There are 2 enemy Shadows creatures, so 2 friendly creatures should be shuffled

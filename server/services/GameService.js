@@ -110,7 +110,7 @@ class GameService {
     }
 
     async findByUserName(username) {
-        let games = await this.games.aggregate([
+        const games = await this.games.aggregate([
             {
                 $lookup: {
                     from: 'decks',
@@ -153,13 +153,13 @@ class GameService {
                 game.decks[1]
             ) {
                 if (game.players[1].name === username) {
-                    let opponent = game.players[0];
+                    const opponent = game.players[0];
                     game.players[0] = game.players[1];
                     game.players[1] = opponent;
                 }
 
                 if (game.players[0].deck === game.decks[1].identity) {
-                    let oppDeck = game.decks[0];
+                    const oppDeck = game.decks[0];
                     game.decks[0] = game.decks[1];
                     game.decks[1] = oppDeck;
                 }

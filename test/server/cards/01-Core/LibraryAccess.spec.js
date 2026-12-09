@@ -12,7 +12,7 @@ describe('Library Access', function () {
         });
 
         it('should draw a card after playing another card and purge itself', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.play(this.libraryAccess);
             expect(this.libraryAccess.location).toBe('purged');
             expect(this.player1.hand.length).toBe(handSize - 1);
