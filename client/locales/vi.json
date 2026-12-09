@@ -728,6 +728,7 @@
     "Starting": "Đang bắt đầu",
     "vs": "vs",
     "The server did not answer. Please try again.": "Máy chủ không phản hồi. Vui lòng thử lại.",
+    "Your session has expired. Please log in again.": "Phiên của bạn đã hết hạn. Vui lòng đăng nhập lại.",
     "Looking for players": "Đang tìm người chơi",
     "No games are looking for players. Start one with New Game.": "Không có ván nào đang tìm người chơi. Hãy tạo một ván bằng Ván mới.",
     "Being played": "Đang chơi",

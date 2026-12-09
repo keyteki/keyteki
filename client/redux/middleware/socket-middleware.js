@@ -29,6 +29,9 @@ let gameChannel;
 let resyncing = false;
 let clockTimer;
 const clockEvery = 30000;
+let lobbyPingTimer;
+let lobbyLoginLost = false;
+const lobbyPingEvery = 10000;
 const patcher = jsondiffpatch.create({
     objectHash: (obj, index) => {
         return obj.uuid || obj.name || obj.id || obj._id || '$$index:' + index;
@@ -53,21 +56,43 @@ const lobbyMessages = [
     'gameerror'
 ];
 
+const refreshAndAuthenticateLobbySocket = (store) => {
+    store
+        .dispatch(api.endpoints.verifyAuthentication.initiate(undefined, { forceRefetch: true }))
+        .unwrap()
+        .then(() => {
+            store.dispatch(lobbyAuthenticateRequested());
+        })
+        .catch(() => {});
+};
+
+// The lobby says who it has this socket logged in as, so a login it has lost is noticed
+const pingLobby = (store) => {
+    const socket = lobbySocket;
+    if (!socket?.connected) {
+        return;
+    }
+
+    const sent = Date.now();
+    socket.volatile.emit('ping', (reply) => {
+        if (socket !== lobbySocket) {
+            return;
+        }
+        store.dispatch(lobbyActions.responseTimeReceived(Date.now() - sent));
+
+        // A login just sent may still be looking the user up
+        const { auth } = store.getState();
+        const lost = !!auth.token && !reply?.username;
+        if (lost && lobbyLoginLost) {
+            refreshAndAuthenticateLobbySocket(store);
+        }
+        lobbyLoginLost = lost;
+    });
+};
+
 export const socketMiddleware = (store) => (next) => (action) => {
     const result = next(action);
     const state = store.getState();
-    const refreshAndAuthenticateLobbySocket = () => {
-        const verifyRequest = store.dispatch(
-            api.endpoints.verifyAuthentication.initiate(undefined, { forceRefetch: true })
-        );
-
-        verifyRequest
-            .unwrap()
-            .then(() => {
-                store.dispatch(lobbyAuthenticateRequested());
-            })
-            .catch(() => {});
-    };
 
     if (lobbyConnectRequested.match(action)) {
         if (lobbySocket && lobbySocket.connected) {
@@ -93,12 +118,13 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
         store.dispatch(lobbyActions.connecting({ socket: lobbySocket }));
 
-        lobbySocket.on('pong', (responseTime) => {
-            store.dispatch(lobbyActions.responseTimeReceived(responseTime));
-        });
+        clearInterval(lobbyPingTimer);
+        lobbyPingTimer = setInterval(() => pingLobby(store), lobbyPingEvery);
 
         lobbySocket.on('connect', () => {
             store.dispatch(lobbyActions.connected());
+            lobbyLoginLost = false;
+            pingLobby(store);
 
             // The token can be renewed while connecting, when there is no connection to send it on
             const { token } = store.getState().auth;
@@ -178,7 +204,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
         });
 
         lobbySocket.on('authfailed', () => {
-            refreshAndAuthenticateLobbySocket();
+            refreshAndAuthenticateLobbySocket(store);
         });
 
         lobbySocket.on('nodestatus', (status) => {
@@ -196,6 +222,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
     }
 
     if (lobbyDisconnectRequested.match(action)) {
+        clearInterval(lobbyPingTimer);
         if (lobbySocket) {
             lobbySocket.closing = true;
             lobbySocket.disconnect();

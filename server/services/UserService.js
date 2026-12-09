@@ -60,7 +60,7 @@ class UserService extends EventEmitter {
         return rows && rows.length > 0;
     }
 
-    async getUserByUsername(username) {
+    async getUserByUsername(username, { throwOnError = false } = {}) {
         let rows;
 
         try {
@@ -69,6 +69,9 @@ class UserService extends EventEmitter {
             ]);
         } catch (err) {
             logger.error('Failed to lookup user', err);
+            if (throwOnError) {
+                throw err;
+            }
             return null;
         }
 
@@ -79,14 +82,15 @@ class UserService extends EventEmitter {
         return this.getUserFromDbUser(rows[0]);
     }
 
-    async getFullUserByUsername(username) {
-        let user = await this.getUserByUsername(username);
+    // throwOnError, for callers that must not take a failed lookup for a missing user or token
+    async getFullUserByUsername(username, options = {}) {
+        let user = await this.getUserByUsername(username, options);
 
         if (!user) {
             return user;
         }
 
-        await this.populatedLinkedUserDetails(user);
+        await this.populatedLinkedUserDetails(user, options);
 
         return new User(user);
     }
@@ -599,12 +603,15 @@ class UserService extends EventEmitter {
         return { username: anonymizedUsername, email: anonymizedEmail };
     }
 
-    async populatedLinkedUserDetails(user) {
+    async populatedLinkedUserDetails(user, { throwOnError = false } = {}) {
         let tokens;
         try {
             tokens = await db.query('SELECT * FROM "RefreshToken" WHERE "UserId" = $1', [user.id]);
         } catch (err) {
             logger.error('Failed to lookup tokens for user', err);
+            if (throwOnError) {
+                throw err;
+            }
         }
 
         if (tokens) {

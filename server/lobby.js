@@ -390,6 +390,13 @@ class Lobby {
         socket.on('authenticate', this.onAuthenticated.bind(this));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
 
+        // Answered for guests too, as the reply is how a client finds its login has been lost
+        ioSocket.on('ping', (callback) => {
+            if (typeof callback === 'function') {
+                callback({ username: socket.user?.username });
+            }
+        });
+
         this.sockets[ioSocket.id] = socket;
 
         if (socket.user) {

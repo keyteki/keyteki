@@ -52,7 +52,7 @@ const refresh = async (store) => {
                     setAuthTokens({ token: result.token, refreshToken, user: result.user })
                 );
             } else {
-                store.dispatch(authActions.clearAuthTokens());
+                store.dispatch(authActions.clearAuthTokens({ expired: true }));
             }
             return;
         } catch (error) {

@@ -728,6 +728,7 @@
     "Starting": "正在开始",
     "vs": "vs",
     "The server did not answer. Please try again.": "服务器没有响应，请重试。",
+    "Your session has expired. Please log in again.": "你的会话已过期，请重新登录。",
     "Looking for players": "正在找玩家",
     "No games are looking for players. Start one with New Game.": "没有正在找玩家的游戏。点击新游戏开一局吧。",
     "Being played": "正在进行",

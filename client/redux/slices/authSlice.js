@@ -32,18 +32,23 @@ const authSlice = createSlice({
 
             state.token = action.payload.token;
             state.refreshToken = action.payload.refreshToken;
+            state.expired = undefined;
             if (action.payload.user) {
                 state.user = action.payload.user;
                 state.username = action.payload.user.username;
             }
         },
-        clearAuthTokens: (state) => {
+        clearAuthTokens: (state, action) => {
             localStorage.removeItem('token');
             localStorage.removeItem('refreshToken');
             state.token = undefined;
             state.refreshToken = undefined;
             state.user = undefined;
             state.username = undefined;
+            state.expired = !!action.payload?.expired || undefined;
+        },
+        expiryNoticed: (state) => {
+            state.expired = undefined;
         }
     }
 });

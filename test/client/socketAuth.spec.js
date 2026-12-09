@@ -1,6 +1,8 @@
 import { configureStore } from '@reduxjs/toolkit';
 
 import { socketMiddleware } from '../../client/redux/middleware/socket-middleware.js';
+import { api } from '../../client/redux/api.js';
+import account from '../../client/redux/slices/accountSlice.js';
 import auth, { setAuthTokens } from '../../client/redux/slices/authSlice.js';
 import games, { gamesActions } from '../../client/redux/slices/gamesSlice.js';
 import lobby from '../../client/redux/slices/lobbySlice.js';
@@ -55,9 +57,10 @@ describe('socket logins', function () {
 
         this.actions = [];
         this.store = configureStore({
-            reducer: { auth, games, lobby },
+            reducer: { account, auth, games, lobby, [api.reducerPath]: api.reducer },
             middleware: (getDefaultMiddleware) =>
                 getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).concat(
+                    api.middleware,
                     socketMiddleware,
                     () => (next) => (action) => {
                         this.actions.push(action.type);
@@ -128,6 +131,66 @@ describe('socket logins', function () {
         await game.options.auth(send);
         await game.options.auth(send);
         expect(send).toHaveBeenLastCalledWith({ token: 'renewed' });
+    });
+
+    it('signs the page out too when the session has been revoked, and says so', async function () {
+        this.store.dispatch({
+            type: 'rtkApi/executeMutation/fulfilled',
+            payload: { user: { username: 'test' } },
+            meta: { arg: { endpointName: 'verifyAuthentication' }, requestStatus: 'fulfilled' }
+        });
+        fetch.mockResolvedValue({ ok: true, json: async () => ({ success: false }) });
+        await this.lobby.options.auth(() => {});
+        await this.lobby.options.auth(() => {});
+        expect(this.store.getState().account.user).toBeUndefined();
+        expect(this.store.getState().auth.expired).toBe(true);
+    });
+
+    it('keeps the login when refreshing fails for other reasons', async function () {
+        fetch.mockResolvedValue({ ok: false, status: 503 });
+        await this.lobby.options.auth(() => {});
+        const auth = this.lobby.options.auth(() => {});
+        await vi.advanceTimersByTimeAsync(10000);
+        await auth;
+        expect(this.store.getState().auth.token).toBe('first');
+    });
+
+    describe('checking the lobby still has it logged in', function () {
+        beforeEach(function () {
+            this.pings = [];
+            this.lobby.connected = true;
+            this.lobby.volatile.emit = (event, callback) => this.pings.push(callback);
+            this.lobby.handlers.connect();
+            this.checks = () =>
+                this.actions.filter((type) => type === 'rtkApi/executeMutation/pending').length;
+        });
+
+        // The middleware keeps its lobby socket between specs, and would not open another for a connected one
+        afterEach(function () {
+            this.lobby.connected = false;
+        });
+
+        it('shows how long the lobby took to answer', function () {
+            vi.advanceTimersByTime(40);
+            this.pings[0]({ username: 'test' });
+            expect(this.store.getState().lobby.responseTime).toBe(40);
+        });
+
+        it('logs in again once the lobby has twice said it has no login', function () {
+            this.pings[0]({});
+            expect(this.checks()).toBe(0);
+
+            vi.advanceTimersByTime(10000);
+            this.pings[1]({});
+            expect(this.checks()).toBe(1);
+        });
+
+        it('leaves a logged in socket alone', function () {
+            this.pings[0]({ username: 'test' });
+            vi.advanceTimersByTime(10000);
+            this.pings[1]({ username: 'test' });
+            expect(this.checks()).toBe(0);
+        });
     });
 
     describe('being handed off to a game', function () {
