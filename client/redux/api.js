@@ -132,7 +132,8 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
             api.dispatch(lobbyAuthenticateRequested());
             result = await baseQuery(args, api, extraOptions);
         } else if (isRejectedRefresh(refreshResult.error)) {
-            api.dispatch(authActions.clearAuthTokens({ expired: true }));
+            // The login page says why, as this page is about to be left
+            api.dispatch(authActions.clearAuthTokens());
             const currentPath = window.location?.pathname || '';
             if (
                 currentPath !== '/login' &&
@@ -141,7 +142,7 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
                 currentPath !== '/reset-password' &&
                 currentPath !== '/activate'
             ) {
-                window.location.assign('/login');
+                window.location.assign('/login?expired=1');
             }
         }
     }

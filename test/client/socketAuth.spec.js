@@ -46,12 +46,6 @@ describe('socket logins', function () {
         sockets.length = 0;
         vi.useFakeTimers();
         vi.stubGlobal('localStorage', { setItem() {}, getItem: () => null, removeItem() {} });
-        this.session = new Map();
-        vi.stubGlobal('sessionStorage', {
-            setItem: (key, value) => this.session.set(key, value),
-            getItem: (key) => this.session.get(key) ?? null,
-            removeItem: (key) => this.session.delete(key)
-        });
         vi.stubGlobal('window', { location: { origin: 'http://site', hostname: 'site' } });
         vi.stubGlobal(
             'fetch',
@@ -150,7 +144,6 @@ describe('socket logins', function () {
         await this.lobby.options.auth(() => {});
         expect(this.store.getState().account.user).toBeUndefined();
         expect(this.store.getState().auth.expired).toBe(true);
-        expect(this.session.get('loginExpired')).toBe('1');
     });
 
     it('keeps the login when refreshing fails for other reasons', async function () {

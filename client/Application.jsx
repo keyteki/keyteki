@@ -40,12 +40,19 @@ const Application = () => {
     const windowBlurred = useSelector((state) => state.lobby.windowBlurred);
     const loginExpired = useSelector((state) => state.auth.expired);
 
+    const expiredByRedirect = new URLSearchParams(location.search).has('expired');
+
     useEffect(() => {
-        if (loginExpired) {
+        if (loginExpired || expiredByRedirect) {
             toast.warning(t('Your session has expired. Please log in again.'));
+        }
+        if (loginExpired) {
             dispatch(authActions.expiryNoticed());
         }
-    }, [dispatch, loginExpired, t]);
+        if (expiredByRedirect) {
+            navigate(location.pathname, { replace: true });
+        }
+    }, [dispatch, expiredByRedirect, location.pathname, loginExpired, navigate, t]);
 
     const [verifyAuthentication] = useVerifyAuthenticationMutation();
     useGetCardsQuery();
