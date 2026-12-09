@@ -11,7 +11,7 @@ const config: Linter.Config[] = [
     },
     js.configs.recommended,
     {
-        files: ['**/*.{js,jsx,mjs,ts,tsx}'],
+        files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
         languageOptions: {
             parserOptions: {
                 ecmaFeatures: { jsx: true }
