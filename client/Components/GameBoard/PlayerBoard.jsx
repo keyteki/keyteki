@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import Card from './Card';
 import Droppable from './Droppable';
-import { stackPeek } from './Adaptive/adaptiveScale';
+import { stackPeek, upgradeRise } from './Adaptive/adaptiveScale';
 import { boardRescaleEvent } from './Adaptive/useBoardLayout';
 import { useRenderCount } from '../../perf';
 
@@ -56,7 +56,8 @@ const CardRow = ({ name, cards, props, waiting }) => {
             .join()
     );
 
-    const upgrades = Math.max(0, ...cards.map((card) => card.upgrades?.length || 0));
+    const nearSide = props.rowDirection === 'default';
+    const upgrades = Math.max(0, ...cards.map((card) => upgradeRise(card, nearSide)));
 
     return (
         <div

@@ -74,6 +74,12 @@ export const stackPeek = 15;
 // In peeks, room kept whether or not there are any, so the first upgrades don't shrink the cards
 const minStackPeeks = 2;
 
+// In peeks: how far a card's upgrades reach above it, a taunting creature on the near side being raised by one
+export const upgradeRise = (inPlay, raisedByTaunt = true) => {
+    const upgrades = inPlay.upgrades?.length || 0;
+    return upgrades > 0 && raisedByTaunt && inPlay.taunt ? upgrades + 1 : upgrades;
+};
+
 // In peeks: what the rows of both sides take beyond a card each, for upgrades above and cards underneath
 export const stackPeeks = (players, inline = false) => {
     let peeks = 0;
@@ -82,7 +88,7 @@ export const stackPeeks = (players, inline = false) => {
         for (const inPlay of player?.cardPiles?.cardsInPlay || []) {
             const name = inline ? 'line' : rowOf(inPlay);
             const row = (rows[name] = rows[name] || { above: 0, below: 0 });
-            row.above = Math.max(row.above, inPlay.upgrades?.length || 0);
+            row.above = Math.max(row.above, upgradeRise(inPlay));
             row.below = Math.max(row.below, inPlay.childCards?.length > 0 ? 1 : 0);
         }
         peeks += Object.values(rows).reduce((sum, row) => sum + row.above + row.below, 0);

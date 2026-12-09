@@ -58,6 +58,7 @@ const CardView = ({
     size,
     source,
     style,
+    surfaceClip,
     wrapped = true
 }) => {
     useRenderCount('Card');
@@ -193,12 +194,13 @@ const CardView = ({
                     card={upgrade}
                     style={{
                         top: `calc(var(--taunt-step, 0px) - ${rise * stackPeek}px * ${scale})`,
-                        zIndex: 10 - rise,
-                        clipPath:
-                            below > 0
-                                ? `polygon(-20px -20px, calc(100% + 20px) -20px, calc(100% + 20px) calc(100% - ${below}px * ${scale}), -20px calc(100% - ${below}px * ${scale}))`
-                                : undefined
+                        zIndex: 10 - rise
                     }}
+                    surfaceClip={
+                        below > 0
+                            ? `polygon(-20px -20px, calc(100% + 20px) -20px, calc(100% + 20px) calc(100% - ${below}px * ${scale}), -20px calc(100% - ${below}px * ${scale}))`
+                            : undefined
+                    }
                     wrapped={false}
                     onMouseOver={
                         !disableMouseOver && onMouseOver
@@ -342,6 +344,7 @@ const CardView = ({
                     data-card-surface=''
                     data-pressed={card.pressed ? '' : undefined}
                     className={cardClass}
+                    style={surfaceClip && { clipPath: surfaceClip }}
                     onMouseOver={
                         // A card hidden from this player has no name, and zooming its back shows nothing
                         !disableMouseOver && onMouseOver && card.name
