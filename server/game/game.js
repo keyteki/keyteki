@@ -501,29 +501,6 @@ class Game extends EventEmitter {
     }
 
     /**
-     * Sets a Player flag and displays a chat message to show that a popup with a
-     * player's deck is open
-     * @param {String} playerName
-     */
-    showDeck(playerName) {
-        let player = this.getPlayerByName(playerName);
-
-        if (!player) {
-            return;
-        }
-
-        if (!player.showDeck) {
-            player.showDeck = true;
-
-            this.addMessage('{0} is looking at their deck', player);
-        } else {
-            player.showDeck = false;
-
-            this.addMessage('{0} stops looking at their deck', player);
-        }
-    }
-
-    /**
      * This function is called from the client whenever a card is dragged from
      * one place to another
      * @param {String} playerName
@@ -850,18 +827,6 @@ class Game extends EventEmitter {
         let player = this.getPlayerByName(playerName);
         if (player) {
             player.setWins(wins);
-        }
-    }
-
-    /**
-     * Called when a player clicks Shuffle Deck on the conflict deck menu in
-     * the client
-     * @param {String} playerName
-     */
-    shuffleDeck(playerName) {
-        let player = this.getPlayerByName(playerName);
-        if (player) {
-            player.shuffleDeck();
         }
     }
 

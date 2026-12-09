@@ -84,10 +84,6 @@ class GameCommands {
         return this.game.modifyKey(playerName, color, forged);
     }
 
-    shuffleDeck(playerName) {
-        return this.game.shuffleDeck(playerName);
-    }
-
     toggleManualMode(playerName) {
         return this.game.toggleManualMode(playerName);
     }

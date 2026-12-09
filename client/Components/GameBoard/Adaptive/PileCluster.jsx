@@ -7,14 +7,7 @@ import DrawDeck from '../DrawDeck';
 import Droppable from '../Droppable';
 import { useCanDragTo } from '../dragStore';
 
-const PileCluster = ({
-    player,
-    isMe,
-    pileProps,
-    onDrawPopupChange,
-    onShuffleClick,
-    promptedPiles
-}) => {
+const PileCluster = ({ player, isMe, pileProps, promptedPiles }) => {
     const { t } = useTranslation();
     const canPurge = useCanDragTo('purged');
     const piles = player.cardPiles;
@@ -58,8 +51,6 @@ const PileCluster = ({
                 cards={piles.deck}
                 isMe={isMe}
                 numDeckCards={player.numDeckCards}
-                onPopupChange={onDrawPopupChange}
-                onShuffleClick={onShuffleClick}
             />
             {pile('discard', piles.discard, t('Discard'), faTrash)}
             {pile('archives', piles.archives, t('Archives'), faBoxArchive)}
