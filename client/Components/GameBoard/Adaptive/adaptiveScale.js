@@ -163,7 +163,7 @@ export const computeScales = ({
     const strip = budget.strip > 0 ? budget.strip + stripExtra : 0;
 
     const peeks = Math.max(budget.inline ? stacks.line : stacks.rows, minStackPeeks);
-    const stackUnits = Math.min((peeks * stackPeek) / unit.height, 1);
+    const stackUnits = (peeks * stackPeek) / unit.height;
     const heightUnits =
         budget.rows.play +
         stackUnits +

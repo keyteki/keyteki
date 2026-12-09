@@ -167,6 +167,27 @@ describe('Board', function () {
         this.game.continue();
     });
 
+    it('drop-zones', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                inPlay: ['lieutenant-khrkhar', 'medic-ingram'],
+                hand: ['crash-muldoon', 'explo-rover']
+            },
+            player2: { inPlay: ['troll', 'krump'] }
+        });
+    });
+
+    it('drop-zones-empty', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                hand: ['crash-muldoon', 'explo-rover']
+            },
+            player2: { inPlay: ['troll', 'krump'] }
+        });
+    });
+
     it('prompt', function () {
         this.setupTest({
             player1: {

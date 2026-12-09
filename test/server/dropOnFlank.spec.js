@@ -190,3 +190,38 @@ describe('Dropping a creature that can be played as an upgrade', function () {
         expect(this.player1).toHavePromptButton('Play this creature');
     });
 });
+
+describe('Dropping a creature that can be played as an upgrade on an empty battleline', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                hand: ['explo-rover']
+            },
+            player2: {
+                inPlay: ['troll']
+            }
+        });
+    });
+
+    it('offers the upgrade zone while any creature is in play', function () {
+        expect(this.exploRover.getSummary(this.player1.player).canPlayAsUpgrade).toBe(true);
+        this.player2.moveCard(this.troll, 'discard');
+        expect(this.exploRover.getSummary(this.player1.player).canPlayAsUpgrade).toBe(false);
+    });
+
+    it('plays it on an opponent creature from the upgrade zone', function () {
+        this.game.drop('player1', this.exploRover.uuid, 'hand', 'play area', 'upgrade');
+        this.game.continue();
+        expect(this.player1).toHavePrompt('Choose a creature to attach this upgrade to');
+        this.player1.clickCard(this.troll);
+        expect(this.exploRover.parent).toBe(this.troll);
+    });
+
+    it('plays it as a creature from the play zone', function () {
+        this.game.drop('player1', this.exploRover.uuid, 'hand', 'play area', 'left');
+        this.game.continue();
+        expect(this.exploRover.location).toBe('play area');
+        expect(this.player1).isReadyToTakeAction();
+    });
+});

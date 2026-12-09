@@ -172,6 +172,13 @@ describe('computeScales', function () {
         );
     });
 
+    it('keeps shrinking cards for stacks taller than a card', function () {
+        const board = { mode: 'wide', width: 1400, height: 700, widestRow: 3 };
+        expect(computeScales({ ...board, stacks: { rows: 16, line: 8 } }).card).toBeLessThan(
+            computeScales({ ...board, stacks: { rows: 8, line: 4 } }).card
+        );
+    });
+
     it('counts upgrades along the shared line in phone landscape', function () {
         const board = { mode: 'short', width: 800, height: 400, widestRow: 2 };
         expect(computeScales({ ...board, stacks: { rows: 8, line: 2 } }).card).toBe(

@@ -1652,7 +1652,7 @@ class Card extends EffectSource {
                     : undefined,
             canPlayAsUpgrade:
                 isController && this.location === 'hand' && this.type === 'creature'
-                    ? this.canPlayAsUpgrade()
+                    ? this.canPlayAsUpgrade() && this.game.creaturesInPlay.length > 0
                     : undefined,
             canActivateProphecy:
                 this.type === 'prophecy' ? this.controller.canActivateProphecy(this) : false,

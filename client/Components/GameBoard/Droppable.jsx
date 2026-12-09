@@ -11,12 +11,35 @@ const flankLabels = {
     right: 'Right flank'
 };
 const shortLabels = {
+    play: 'Play',
     left: 'Left',
     right: 'Right',
     upgrade: 'Upgrade'
 };
 const middleWidth = 40;
 const flankWidth = (100 - middleWidth) / 2;
+
+const zoneLayout = (middles, alone) => {
+    if (alone) {
+        return [
+            { flank: 'left', label: 'play', middle: true },
+            { flank: 'upgrade', short: true, style: { left: '50%' } }
+        ];
+    }
+    if (middles.length === 0) {
+        return [{ flank: 'left' }, { flank: 'right' }];
+    }
+    const width = middleWidth / middles.length;
+    return [
+        { flank: 'left', style: { width: `${flankWidth}%` }, short: true },
+        ...middles.map((flank, index) => ({
+            flank,
+            middle: true,
+            style: { width: `${width}%`, left: `${flankWidth + index * width}%` }
+        })),
+        { flank: 'right', style: { width: `${flankWidth}%` }, short: true }
+    ];
+};
 
 const ZoneLabel = ({ flank, short }) => {
     const { t } = useTranslation();
@@ -78,7 +101,10 @@ const Droppable = ({
     flank,
     creatureCount = 0,
     mine = false,
-    middle = null
+    label,
+    middle = false,
+    short = false,
+    style
 }) => {
     const { active, isOver, setNodeRef } = useDroppable({
         id: useUniqueId(`drop-${source}${flank ? `-${flank}` : ''}`),
@@ -93,10 +119,12 @@ const Droppable = ({
             target: source,
             manualMode: drag.manualMode
         });
-    const split = creatureCount > 0 && canDrop && drag.card.type === 'creature';
+    const creature = canDrop && drag.card.type === 'creature';
+    const asUpgrade = creature && !drag.manualMode && !!drag.card.canPlayAsUpgrade;
+    // A card played as an upgrade can go on an opponent's creature, so it splits even an empty battleline
+    const split = mine && creature && (creatureCount > 0 || asUpgrade);
     // Deploying needs a creature on each side of the new one
     const deploy = split && creatureCount > 1 && (drag.card.canDeploy || !!drag.manualMode);
-    const asUpgrade = split && !drag.manualMode && !!drag.card.canPlayAsUpgrade;
     const middles = [
         ...(deploy ? ['deploy-left', 'deploy-right'] : []),
         ...(asUpgrade ? ['upgrade'] : [])
@@ -114,45 +142,21 @@ const Droppable = ({
         [source]: source !== 'play area',
         'flank-zone': flank,
         [`flank-${flank}`]: ['left', 'right'].includes(flank),
-        'flank-middle': middle?.index !== undefined
+        'flank-middle': middle
     });
-    const width =
-        middle && (flank === 'left' || flank === 'right' ? flankWidth : middleWidth / middle.count);
-    const style = middle && {
-        width: `${width}%`,
-        ...(middle.index !== undefined && { left: `${flankWidth + middle.index * width}%` })
-    };
 
     return (
-        <div className={dropClass} ref={setNodeRef} style={style || undefined}>
+        <div className={dropClass} ref={setNodeRef} style={style}>
             <div className={className} />
             {flank && (
                 <span className='flank-label'>
-                    <ZoneLabel flank={flank} short={!!middle} />
+                    <ZoneLabel flank={label || flank} short={short || middle} />
                 </span>
             )}
-            {split && (
-                <>
-                    <Droppable
-                        source={source}
-                        flank='left'
-                        middle={middles.length > 0 ? { count: middles.length } : null}
-                    />
-                    {middles.map((zone, index) => (
-                        <Droppable
-                            key={zone}
-                            source={source}
-                            flank={zone}
-                            middle={{ count: middles.length, index }}
-                        />
-                    ))}
-                    <Droppable
-                        source={source}
-                        flank='right'
-                        middle={middles.length > 0 ? { count: middles.length } : null}
-                    />
-                </>
-            )}
+            {split &&
+                zoneLayout(middles, creatureCount === 0).map((zone) => (
+                    <Droppable key={zone.flank} source={source} {...zone} />
+                ))}
             {using && <UseZones card={drag.card} />}
             {children}
         </div>
