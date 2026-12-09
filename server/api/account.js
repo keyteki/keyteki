@@ -1123,6 +1123,15 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Password must be specified' });
             }
 
+            const ip = getRequestIp(req);
+            const usernameKey = user.username.toLowerCase();
+            if (loginLimiter.isBlocked(ip) || loginUserLimiter.isBlocked(usernameKey)) {
+                return res.send({
+                    success: false,
+                    message: 'Too many failed password attempts.  Please try again later'
+                });
+            }
+
             let isValidPassword;
             try {
                 isValidPassword = await verifyPassword(req.body.password, user.password);
@@ -1136,6 +1145,8 @@ module.exports.init = function (server, options) {
             }
 
             if (!isValidPassword) {
+                loginLimiter.recordFailure(ip);
+                loginUserLimiter.recordFailure(usernameKey);
                 return res.send({ success: false, message: 'Invalid username/password' });
             }
 
@@ -1153,6 +1164,7 @@ module.exports.init = function (server, options) {
 
     server.post(
         '/api/account/linkPatreon',
+        accountTokenLimiter,
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             req.params.username = req.user ? req.user.username : undefined;
