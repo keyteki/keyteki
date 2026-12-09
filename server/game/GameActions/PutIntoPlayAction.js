@@ -141,6 +141,32 @@ class PutIntoPlayAction extends CardGameAction {
                 this.playedOnRightFlank = !this.left;
                 return;
             }
+
+            // If playing a card from own hand with no costs without using an ability, allow cancelling to stop the play
+            const canCancel =
+                this.beingPlayed &&
+                card.location === 'hand' &&
+                card.controller === context.player &&
+                !context.playedByCardEffect &&
+                context.player.getAdditionalCosts(context).length === 0;
+            const deployNextTo = (flank, cancellable) =>
+                this.promptDeployNextTo(context, player, card, flank, {
+                    allowRightFlankDeploy,
+                    cancellable
+                });
+
+            const deployDropped = { 'deploy-left': 'left', 'deploy-right': 'right' }[
+                context.droppedOnFlank
+            ];
+            if (
+                droppedHere &&
+                deployDropped &&
+                choices.includes(deployDropped === 'left' ? 'Deploy Left' : 'Deploy Right')
+            ) {
+                deployNextTo(deployDropped, canCancel);
+                return;
+            }
+
             if (
                 droppedHere &&
                 context.droppedOnFlank === 'deploy' &&
@@ -154,16 +180,7 @@ class PutIntoPlayAction extends CardGameAction {
                 context: context,
                 source:
                     this.promptSource || (this.target.length > 0 ? this.target[0] : context.source),
-                choices:
-                    this.beingPlayed &&
-                    card.location === 'hand' &&
-                    card.controller === context.player &&
-                    !context.playedByCardEffect &&
-                    context.player.getAdditionalCosts(context).length === 0
-                        ? // If playing a card from own hand with no costs without using an ability, allow cancelling to stop the play
-                          choices.concat({ text: 'Cancel', type: 'cancel' })
-                        : //   Otherwise, choices with no cancel option
-                          choices,
+                choices: canCancel ? choices.concat({ text: 'Cancel', type: 'cancel' }) : choices,
                 choiceHandler: (choice) => {
                     if (choice && choice.type === 'cancel') {
                         this.cancelled = true;
@@ -171,72 +188,21 @@ class PutIntoPlayAction extends CardGameAction {
                         return;
                     }
 
-                    let deploy;
-                    let flank;
-
                     switch (choice) {
                         case 'Left':
-                            flank = 'left';
-                            deploy = false;
+                            this.left = true;
                             this.playedOnLeftFlank = true;
-
                             break;
                         case 'Right':
-                            flank = 'right';
-                            deploy = false;
+                            this.left = false;
                             this.playedOnRightFlank = true;
-
                             break;
                         case 'Deploy Left':
-                            flank = 'left';
-                            deploy = true;
-
+                            deployNextTo('left', false);
                             break;
                         case 'Deploy Right':
-                            flank = 'right';
-                            deploy = true;
-
+                            deployNextTo('right', false);
                             break;
-                    }
-
-                    if (deploy) {
-                        context.game.promptForSelect(context.game.activePlayer, {
-                            source: card,
-                            activePromptTitle: `Select a card to deploy to the ${flank} of`,
-                            cardCondition: (card) =>
-                                card.location === 'play area' &&
-                                card.controller === player &&
-                                card.type === 'creature' &&
-                                (flank !== 'right' ||
-                                    allowRightFlankDeploy ||
-                                    player.creaturesInPlay.indexOf(card) <
-                                        player.creaturesInPlay.length - 1),
-                            onSelect: (p, card) => {
-                                this.deployIndex = card.controller.cardsInPlay.indexOf(card);
-                                if (flank === 'left' && this.deployIndex >= 0) {
-                                    this.deployIndex--;
-                                }
-
-                                this.left = flank === 'left';
-
-                                let creaturesInPlay = card.controller.creaturesInPlay;
-
-                                if (flank === 'left' && card === creaturesInPlay[0]) {
-                                    this.playedOnLeftFlank = true;
-                                }
-
-                                if (
-                                    flank === 'right' &&
-                                    card === creaturesInPlay[creaturesInPlay.length - 1]
-                                ) {
-                                    this.playedOnRightFlank = true;
-                                }
-
-                                return true;
-                            }
-                        });
-                    } else {
-                        this.left = flank === 'left';
                     }
                 }
             });
@@ -244,6 +210,52 @@ class PutIntoPlayAction extends CardGameAction {
             this.playedOnLeftFlank = true;
             this.playedOnRightFlank = true;
         }
+    }
+
+    promptDeployNextTo(context, player, card, flank, { allowRightFlankDeploy, cancellable }) {
+        const pending = context.game.pendingAttachments;
+        // A play that can still be cancelled would show the opponent a card that goes back to hand
+        pending.set(card, { deploy: flank, revealed: !cancellable });
+        context.game.promptForSelect(context.game.activePlayer, {
+            source: card,
+            activePromptTitle: `Select a card to deploy to the ${flank} of`,
+            buttons: cancellable ? [{ text: 'Cancel', arg: 'cancel' }] : [],
+            cardCondition: (creature) =>
+                creature.location === 'play area' &&
+                creature.controller === player &&
+                creature.type === 'creature' &&
+                (flank !== 'right' ||
+                    allowRightFlankDeploy ||
+                    player.creaturesInPlay.indexOf(creature) < player.creaturesInPlay.length - 1),
+            onCancel: () => {
+                // Manual mode offers every prompt a cancel, which must not undo a play that can't be cancelled
+                if (cancellable) {
+                    this.cancelled = true;
+                    this.cancelInFlightPlay();
+                }
+            },
+            onSelect: (_, creature) => {
+                this.deployIndex = creature.controller.cardsInPlay.indexOf(creature);
+                if (flank === 'left' && this.deployIndex >= 0) {
+                    this.deployIndex--;
+                }
+
+                this.left = flank === 'left';
+
+                const creaturesInPlay = creature.controller.creaturesInPlay;
+
+                if (flank === 'left' && creature === creaturesInPlay[0]) {
+                    this.playedOnLeftFlank = true;
+                }
+
+                if (flank === 'right' && creature === creaturesInPlay[creaturesInPlay.length - 1]) {
+                    this.playedOnRightFlank = true;
+                }
+
+                return true;
+            }
+        });
+        context.game.queueSimpleStep(() => pending.delete(card));
     }
 
     // Cancel an in-flight play that has reached the flank/deploy prompt.

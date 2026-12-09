@@ -690,76 +690,9 @@ pre {
     z-index: 9999;
 }
 
-.upgrade {
-    --card-scale: var(--fit, var(--card-scale-normal));
-    --upgrade-offset: calc(15px * var(--card-scale));
-    --upgrade-card-height: calc(var(--card-base-height) * var(--card-scale));
-    --upgrade-half-card-height: calc(
-        var(--card-half-base-width) * var(--card-scale) * var(--card-half-aspect-ratio)
-    );
-    margin-top: calc(-1 * (var(--upgrade-card-height) + var(--upgrade-offset)));
-}
-.upgrade.halfSize {
-    margin-top: calc(-1 * (var(--upgrade-half-card-height) + var(--upgrade-offset)));
-    border-radius: 10px;
-}
-.upgrade.small {
-    --card-scale: var(--fit, var(--card-scale-small));
-}
-.upgrade.small.halfSize {
-    border-radius: 10px;
-}
-.upgrade.large {
-    --card-scale: var(--fit, var(--card-scale-large));
-}
-.upgrade.large.halfSize {
-    border-radius: 10px;
-}
-.upgrade.x-large {
-    --card-scale: var(--fit, var(--card-scale-x-large));
-}
-.upgrade.x-large.halfSize {
-    border-radius: 10px;
-}
-
-.upgrade-1 {
-    z-index: 9;
-}
-
-.upgrade-2 {
-    z-index: 8;
-}
-
-.upgrade-3 {
-    z-index: 7;
-}
-
-.upgrade-4 {
-    z-index: 6;
-}
-
-.upgrade-5 {
-    z-index: 5;
-}
-
-.upgrade-6 {
-    z-index: 4;
-}
-
-.upgrade-7 {
-    z-index: 3;
-}
-
-.upgrade-8 {
-    z-index: 2;
-}
-
-.upgrade-9 {
-    z-index: 1;
-}
-
-.upgrade-10 {
-    z-index: 0;
+.upgrade-frame {
+    position: absolute;
+    left: 0;
 }
 
 .card-ordering {
@@ -1140,6 +1073,9 @@ pre {
     --card-zoom-width-scale: 7.8;
     --card-zoom-height-scale: 7.8;
 }
+.card-zoom.at-pointer {
+    right: auto;
+}
 .card-zoom.tide-neutral {
     top: 300px;
     right: 0;
@@ -1215,12 +1151,7 @@ pre {
 .drop-target.flank-right {
     right: 0;
 }
-.player-board .drop-target.flank-thirds {
-    width: 30%;
-}
-.player-board .drop-target.flank-deploy {
-    left: 30%;
-    width: 40%;
+.player-board .drop-target.flank-middle {
     border-right: 2px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
 }
 .player-board .drop-target.use-zone {
@@ -1337,7 +1268,7 @@ pre {
     flex: 2;
 }
 .player-board .taunt {
-    margin-top: 15px;
+    margin-top: calc(15px * var(--fit, 1));
 }
 .player-board {
     border-bottom: none;
@@ -1364,7 +1295,13 @@ pre {
     flex: 3;
 }
 .player-board.our-side .taunt {
-    margin-top: -15px;
+    margin-top: calc(-15px * var(--fit, 1));
+}
+.player-board .card-wrapper:has(> .card-frame > .taunt) {
+    --taunt-step: calc(15px * var(--fit, 1));
+}
+.player-board.our-side .card-wrapper:has(> .card-frame > .taunt) {
+    --taunt-step: calc(-15px * var(--fit, 1));
 }
 .player-board.our-side {
     border-bottom: none;
@@ -1967,6 +1904,52 @@ span.stat-digit {
 }
 .card-row > .pending-attachment > .card-wrapper {
     margin: 0;
+}
+.card-row.deploy-left > .card-wrapper:has(> .card-frame > .selectable),
+.card-row.deploy-right > .card-wrapper:has(> .card-frame > .selectable) {
+    --deploy-gap: max(0px, calc((10px - var(--row-overlap, 0px)) / 2));
+}
+.card-row.deploy-left > .card-wrapper:has(> .card-frame > .selectable):hover::after,
+.card-row.deploy-right > .card-wrapper:has(> .card-frame > .selectable):hover::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 40;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--color-gold);
+    box-shadow: 0 0 8px var(--color-gold);
+    pointer-events: none;
+}
+.card-row.deploy-left > .card-wrapper:has(> .card-frame > .selectable):hover::after {
+    left: calc(-1 * var(--deploy-gap) - 2px);
+}
+.card-row.deploy-right > .card-wrapper:has(> .card-frame > .selectable):hover::after {
+    right: calc(-1 * var(--deploy-gap) - 2px);
+}
+.card-row.deploy-left > .card-wrapper:has(> .card-frame > .selectable):hover::before,
+.card-row.deploy-right > .card-wrapper:has(> .card-frame > .selectable):hover::before {
+    position: absolute;
+    top: 50%;
+    z-index: 41;
+    translate: 0 -50%;
+    padding: 0.1rem 0.35rem;
+    border-radius: 999px;
+    background: var(--color-gold);
+    color: #1a1406;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    pointer-events: none;
+}
+.card-row.deploy-left > .card-wrapper:has(> .card-frame > .selectable):hover::before {
+    content: '◀';
+    left: calc(-1 * var(--deploy-gap) - 0.8rem);
+}
+.card-row.deploy-right > .card-wrapper:has(> .card-frame > .selectable):hover::before {
+    content: '▶';
+    right: calc(-1 * var(--deploy-gap) - 0.8rem);
 }
 .pending-attachment-label {
     position: absolute;

@@ -51,6 +51,8 @@ export const cardHoverStore = {
     setTouching: (value) => {
         touching = value;
     },
+    isTouching: () => touching,
+    pointer: () => pointer,
     // Shows what is under the element as it is now, by the mouseover its handlers listen for
     showFrom: (element, held = holding) => {
         const was = holding;

@@ -8,6 +8,7 @@ import {
     promptRoomOf,
     settleScale,
     showsTide,
+    stackPeeks,
     stripExtraUnits,
     widestRowUnits
 } from './adaptiveScale';
@@ -45,7 +46,16 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfS
     const contentRef = useRef(null);
     const stripExtra = stripExtraUnits(players);
     const tide = showsTide(players);
-    contentRef.current = { widestRow, cardScale, halfSize, stripExtra, tide };
+    const stackRows = stackPeeks(players);
+    const stackLine = stackPeeks(players, true);
+    contentRef.current = {
+        widestRow,
+        cardScale,
+        halfSize,
+        stripExtra,
+        tide,
+        stacks: { rows: stackRows, line: stackLine }
+    };
     const updateRef = useRef(null);
 
     useLayoutEffect(() => {
@@ -145,7 +155,7 @@ export const useBoardLayout = ({ containerRef, fitRef, players, cardScale, halfS
 
     useLayoutEffect(() => {
         updateRef.current?.();
-    }, [widestRow, cardScale, halfSize, stripExtra, tide]);
+    }, [widestRow, cardScale, halfSize, stripExtra, tide, stackRows, stackLine]);
 
     return mode ?? 'wide';
 };

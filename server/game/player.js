@@ -369,6 +369,35 @@ class Player extends GameObject {
             if (card.type === 'creature' && (flank === 'left' || flank === 'right')) {
                 this.moveCard(card, 'play area', { left: flank === 'left' });
             } else if (card.type === 'creature' && this.creaturesInPlay.length > 0) {
+                const deployNextTo = (flank) =>
+                    this.game.promptForSelect(this, {
+                        source: card,
+                        activePromptTitle: `Select a card to deploy to the ${flank} of`,
+                        cardCondition: (card) =>
+                            card.location === 'play area' &&
+                            card.controller === this &&
+                            card.type === 'creature',
+                        onSelect: (p, c) => {
+                            let deployIndex = card.controller.cardsInPlay.indexOf(c);
+                            if (flank === 'left' && deployIndex >= 0) {
+                                deployIndex--;
+                            }
+
+                            this.moveCard(card, 'play area', {
+                                left: flank === 'left',
+                                deployIndex: deployIndex
+                            });
+
+                            return true;
+                        }
+                    });
+
+                const deployDropped = { 'deploy-left': 'left', 'deploy-right': 'right' }[flank];
+                if (deployDropped && this.creaturesInPlay.length > 1) {
+                    deployNextTo(deployDropped);
+                    return;
+                }
+
                 let choices = ['Left', 'Right'];
 
                 if (this.creaturesInPlay.length > 1) {
@@ -385,58 +414,17 @@ class Player extends GameObject {
                         source: card,
                         choices: choices,
                         choiceHandler: (choice) => {
-                            let deploy;
-                            let flank;
-
                             switch (choice) {
                                 case 'Left':
-                                    flank = 'left';
-                                    deploy = false;
-
-                                    break;
                                 case 'Right':
-                                    flank = 'right';
-                                    deploy = false;
-
+                                    this.moveCard(card, 'play area', { left: choice === 'Left' });
                                     break;
                                 case 'Deploy Left':
-                                    flank = 'left';
-                                    deploy = true;
-
+                                    deployNextTo('left');
                                     break;
                                 case 'Deploy Right':
-                                    flank = 'right';
-                                    deploy = true;
-
+                                    deployNextTo('right');
                                     break;
-                            }
-
-                            if (deploy) {
-                                this.game.promptForSelect(this, {
-                                    source: card,
-                                    activePromptTitle: `Select a card to deploy to the ${flank} of`,
-                                    cardCondition: (card) =>
-                                        card.location === 'play area' &&
-                                        card.controller === this &&
-                                        card.type === 'creature',
-                                    onSelect: (p, c) => {
-                                        let deployIndex = card.controller.cardsInPlay.indexOf(c);
-                                        if (flank === 'left' && deployIndex >= 0) {
-                                            deployIndex--;
-                                        }
-
-                                        this.moveCard(card, 'play area', {
-                                            left: flank === 'left',
-                                            deployIndex: deployIndex
-                                        });
-
-                                        return true;
-                                    }
-                                });
-                            } else {
-                                this.moveCard(card, 'play area', {
-                                    left: flank === 'left'
-                                });
                             }
                         }
                     },

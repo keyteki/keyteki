@@ -92,6 +92,102 @@ describe('Board', function () {
         });
     });
 
+    it('upgrades', function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                amber: 1,
+                inPlay: [
+                    'troll',
+                    'bumpsy',
+                    'krump',
+                    'ganger-chieftain',
+                    'headhunter',
+                    'grenade-snib',
+                    'the-warchest'
+                ],
+                hand: [
+                    'blood-of-titans',
+                    'yo-mama-mastery',
+                    'phoenix-heart',
+                    'strength-within',
+                    'anger',
+                    'punch'
+                ]
+            },
+            player2: {
+                amber: 1,
+                inPlay: [
+                    'dust-pixie',
+                    'snufflegator',
+                    'mighty-tiger',
+                    'ancient-bear',
+                    'witch-of-the-eye',
+                    'halacor',
+                    'nepenthe-seed'
+                ],
+                hand: ['way-of-the-bear', 'way-of-the-wolf']
+            }
+        });
+        this.player1.playUpgrade(this.bloodOfTitans, this.troll);
+        this.player1.playUpgrade(this.yoMamaMastery, this.troll);
+        this.player1.playUpgrade(this.phoenixHeart, this.mightyTiger);
+        this.player1.endTurn();
+        this.player2.clickPrompt('untamed');
+        this.player2.playUpgrade(this.wayOfTheBear, this.mightyTiger);
+        this.player2.playUpgrade(this.wayOfTheWolf, this.mightyTiger);
+        this.player2.endTurn();
+        this.player1.clickPrompt('brobnar');
+        this.player1.playUpgrade(this.strengthWithin, this.krump);
+        this.player1.reap(this.troll);
+        this.player1.reap(this.krump);
+    });
+
+    it('deploying', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                inPlay: [
+                    'lieutenant-khrkhar',
+                    'medic-ingram',
+                    'sensor-chief-garcia',
+                    'commander-chan'
+                ],
+                hand: ['nurse-soto', 'crash-muldoon', 'explo-rover']
+            },
+            player2: { inPlay: ['troll', 'krump'] }
+        });
+        this.game.drop(
+            this.player1.player.name,
+            this.nurseSoto.uuid,
+            'hand',
+            'play area',
+            'deploy-right'
+        );
+        this.game.continue();
+    });
+
+    it('drop-zones', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                inPlay: ['lieutenant-khrkhar', 'medic-ingram'],
+                hand: ['crash-muldoon', 'explo-rover']
+            },
+            player2: { inPlay: ['troll', 'krump'] }
+        });
+    });
+
+    it('drop-zones-empty', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                hand: ['crash-muldoon', 'explo-rover']
+            },
+            player2: { inPlay: ['troll', 'krump'] }
+        });
+    });
+
     it('prompt', function () {
         this.setupTest({
             player1: {

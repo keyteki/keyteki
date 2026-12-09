@@ -1563,6 +1563,7 @@ class Card extends EffectSource {
                 uuid: this.uuid,
                 tokens: this.tokens,
                 beingAttached: this.game.pendingAttachments.has(this) || undefined,
+                deploying: this.game.pendingAttachments.get(this)?.deploy,
                 ...selectionState
             };
         }
@@ -1628,6 +1629,7 @@ class Card extends EffectSource {
             powerPrinted: tokenCardOrThis.powerPrinted,
             armorPrinted: tokenCardOrThis.armorPrinted,
             beingAttached: this.game.pendingAttachments.has(this),
+            deploying: this.game.pendingAttachments.get(this)?.deploy,
             modifiedPower: this.power,
             stunned: this.stunned,
             taunt: this.getType() === 'creature' && !!this.getKeywordValue('taunt'),
@@ -1647,6 +1649,10 @@ class Card extends EffectSource {
             canDeploy:
                 isController && this.location === 'hand' && this.type === 'creature'
                     ? this.canDeploy()
+                    : undefined,
+            canPlayAsUpgrade:
+                isController && this.location === 'hand' && this.type === 'creature'
+                    ? this.canPlayAsUpgrade() && this.game.creaturesInPlay.length > 0
                     : undefined,
             canActivateProphecy:
                 this.type === 'prophecy' ? this.controller.canActivateProphecy(this) : false,
