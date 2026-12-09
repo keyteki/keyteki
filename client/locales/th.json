@@ -728,6 +728,7 @@
     "Starting": "กำลังเริ่ม",
     "vs": "vs",
     "The server did not answer. Please try again.": "เซิร์ฟเวอร์ไม่ตอบสนอง โปรดลองอีกครั้ง",
+    "Your session has expired. Please log in again.": "เซสชันของคุณหมดอายุแล้ว โปรดเข้าสู่ระบบอีกครั้ง",
     "Looking for players": "กำลังหาผู้เล่น",
     "No games are looking for players. Start one with New Game.": "ไม่มีเกมที่กำลังหาผู้เล่น เริ่มเกมใหม่ได้ที่ เกมใหม่",
     "Being played": "กำลังเล่น",

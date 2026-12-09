@@ -582,7 +582,10 @@ module.exports.init = function (server, options) {
 
             let token = req.body.token;
 
-            let user = await userService.getFullUserByUsername(token.username);
+            // An error answers 500, which the client retries, where success: false would sign it out
+            let user = await userService.getFullUserByUsername(token.username, {
+                throwOnError: true
+            });
             if (!user) {
                 return res.send({ success: false, message: 'Invalid refresh token' });
             }

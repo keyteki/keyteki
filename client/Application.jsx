@@ -1,5 +1,7 @@
 import classNames from 'classnames';
+import { toast } from '@heroui/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -11,7 +13,7 @@ import { useBoardLayoutMode } from './boardLayoutStore';
 import AppRoutes from './AppRoutes';
 import { tryParseJSON } from './util.jsx';
 import AlertPanel from './Components/Site/AlertPanel';
-import { setAuthTokens } from './redux/slices/authSlice';
+import { authActions, setAuthTokens } from './redux/slices/authSlice';
 import {
     useGetCardsQuery,
     useGetFactionsQuery,
@@ -25,6 +27,7 @@ import { boardBackgroundUrl } from './backgrounds';
 
 const Application = () => {
     const dispatch = useDispatch();
+    const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const bgRef = useRef(null);
@@ -35,6 +38,14 @@ const Application = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
     const windowBlurred = useSelector((state) => state.lobby.windowBlurred);
+    const loginExpired = useSelector((state) => state.auth.expired);
+
+    useEffect(() => {
+        if (loginExpired) {
+            toast.warning(t('Your session has expired. Please log in again.'));
+            dispatch(authActions.expiryNoticed());
+        }
+    }, [dispatch, loginExpired, t]);
 
     const [verifyAuthentication] = useVerifyAuthenticationMutation();
     useGetCardsQuery();

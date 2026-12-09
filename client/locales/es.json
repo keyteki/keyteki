@@ -728,6 +728,7 @@
     "Starting": "Empezando",
     "vs": "contra",
     "The server did not answer. Please try again.": "El servidor no respondió. Inténtalo de nuevo.",
+    "Your session has expired. Please log in again.": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
     "Looking for players": "Buscando jugadores",
     "No games are looking for players. Start one with New Game.": "No hay partidas buscando jugadores. Crea una con Nueva partida.",
     "Being played": "En juego",

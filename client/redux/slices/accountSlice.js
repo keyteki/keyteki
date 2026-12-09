@@ -1,6 +1,7 @@
 import { createSlice, isAnyOf } from '@reduxjs/toolkit';
 
 import { api } from '../api';
+import { authActions } from './authSlice';
 
 const accountSlice = createSlice({
     name: 'account',
@@ -12,6 +13,10 @@ const accountSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            // The page shows whoever is here, so it signs out with the tokens, which nothing can use again
+            .addCase(authActions.clearAuthTokens, (state) => {
+                state.user = undefined;
+            })
             .addMatcher(api.endpoints.registerAccount.matchPending, (state) => {
                 state.registered = false;
             })

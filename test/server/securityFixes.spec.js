@@ -140,6 +140,50 @@ describe('Lobby', function () {
         });
     });
 
+    describe('ping', function () {
+        function connect(user) {
+            const handlers = {};
+            const ioSocket = {
+                id: 'socket1',
+                on: (event, handler) => (handlers[event] = handler),
+                emit: vi.fn(),
+                request: { user }
+            };
+            const lobby = Object.assign(Object.create(Lobby.prototype), {
+                sockets: {},
+                users: {},
+                socketsByName: {},
+                broadcastUserMessage: vi.fn(),
+                sendUserListFilteredWithBlockList: vi.fn(),
+                getUserList: vi.fn(),
+                sendFilteredMessages: vi.fn(),
+                broadcastGameList: vi.fn(),
+                findGameForUser: vi.fn(),
+                messageService: { getMotdMessage: vi.fn().mockResolvedValue(null) }
+            });
+
+            lobby.onConnection(ioSocket);
+
+            return handlers.ping;
+        }
+
+        it('says who the socket is logged in as', function () {
+            const reply = vi.fn();
+
+            connect({ username: 'player1', blockList: [] })(reply);
+
+            expect(reply).toHaveBeenCalledWith({ username: 'player1' });
+        });
+
+        it('answers a socket that is not logged in', function () {
+            const reply = vi.fn();
+
+            connect(undefined)(reply);
+
+            expect(reply).toHaveBeenCalledWith({ username: undefined });
+        });
+    });
+
     describe('onLobbyChat', function () {
         it('ignores non string messages', async function () {
             const lobby = { messageService: { addMessage: vi.fn() }, configService: {} };

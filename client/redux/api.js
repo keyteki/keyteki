@@ -35,6 +35,9 @@ const isUnauthorizedError = (error = {}) => {
     );
 };
 
+// Only the server turning the refresh token down signs out, not a restart, an outage or a rate limit
+const isRejectedRefresh = (error) => error?.status === 200 && error.data?.success === false;
+
 const NEWS_LIST_ID = 'LIST';
 const DECKS_LIST_ID = 'LIST';
 const BANLIST_ID = 'LIST';
@@ -128,8 +131,8 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
             );
             api.dispatch(lobbyAuthenticateRequested());
             result = await baseQuery(args, api, extraOptions);
-        } else {
-            api.dispatch(authActions.clearAuthTokens());
+        } else if (isRejectedRefresh(refreshResult.error)) {
+            api.dispatch(authActions.clearAuthTokens({ expired: true }));
             const currentPath = window.location?.pathname || '';
             if (
                 currentPath !== '/login' &&
