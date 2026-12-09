@@ -23,7 +23,7 @@ describe('Ironyx Vatminder', function () {
             this.player1.play(this.ironyxVatminder);
             this.player1.clickPrompt('Left');
             expect(this.ironyxVatminder.location).toBe('play area');
-            let grunt = this.player1.inPlay[0];
+            const grunt = this.player1.inPlay[0];
             expect(grunt).toBe(this.deckCard);
             this.player1.endTurn();
         });
@@ -51,7 +51,7 @@ describe('Ironyx Vatminder', function () {
             this.player1.fightWith(this.ironyxVatminder, this.alaka);
             this.player1.clickPrompt('Left');
             expect(this.ironyxVatminder.location).toBe('discard');
-            let grunt = this.player1.inPlay[0];
+            const grunt = this.player1.inPlay[0];
             expect(grunt.name).toBe('Grunt');
             expect(grunt).toBe(this.deckCard);
             this.player1.endTurn();
@@ -65,7 +65,7 @@ describe('Ironyx Vatminder', function () {
             this.player2.clickCard(this.ironyxVatminder);
             this.player2.clickPrompt('Left');
             expect(this.ironyxVatminder.location).toBe('discard');
-            let grunt = this.player1.inPlay[0];
+            const grunt = this.player1.inPlay[0];
             expect(grunt.name).toBe('Grunt');
             expect(grunt).toBe(this.deckCard);
             this.player2.endTurn();

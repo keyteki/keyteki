@@ -20,7 +20,7 @@ describe('Brain Eater', function () {
         });
 
         it('should draw a card when it attacks and destroys a creature', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.chronus);
             expect(this.chronus.location).toBe('discard');
             expect(this.brainEater.damage).toBe(3);
@@ -30,7 +30,7 @@ describe('Brain Eater', function () {
         it('should draw a card when it is attacked and the attacker is destroyed', function () {
             this.player1.endTurn();
             this.player2.clickPrompt('logos');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player2.fightWith(this.chronus, this.brainEater);
             expect(this.chronus.location).toBe('discard');
             expect(this.brainEater.damage).toBe(3);
@@ -39,7 +39,7 @@ describe('Brain Eater', function () {
 
         it('should not draw a card when it does not kill a creature', function () {
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.groupthinkTank);
             expect(this.groupthinkTank.location).toBe('play area');
             expect(this.groupthinkTank.damage).toBe(3);
@@ -50,7 +50,7 @@ describe('Brain Eater', function () {
         it('should not draw a card when it does not kill a creature due to ward', function () {
             this.chronus.ward();
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.chronus);
             expect(this.chronus.location).toBe('play area');
             expect(this.chronus.damage).toBe(0);
@@ -59,7 +59,7 @@ describe('Brain Eater', function () {
         });
 
         it('should not draw a card when it kills by assault', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.eyegor);
             expect(this.eyegor.location).toBe('discard');
             expect(this.brainEater.damage).toBe(0);
@@ -78,7 +78,7 @@ describe('Brain Eater', function () {
             this.player1.clickPrompt('logos');
 
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.groupthinkTank);
             this.player1.clickCard(this.brainEater);
             this.player1.clickPrompt('Deal 2 damage');
@@ -90,7 +90,7 @@ describe('Brain Eater', function () {
 
         it('should happen after destroyed effects', function () {
             this.player1.moveCard(this.bullWark, 'discard');
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.darkMinion);
             expect(this.player1).isReadyToTakeAction();
             expect(this.darkMinion.location).toBe('discard');
@@ -99,7 +99,7 @@ describe('Brain Eater', function () {
         });
 
         it('should be destroyed when fighting harbinger', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.brainEater, this.harbingerOfDoom);
             expect(this.harbingerOfDoom.location).toBe('discard');
             expect(this.brainEater.location).toBe('discard');

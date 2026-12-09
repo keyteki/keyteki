@@ -8,7 +8,7 @@ class DecksOfKeyforgeApiToKeytekiConverter {
     async convert({ pathToPackFile, language, cyclePrefix }) {
         console.log('Loading ' + language + ' cards...');
 
-        let pack = JSON.parse(fs.readFileSync(pathToPackFile));
+        const pack = JSON.parse(fs.readFileSync(pathToPackFile));
 
         this.cyclePrefix = cyclePrefix;
 
@@ -36,13 +36,13 @@ class DecksOfKeyforgeApiToKeytekiConverter {
     async getCards(pack, language) {
         const apiUrl = 'https://decksofkeyforge.com/api/spoilers';
 
-        let packCardMap = pack.cards.reduce(function (map, obj) {
+        const packCardMap = pack.cards.reduce(function (map, obj) {
             map[obj.number] = obj;
             return map;
         }, {});
 
         let response;
-        let cards = {};
+        const cards = {};
 
         try {
             response = await httpRequest(apiUrl, { json: true });
@@ -53,8 +53,8 @@ class DecksOfKeyforgeApiToKeytekiConverter {
         }
 
         let generatedNumber = 900;
-        let generatedNumberCards = {};
-        for (let card of response) {
+        const generatedNumberCards = {};
+        for (const card of response) {
             if (!card.cardNumber) {
                 generatedNumberCards[card.cardTitle] =
                     generatedNumberCards[card.cardTitle] || ++generatedNumber;

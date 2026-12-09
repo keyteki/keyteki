@@ -41,7 +41,7 @@ const TournamentLobby = () => {
 
     useEffect(() => {
         if (matches?.length > 0) {
-            let tournament = tournaments.find((x) => x.id === matches[0].tournament_id);
+            const tournament = tournaments.find((x) => x.id === matches[0].tournament_id);
             setTournament(tournament);
         }
 
@@ -98,7 +98,7 @@ const TournamentLobby = () => {
         attachMatchLink(matchData);
     };
 
-    let openMatches = matches?.filter((match) => match.state === 'open') || [];
+    const openMatches = matches?.filter((match) => match.state === 'open') || [];
 
     const tournamentGames = games.filter(
         (game) => game.challonge && game.challonge.tournamentId === tournament?.id

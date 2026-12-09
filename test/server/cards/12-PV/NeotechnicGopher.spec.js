@@ -53,7 +53,7 @@ describe('Neotechnic Gopher', function () {
         it('should make opponent draw a card when fate is triggered', function () {
             this.player1.activateProphecy(this.overreach, this.neotechnicGopher);
             this.player1.endTurn();
-            let p1HandLength = this.player1.hand.length;
+            const p1HandLength = this.player1.hand.length;
             this.player2.clickPrompt('brobnar');
             this.player2.reap(this.krump);
             expect(this.player1.hand.length).toBe(p1HandLength + 1);

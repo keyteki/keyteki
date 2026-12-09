@@ -13,7 +13,7 @@ describe('Screaming Cave', function () {
         });
 
         it('should shuffle hand and discard pile into deck', function () {
-            let deckSize = this.player1.deck.length;
+            const deckSize = this.player1.deck.length;
             this.player1.useAction(this.screamingCave);
             expect(this.player1.hand.length).toBe(0);
             expect(this.player1.discard.length).toBe(0);

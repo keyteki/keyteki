@@ -22,7 +22,7 @@ describe('Broken Axe Outpost', function () {
         });
 
         it('put a creature on the bottom of your deck and damage a big enemy creature', function () {
-            let bottom = this.player1.player.deck.length;
+            const bottom = this.player1.player.deck.length;
             this.player1.useAction(this.brokenAxeOutpost);
             this.player1.clickCard(this.bumpsy);
             this.player1.clickCard(this.kelifiDragon);

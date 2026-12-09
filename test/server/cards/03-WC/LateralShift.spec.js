@@ -24,14 +24,14 @@ describe('Lateral Shift', function () {
         });
 
         it('should be able to see the cards', function () {
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(false);
             }
 
             this.player1.play(this.lateralShift);
             expect(this.player1).toHavePrompt('Lateral Shift');
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(true);
             }
         });
@@ -133,7 +133,7 @@ describe('Lateral Shift', function () {
             this.player2.play(this.lateralShift);
             expect(this.player2).toHavePrompt('Lateral Shift');
             expect(this.player1.player.hand.length).toBeGreaterThan(0);
-            for (let card of this.player1.player.hand) {
+            for (const card of this.player1.player.hand) {
                 expect(this.player2.game.isCardVisible(card, this.player2.player)).toBe(true);
             }
             expect(this.player2).toHavePromptButton('Done');

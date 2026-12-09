@@ -13,7 +13,7 @@ describe('Rm-Foler', function () {
         });
 
         it('destroys an enemy creature on reap and draw a card', function () {
-            let handLen = this.player1.player.hand.length;
+            const handLen = this.player1.player.hand.length;
             this.player1.reap(this.rmFoler);
             expect(this.player1).toBeAbleToSelect(this.gangerChieftain);
             expect(this.player1).toBeAbleToSelect(this.krump);
@@ -28,7 +28,7 @@ describe('Rm-Foler', function () {
 
         it('does not draw if nothing is destroyed', function () {
             this.krump.ward();
-            let handLen = this.player1.player.hand.length;
+            const handLen = this.player1.player.hand.length;
             this.player1.reap(this.rmFoler);
             this.player1.clickCard(this.krump);
             expect(this.krump.location).toBe('play area');

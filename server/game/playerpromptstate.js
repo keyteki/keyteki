@@ -77,7 +77,7 @@ class PlayerPromptState {
     }
 
     getCardSelectionState(card) {
-        let selectable = this.selectableCards.includes(card);
+        const selectable = this.selectableCards.includes(card);
         let pseudoDamage = 0;
         if (this.cardDamage[card.uuid]) {
             pseudoDamage += this.cardDamage[card.uuid].damage || 0;

@@ -35,7 +35,7 @@ class UiPrompt extends BaseStep {
     activePrompt(player) {}
 
     addDefaultCommandToButtons(original) {
-        var prompt = { ...original, promptId: this.uuid };
+        const prompt = { ...original, promptId: this.uuid };
         if (prompt.buttons) {
             for (const button of prompt.buttons) {
                 button.command = button.command || 'menuButton';
@@ -44,7 +44,7 @@ class UiPrompt extends BaseStep {
         }
 
         if (prompt.controls) {
-            for (let [index, control] of prompt.controls.entries()) {
+            for (const [index, control] of prompt.controls.entries()) {
                 control.uuid = `${this.uuid}:${index}`;
             }
         }
@@ -57,7 +57,7 @@ class UiPrompt extends BaseStep {
     }
 
     continue() {
-        var completed = this.isComplete();
+        const completed = this.isComplete();
 
         if (completed) {
             this.clearPrompts();

@@ -74,7 +74,7 @@ describe('Safe Place', function () {
         });
 
         it('should take both safe place into account if there is more than one', function () {
-            let otherSafePlace = this.player1.hand.find((c) => c.id === 'safe-place');
+            const otherSafePlace = this.player1.hand.find((c) => c.id === 'safe-place');
             this.player1.play(otherSafePlace);
 
             this.player1.amber = 3;

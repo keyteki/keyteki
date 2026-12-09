@@ -18,7 +18,7 @@ describe('Junkyard Restoration', function () {
         });
 
         it('discards top 3 of deck', function () {
-            let p1deck = this.player1.player.deck.length;
+            const p1deck = this.player1.player.deck.length;
             this.player1.play(this.junkRestoration);
             expect(this.player1.deck.length).toBe(p1deck - Math.min(3, p1deck));
             expect(this.flaxia.location).toBe('discard');

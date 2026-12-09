@@ -21,21 +21,21 @@ describe('FileTheResearcher', function () {
         });
 
         it('should draw a card when a creature is played to the left of fila', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
 
             this.player1.playCreature(this.professorSutterkin, true);
             expect(this.player1.hand.length).toBe(handSize);
         });
 
         it('should draw a card when a creature is played to the right of fila', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
 
             this.player1.playCreature(this.professorSutterkin, true);
             expect(this.player1.hand.length).toBe(handSize);
         });
 
         it('should draw two cards when a creature is played either side of fila', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
 
             this.player1.playCreature(this.professorSutterkin, true);
             this.player1.playCreature(this.titanMechanic, false);
@@ -43,7 +43,7 @@ describe('FileTheResearcher', function () {
         });
 
         it('should not draw any cards when a creature is played next to a card not fila', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
 
             this.player1.playCreature(this.professorSutterkin, true);
             this.player1.playCreature(this.titanMechanic, true);
@@ -51,7 +51,7 @@ describe('FileTheResearcher', function () {
         });
 
         it('should not draw any cards when an artifact is played', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
 
             this.player1.play(this.libraryOfBabble);
             expect(this.player1.hand.length).toBe(handSize - 1);

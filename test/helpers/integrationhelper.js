@@ -33,7 +33,7 @@ const deckBuilder = new DeckBuilder();
 
 // Pre-build cards dictionary once (used by GameFlowWrapper)
 const cardsByCode = {};
-for (let card of deckBuilder.cards) {
+for (const card of deckBuilder.cards) {
     cardsByCode[card.id] = card;
 }
 
@@ -243,7 +243,7 @@ const customMatchers = {
                 if (pass) {
                     return `Expected ${player.name} not to be ready to take action, but it was.`;
                 } else {
-                    let currentPrompt = player.currentPrompt();
+                    const currentPrompt = player.currentPrompt();
                     return `Expected ${player.name} to be ready to take action, but it had menuTitle "${currentPrompt.menuTitle}" and promptTitle "${currentPrompt.promptTitle}".`;
                 }
             }
@@ -324,7 +324,7 @@ if (!targetPlugin.__keytekiWrapped) {
 
 beforeEach(function () {
     // Clear previous test context
-    for (let key of Object.keys(testContext)) {
+    for (const key of Object.keys(testContext)) {
         delete testContext[key];
     }
 

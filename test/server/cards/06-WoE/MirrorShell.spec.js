@@ -94,7 +94,7 @@ describe('Mirror Shell', function () {
 
             this.player1.playCreature(this.legionaryTrainer);
             this.player1.clickPrompt('Right');
-            let rebel2 = this.player1.player.creaturesInPlay[5];
+            const rebel2 = this.player1.player.creaturesInPlay[5];
             this.player1.reap(rebel2);
             this.player1.clickCard(rebel2);
             expect(this.player1.amber).toBe(7);

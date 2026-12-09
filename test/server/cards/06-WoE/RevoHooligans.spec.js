@@ -19,7 +19,7 @@ describe('Revo Hooligans', function () {
             this.player1.reap(this.revoHooligans);
             this.player1.clickCard(this.shardOfKnowledge);
             expect(this.shardOfKnowledge.tokens.paint).toBe(1);
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.useAction(this.shardOfKnowledge);
             expect(this.player1.hand.length).toBe(handSize + 1);
         });
@@ -55,7 +55,7 @@ describe('Revo Hooligans', function () {
             this.player1.clickCard(this.shardOfKnowledge);
             expect(this.shardOfKnowledge.tokens.paint).toBe(1);
             expect(this.shardOfKnowledge.hasHouse('mars')).toBe(true);
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.useAction(this.shardOfKnowledge);
             expect(this.player1.hand.length).toBe(handSize + 1);
             this.player1.endTurn();

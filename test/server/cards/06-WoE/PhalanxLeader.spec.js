@@ -20,7 +20,7 @@ describe('Phalanx Leader', function () {
 
         it('when played on left flank, should make a token creature and place it on its left side', function () {
             this.player1.play(this.phalanxLeader, true);
-            let senator = this.player1.inPlay[0];
+            const senator = this.player1.inPlay[0];
             expect(senator.name).toBe('Senator');
             expect(senator).toBe(this.deckCard);
             expect(senator.exhausted).toBe(true);
@@ -31,7 +31,7 @@ describe('Phalanx Leader', function () {
 
         it('when played on right flank, should make a token creature and place it on its left side', function () {
             this.player1.play(this.phalanxLeader, false);
-            let senator = this.player1.inPlay[1];
+            const senator = this.player1.inPlay[1];
             expect(senator.name).toBe('Senator');
             expect(senator).toBe(this.deckCard);
             expect(senator.exhausted).toBe(true);
@@ -42,7 +42,7 @@ describe('Phalanx Leader', function () {
 
         it('should modify power of all creatures to the left', function () {
             this.player1.play(this.phalanxLeader, false);
-            let senator = this.player1.inPlay[1];
+            const senator = this.player1.inPlay[1];
             this.player1.playCreature(this.brutodonAuxiliary);
             this.player1.endTurn();
 
@@ -77,7 +77,7 @@ describe('Phalanx Leader', function () {
 
         it('should modify power on a fight as well', function () {
             this.player1.play(this.phalanxLeader, false);
-            let senator = this.player1.inPlay[1];
+            const senator = this.player1.inPlay[1];
             this.player1.playCreature(this.brutodonAuxiliary);
             this.player1.endTurn();
 

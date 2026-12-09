@@ -15,7 +15,7 @@ describe('Art Project', function () {
         });
 
         it('does nothing if no keys are unforged', function () {
-            let p2hand = this.player2.player.hand.length;
+            const p2hand = this.player2.player.hand.length;
             this.player1.play(this.artProject);
             expect(this.artProject.location).toBe('discard');
             expect(this.player2.player.hand.length).toBe(p2hand);
@@ -28,7 +28,7 @@ describe('Art Project', function () {
             this.player2.clickPrompt('untamed');
             this.player2.endTurn();
             this.player1.clickPrompt('ekwidon');
-            let p2hand = this.player2.player.hand.length;
+            const p2hand = this.player2.player.hand.length;
             this.player1.play(this.artProject);
             expect(this.artProject.location).toBe('purged');
             expect(this.player2.player.hand.length).toBe(p2hand + 10);

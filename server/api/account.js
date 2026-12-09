@@ -24,11 +24,11 @@ const {
     registerLimiter
 } = require('../rateLimits.js');
 
-let configService = new ConfigService();
-let loginLimiter = new FailureLimiter(10, 15 * 60 * 1000);
+const configService = new ConfigService();
+const loginLimiter = new FailureLimiter(10, 15 * 60 * 1000);
 // Stops a password being guessed for a single account from many addresses
-let loginUserLimiter = new FailureLimiter(10, 15 * 60 * 1000);
-let emailService = new EmailService(configService);
+const loginUserLimiter = new FailureLimiter(10, 15 * 60 * 1000);
+const emailService = new EmailService(configService);
 let userService;
 let banlistService;
 let patreonService;
@@ -66,7 +66,7 @@ function getPublicUrl() {
 }
 
 function isValidImage(base64Image) {
-    let buffer = Buffer.from(base64Image, 'base64');
+    const buffer = Buffer.from(base64Image, 'base64');
 
     return buffer.toString('hex', 0, 4) === '89504e47' || buffer.toString('hex', 0, 2) === 'ffd8';
 }
@@ -116,9 +116,9 @@ function validatePassword(password) {
 }
 
 async function getRandomAvatar(user) {
-    let stringToHash = crypto.randomBytes(32).toString('hex');
-    let md5Hash = crypto.createHash('md5').update(stringToHash).digest('hex');
-    let avatar = await util.httpRequest(
+    const stringToHash = crypto.randomBytes(32).toString('hex');
+    const md5Hash = crypto.createHash('md5').update(stringToHash).digest('hex');
+    const avatar = await util.httpRequest(
         `https://www.gravatar.com/avatar/${md5Hash}?d=identicon&s=24`,
         { encoding: null, allowedHosts: ['www.gravatar.com'] }
     );
@@ -210,18 +210,18 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let emailBlockKey = configService.getValueForSection('lobby', 'emailBlockKey');
+            const emailBlockKey = configService.getValueForSection('lobby', 'emailBlockKey');
             if (
                 configService.getValueForSection('lobby', 'blockDisposableEmail') &&
                 emailBlockKey
             ) {
-                let domain = req.body.email.substring(req.body.email.lastIndexOf('@') + 1);
+                const domain = req.body.email.substring(req.body.email.lastIndexOf('@') + 1);
                 try {
-                    let response = await util.httpRequest(
+                    const response = await util.httpRequest(
                         `http://check.block-disposable-email.com/easyapi/json/${emailBlockKey}/${domain}`,
                         { allowedHosts: ['check.block-disposable-email.com'] }
                     );
-                    let answer = JSON.parse(response);
+                    const answer = JSON.parse(response);
 
                     if (answer.request_status !== 'success') {
                         logger.warn(`Failed to check email address ${answer}`);
@@ -255,10 +255,10 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let ip = getRequestIp(req);
+            const ip = getRequestIp(req);
 
             try {
-                let lookup = await banlistService.getEntryByIp(ip);
+                const lookup = await banlistService.getEntryByIp(ip);
                 if (lookup) {
                     return res.send({
                         success: false,
@@ -275,7 +275,7 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let newUser = {
+            const newUser = {
                 password: passwordHash,
                 registered: new Date(),
                 username: req.body.username,
@@ -286,14 +286,14 @@ module.exports.init = function (server, options) {
             };
 
             if (configService.getValueForSection('lobby', 'requireActivation')) {
-                let expiration = moment().utc().add(7, 'days');
-                let formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
-                let hmac = crypto.createHmac(
+                const expiration = moment().utc().add(7, 'days');
+                const formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
+                const hmac = crypto.createHmac(
                     'sha512',
                     configService.getValueForSection('lobby', 'hmacSecret')
                 );
 
-                let activationToken = hmac
+                const activationToken = hmac
                     .update(`ACTIVATE ${req.body.username} ${formattedExpiration}`)
                     .digest('hex');
 
@@ -307,9 +307,9 @@ module.exports.init = function (server, options) {
             user = await userService.addUser(newUser);
 
             if (configService.getValueForSection('lobby', 'requireActivation')) {
-                let publicUrl = getPublicUrl();
-                let url = `${publicUrl}/activation?id=${user.id}&token=${newUser.activationToken}`;
-                let emailText =
+                const publicUrl = getPublicUrl();
+                const url = `${publicUrl}/activation?id=${user.id}&token=${newUser.activationToken}`;
+                const emailText =
                     `Hi,\n\nSomeone, hopefully you, has requested an account named ${newUser.username} to be created on ${appName} (${publicUrl}).  If this was you, click this link ${url} to complete the process.\n\n` +
                     'If you did not request this please disregard this email.\n' +
                     'Kind regards,\n\n' +
@@ -344,7 +344,7 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Invalid parameters' });
             }
 
-            let user = await userService.getUserById(req.body.id);
+            const user = await userService.getUserById(req.body.id);
             if (!user) {
                 return res.send({
                     success: false,
@@ -363,7 +363,7 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let now = moment().utc();
+            const now = moment().utc();
             if (user.activationTokenExpiry < now) {
                 logger.error('Token expired for %s', user.username);
 
@@ -373,11 +373,11 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let hmac = crypto.createHmac(
+            const hmac = crypto.createHmac(
                 'sha512',
                 configService.getValueForSection('lobby', 'hmacSecret')
             );
-            let resetToken = hmac
+            const resetToken = hmac
                 .update(
                     'ACTIVATE ' +
                         user.username +
@@ -416,7 +416,7 @@ module.exports.init = function (server, options) {
         '/api/account/check-username',
         lookupLimiter,
         wrapAsync(async (req, res) => {
-            let user = await userService.doesUserExist(req.body.username);
+            const user = await userService.doesUserExist(req.body.username);
             if (user) {
                 return res.send({
                     success: true,
@@ -434,7 +434,7 @@ module.exports.init = function (server, options) {
         wrapAsync(async (req, res, next) => {
             req.params.username = req.user ? req.user.username : undefined;
 
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
 
             if (!user) {
                 return;
@@ -456,8 +456,8 @@ module.exports.init = function (server, options) {
         '/api/account/checkauth',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let user = await userService.getFullUserByUsername(req.user.username);
-            let userDetails = user.getWireSafeDetails();
+            const user = await userService.getFullUserByUsername(req.user.username);
+            const userDetails = user.getWireSafeDetails();
             let isSupporter = false;
 
             if (user.patreon && user.patreon.refresh_token) {
@@ -466,7 +466,7 @@ module.exports.init = function (server, options) {
                 if (userDetails.patreon === 'none') {
                     delete userDetails.patreon;
 
-                    let ret = await patreonService.refreshTokenForUser(user);
+                    const ret = await patreonService.refreshTokenForUser(user);
                     if (ret) {
                         userDetails.patreon = await patreonService.getPatreonStatusForUser(user);
                     }
@@ -500,8 +500,8 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Password must be specified' });
             }
 
-            let ip = getRequestIp(req);
-            let usernameKey = req.body.username.toLowerCase();
+            const ip = getRequestIp(req);
+            const usernameKey = req.body.username.toLowerCase();
             if (loginLimiter.isBlocked(ip) || loginUserLimiter.isBlocked(usernameKey)) {
                 return res.send({
                     success: false,
@@ -509,7 +509,7 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let user = await userService.getFullUserByUsername(req.body.username);
+            const user = await userService.getFullUserByUsername(req.body.username);
             if (!user || user.disabled) {
                 // Do the same work as a real login so response times don't reveal which accounts exist
                 await verifyPassword(req.body.password, getDummyPasswordHash());
@@ -548,13 +548,13 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let userObj = user.getWireSafeDetails();
+            const userObj = user.getWireSafeDetails();
 
-            let authToken = jwt.sign(userObj, configService.getValue('secret'), {
+            const authToken = jwt.sign(userObj, configService.getValue('secret'), {
                 expiresIn: '5m'
             });
 
-            let refreshToken = await userService.addRefreshToken(user, authToken, ip);
+            const refreshToken = await userService.addRefreshToken(user, authToken, ip);
             if (!refreshToken) {
                 return res.send({
                     success: false,
@@ -580,10 +580,10 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Refresh token must be specified' });
             }
 
-            let token = req.body.token;
+            const token = req.body.token;
 
             // An error answers 500, which the client retries, where success: false would sign it out
-            let user = await userService.getFullUserByUsername(token.username, {
+            const user = await userService.getFullUserByUsername(token.username, {
                 throwOnError: true
             });
             if (!user) {
@@ -597,7 +597,7 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Invalid refresh token' });
             }
 
-            let refreshToken = user.tokens.find((t) => {
+            const refreshToken = user.tokens.find((t) => {
                 return t.id === token.id;
             });
             if (!refreshToken) {
@@ -612,11 +612,11 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Invalid refresh token' });
             }
 
-            let userObj = user.getWireSafeDetails();
+            const userObj = user.getWireSafeDetails();
 
-            let ip = getRequestIp(req);
+            const ip = getRequestIp(req);
 
-            let authToken = jwt.sign(userObj, configService.getValue('secret'), {
+            const authToken = jwt.sign(userObj, configService.getValue('secret'), {
                 expiresIn: '5m'
             });
 
@@ -630,18 +630,16 @@ module.exports.init = function (server, options) {
         '/api/account/password-reset-finish',
         accountTokenLimiter,
         wrapAsync(async (req, res) => {
-            let resetUser;
-
             if (!req.body.id || !req.body.token || !req.body.newPassword) {
                 return res.send({ success: false, message: 'Invalid parameters' });
             }
 
-            let message = validatePassword(req.body.newPassword);
+            const message = validatePassword(req.body.newPassword);
             if (message) {
                 return res.send({ success: false, message: message });
             }
 
-            let user = await userService.getUserById(req.body.id);
+            const user = await userService.getUserById(req.body.id);
             if (!user) {
                 return res.send({
                     success: false,
@@ -660,7 +658,7 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let now = moment().utc();
+            const now = moment().utc();
             if (user.tokenExpires < now) {
                 logger.error('Token expired for %s', user.username);
 
@@ -670,11 +668,11 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let hmac = crypto.createHmac(
+            const hmac = crypto.createHmac(
                 'sha512',
                 configService.getValueForSection('lobby', 'hmacSecret')
             );
-            let resetToken = hmac
+            const resetToken = hmac
                 .update(
                     'RESET ' +
                         user.username +
@@ -693,9 +691,9 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            resetUser = user;
+            const resetUser = user;
 
-            let passwordHash = await bcrypt.hash(req.body.newPassword, 10);
+            const passwordHash = await bcrypt.hash(req.body.newPassword, 10);
             await userService.setPassword(resetUser, passwordHash);
             await userService.clearResetToken(resetUser);
             await userService.clearUserSessions(resetUser.username);
@@ -708,9 +706,7 @@ module.exports.init = function (server, options) {
         '/api/account/password-reset',
         accountTokenLimiter,
         wrapAsync(async (req, res) => {
-            let resetToken;
-
-            let response = await util.httpRequest('https://hcaptcha.com/siteverify', {
+            const response = await util.httpRequest('https://hcaptcha.com/siteverify', {
                 method: 'POST',
                 allowedHosts: ['hcaptcha.com'],
                 form: {
@@ -719,7 +715,7 @@ module.exports.init = function (server, options) {
                     remoteip: req.ip
                 }
             });
-            let answer = JSON.parse(response);
+            const answer = JSON.parse(response);
 
             if (!answer.success) {
                 return res.send({
@@ -741,14 +737,16 @@ module.exports.init = function (server, options) {
                 }
             }
 
-            let expiration = moment().utc().add(4, 'hours');
-            let formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
-            let hmac = crypto.createHmac(
+            const expiration = moment().utc().add(4, 'hours');
+            const formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
+            const hmac = crypto.createHmac(
                 'sha512',
                 configService.getValueForSection('lobby', 'hmacSecret')
             );
 
-            resetToken = hmac.update(`RESET ${user.username} ${formattedExpiration}`).digest('hex');
+            const resetToken = hmac
+                .update(`RESET ${user.username} ${formattedExpiration}`)
+                .digest('hex');
 
             try {
                 await userService.setResetToken(user, resetToken, expiration);
@@ -756,9 +754,9 @@ module.exports.init = function (server, options) {
                 return;
             }
 
-            let publicUrl = getPublicUrl();
-            let url = `${publicUrl}/reset-password?id=${user.id}&token=${resetToken}`;
-            let emailText =
+            const publicUrl = getPublicUrl();
+            const url = `${publicUrl}/reset-password?id=${user.id}&token=${resetToken}`;
+            const emailText =
                 `Hi,\n\nSomeone, hopefully you, has requested the password for ${user.username} on ${appName} (${publicUrl}) to be reset.  If this was you, click this link ${url} to complete the process.\n\n` +
                 'If you did not request this reset, do not worry, your account has not been affected and your password has not been changed, just ignore this email.\n' +
                 'Kind regards,\n\n' +
@@ -772,7 +770,7 @@ module.exports.init = function (server, options) {
         '/api/account/:username',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let userToSet = req.body.data;
+            const userToSet = req.body.data;
             let message;
 
             if (req.user.username !== req.params.username) {
@@ -795,7 +793,7 @@ module.exports.init = function (server, options) {
             }
 
             if (user.username !== userToSet.username) {
-                let userTest = await userService.doesUserExist(userToSet.username);
+                const userTest = await userService.doesUserExist(userToSet.username);
                 if (userTest) {
                     return res.send({
                         success: false,
@@ -808,8 +806,8 @@ module.exports.init = function (server, options) {
                 return res.status(400).send({ success: false, message: 'Avatar must be image' });
             }
 
-            let isChangingPassword = !!userToSet.password;
-            let isChangingEmail =
+            const isChangingPassword = !!userToSet.password;
+            const isChangingEmail =
                 userToSet.email.toLowerCase() !== (user.email || '').toLowerCase();
 
             if (isChangingPassword) {
@@ -820,7 +818,7 @@ module.exports.init = function (server, options) {
             }
 
             if (isChangingPassword || isChangingEmail) {
-                let ip = getRequestIp(req);
+                const ip = getRequestIp(req);
                 if (loginLimiter.isBlocked(ip)) {
                     return res.send({
                         success: false,
@@ -864,7 +862,7 @@ module.exports.init = function (server, options) {
             }
 
             if (isChangingEmail) {
-                let existingUser = await userService.getUserByEmail(userToSet.email);
+                const existingUser = await userService.getUserByEmail(userToSet.email);
                 if (existingUser && existingUser.id !== user.id) {
                     return res.send({
                         success: false,
@@ -873,13 +871,13 @@ module.exports.init = function (server, options) {
                 }
             }
 
-            let isChangingUsername = user.username !== userToSet.username;
+            const isChangingUsername = user.username !== userToSet.username;
 
             user = user.getDetails();
 
             user.username = userToSet.username;
             user.email = userToSet.email;
-            let oldAvatar = user.settings.avatar;
+            const oldAvatar = user.settings.avatar;
 
             user.settings = userToSet.settings;
             user.settings.avatar = oldAvatar;
@@ -897,8 +895,8 @@ module.exports.init = function (server, options) {
 
             await userService.update(user);
 
-            let updatedUser = await userService.getUserById(user.id);
-            let safeUser = updatedUser.getWireSafeDetails();
+            const updatedUser = await userService.getUserById(user.id);
+            const safeUser = updatedUser.getWireSafeDetails();
             let authToken;
             let refreshToken;
 
@@ -936,13 +934,13 @@ module.exports.init = function (server, options) {
         '/api/account/:username/sessions',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
 
             if (!user) {
                 return;
             }
 
-            let tokens = user.tokens || [];
+            const tokens = user.tokens || [];
 
             res.send({
                 success: true,
@@ -973,12 +971,12 @@ module.exports.init = function (server, options) {
                 return res.send({ success: false, message: 'Session Id is required' });
             }
 
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
             if (!user) {
                 return;
             }
 
-            let session = await userService.getRefreshTokenById(user.id, req.params.id);
+            const session = await userService.getRefreshTokenById(user.id, req.params.id);
             if (!session) {
                 return res.status(404).send({ message: 'Not found' });
             }
@@ -997,13 +995,13 @@ module.exports.init = function (server, options) {
         '/api/account/:username/blocklist',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
 
             if (!user) {
                 return;
             }
 
-            let blockList = user.blockList || [];
+            const blockList = user.blockList || [];
             res.send({ success: true, blockList: blockList.sort() });
         })
     );
@@ -1012,7 +1010,7 @@ module.exports.init = function (server, options) {
         '/api/account/:username/blocklist',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
 
             if (!user) {
                 return;
@@ -1022,7 +1020,7 @@ module.exports.init = function (server, options) {
                 user.blockList = [];
             }
 
-            let lowerCaseUser = req.body.username.toLowerCase();
+            const lowerCaseUser = req.body.username.toLowerCase();
 
             if (
                 user.blockList.find((user) => {
@@ -1045,7 +1043,7 @@ module.exports.init = function (server, options) {
                 blockList: user.blockList
             });
 
-            let updatedUser = await userService.getUserById(user.id);
+            const updatedUser = await userService.getUserById(user.id);
 
             res.send({
                 success: true,
@@ -1076,7 +1074,7 @@ module.exports.init = function (server, options) {
                 user.blockList = [];
             }
 
-            let lowerCaseUser = req.params.entry.toLowerCase();
+            const lowerCaseUser = req.params.entry.toLowerCase();
 
             if (
                 !user.blockList.find((user) => {
@@ -1101,7 +1099,7 @@ module.exports.init = function (server, options) {
                 blockList: user.blockList
             });
 
-            let updatedUser = await userService.getUserById(user.id);
+            const updatedUser = await userService.getUserById(user.id);
 
             res.send({
                 success: true,
@@ -1116,7 +1114,7 @@ module.exports.init = function (server, options) {
         '/api/account/:username/delete',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
             if (!user) {
                 return;
             }
@@ -1193,7 +1191,7 @@ module.exports.init = function (server, options) {
                 });
             }
 
-            let status = await patreonService.getPatreonStatusForUser(user);
+            const status = await patreonService.getPatreonStatusForUser(user);
 
             // 'none' means the status lookup failed, so leave the supporter role alone rather than guess
             const isSupporter = status === 'pledged';
@@ -1226,13 +1224,13 @@ module.exports.init = function (server, options) {
         wrapAsync(async (req, res) => {
             req.params.username = req.user ? req.user.username : undefined;
 
-            let user = await checkAuth(req, res);
+            const user = await checkAuth(req, res);
 
             if (!user) {
                 return;
             }
 
-            let ret = await patreonService.unlinkAccount(req.params.username);
+            const ret = await patreonService.unlinkAccount(req.params.username);
             if (!ret) {
                 return res.send({
                     success: false,
@@ -1257,7 +1255,7 @@ module.exports.init = function (server, options) {
 };
 
 async function checkAuth(req, res) {
-    let user = await userService.getFullUserByUsername(req.params.username);
+    const user = await userService.getFullUserByUsername(req.params.username);
 
     if (!req.user) {
         res.status(401).send({ message: 'Unauthorized' });

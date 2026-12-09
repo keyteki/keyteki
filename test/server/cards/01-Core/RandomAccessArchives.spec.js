@@ -11,7 +11,7 @@ describe('Random Access Archives', function () {
         });
 
         it('should archive the top card of the deck when played', function () {
-            let topCard = this.player1.deck[0];
+            const topCard = this.player1.deck[0];
             this.player1.play(this.randomAccessArchives);
             expect(this.player1.archives).toContain(topCard);
             expect(this.player1).isReadyToTakeAction();

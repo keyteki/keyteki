@@ -308,7 +308,7 @@ describe('Mimicry', function () {
         it('still reveals opponent hand when copying Lateral Shift even if no cards are playable', function () {
             this.player2.play(this.mimicry);
             this.player2.clickCard(this.lateralShift);
-            for (let card of this.player1.player.hand) {
+            for (const card of this.player1.player.hand) {
                 expect(this.player2.game.isCardVisible(card, this.player2.player)).toBe(true);
             }
             this.player2.clickPrompt('Done');

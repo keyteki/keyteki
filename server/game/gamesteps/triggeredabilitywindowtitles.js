@@ -41,11 +41,11 @@ const AbilityWindowTitles = {
             events = [events];
         }
 
-        let abilityWord = AbilityTypeToWord[abilityType] || abilityType;
-        let uniqueEvents = [...new Set(events)];
-        let titles = uniqueEvents
+        const abilityWord = AbilityTypeToWord[abilityType] || abilityType;
+        const uniqueEvents = [...new Set(events)];
+        const titles = uniqueEvents
             .map((event) => {
-                let func = EventToTitleFunc[event.name];
+                const func = EventToTitleFunc[event.name];
                 if (func) {
                     return func(event);
                 }
@@ -67,7 +67,7 @@ const AbilityWindowTitles = {
         return 'Any ' + abilityWord + 's?';
     },
     getAction: function (event) {
-        let func = EventToTitleFunc[event.name];
+        const func = EventToTitleFunc[event.name];
         if (func) {
             return func(event);
         }

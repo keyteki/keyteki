@@ -107,7 +107,7 @@ describe('Talent Scout', function () {
             });
 
             it('opponent should be able to use Talent Scout as any house', function () {
-                let initialAmber = this.player2.amber;
+                const initialAmber = this.player2.amber;
 
                 this.player2.reap(this.talentScout);
 

@@ -14,11 +14,11 @@ describe('BorrNit', function () {
                 }
             });
 
-            for (let card of this.player1.player.hand) {
+            for (const card of this.player1.player.hand) {
                 this.player1.moveCard(card, 'deck');
             }
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 this.player2.moveCard(card, 'deck');
             }
         });
