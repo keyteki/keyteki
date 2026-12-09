@@ -23,8 +23,8 @@ const ServerStatus = (props) => {
               'text-danger'
             : 'text-ink-dim'
         : connecting
-        ? 'text-warning'
-        : 'text-danger';
+          ? 'text-warning'
+          : 'text-danger';
 
     const pingText = `${serverType[0]}: ${
         connected ? (responseTime ? `${responseTime}ms` : 'Waiting') : connectionStatus

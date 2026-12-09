@@ -179,7 +179,7 @@ const useChipsShown = (measureRef, count, deps) => {
         const observer = new ResizeObserver(measure);
         observer.observe(box);
         return () => observer.disconnect();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, deps);
     return layout;
 };

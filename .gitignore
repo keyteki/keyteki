@@ -24,6 +24,7 @@ mongodb
 keyteki-json-data
 
 /.idea/
+.eslintcache
 server/game/partialcards
 server/game/generatedcards
 

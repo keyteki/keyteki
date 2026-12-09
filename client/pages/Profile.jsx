@@ -255,8 +255,8 @@ const Profile = () => {
                         mark: errorSections.includes(s.key)
                             ? t('Has errors')
                             : dirtySections.includes(s.key)
-                            ? t('Unsaved changes')
-                            : undefined
+                              ? t('Unsaved changes')
+                              : undefined
                     }));
 
                     return (

@@ -154,12 +154,10 @@ const Costs = {
                 }
 
                 let playAllowanceEffects = context.player.effects.filter((effect) => {
-                    if (
-                        !(
-                            HousePlayEffects.includes(effect.type) ||
-                            NonHousePlayEffects.includes(effect.type)
-                        )
-                    ) {
+                    if (!(
+                        HousePlayEffects.includes(effect.type) ||
+                        NonHousePlayEffects.includes(effect.type)
+                    )) {
                         return false;
                     }
                     if (context.game.effectsUsed.includes(effect)) {

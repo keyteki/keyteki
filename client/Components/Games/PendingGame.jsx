@@ -109,7 +109,7 @@ const PendingGame = () => {
         if (currentGame && currentGame.gameFormat === 'sealed') {
             dispatch(lobbySendMessage('getsealeddeck', currentGame.id));
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line @eslint-react/exhaustive-deps
     }, []);
 
     if (!currentGame) {

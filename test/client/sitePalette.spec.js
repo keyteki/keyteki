@@ -25,8 +25,8 @@ const sourceFiles = (dir) =>
             entry.isDirectory()
                 ? sourceFiles(path.join(dir, entry.name))
                 : /\.jsx?$/.test(entry.name) && !notYetRedesigned.includes(entry.name)
-                ? [path.join(dir, entry.name)]
-                : []
+                  ? [path.join(dir, entry.name)]
+                  : []
         );
 
 describe('the site palette', () => {

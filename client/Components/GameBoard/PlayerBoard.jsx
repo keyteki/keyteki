@@ -154,7 +154,9 @@ const PlayerBoard = (props) => {
                 source='play area'
                 mine={props.isMe}
                 creatureCount={
-                    props.isMe ? rows.find((row) => row.name === 'creatures')?.cards.length ?? 0 : 0
+                    props.isMe
+                        ? (rows.find((row) => row.name === 'creatures')?.cards.length ?? 0)
+                        : 0
                 }
             >
                 {rows.map((row) => (

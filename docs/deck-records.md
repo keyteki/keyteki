@@ -4,12 +4,12 @@ Each deck shows its record on Keyteki across every player who has used it, so pl
 
 ## What is counted
 
--   **Window:** games started in the last 12 months.
--   **Games:** finished games with a winner. Every such game counts, however short, so conceding early doesn't protect a deck's record. A game abandoned by a rematch request has no winner, so it doesn't count.
--   **Wins / losses:** from the deck's side of each game.
--   **Dominant wins:** wins by keys or concession, where the winner took 3+ turns and the opponent forged no keys. The 3-turn minimum stops an opponent leaving immediately from counting as a dominant win. The client shows them as a count, and as a percentage of all games, not of wins.
--   **Excluded decks:** alliance and standalone decks, which aren't single Master Vault decks.
--   **Excluded games:** sealed games, where the deck is drawn at random from other players' decks, and mirror matches, where both players used the same deck and one game would count as both a win and a loss.
+- **Window:** games started in the last 12 months.
+- **Games:** finished games with a winner. Every such game counts, however short, so conceding early doesn't protect a deck's record. A game abandoned by a rematch request has no winner, so it doesn't count.
+- **Wins / losses:** from the deck's side of each game.
+- **Dominant wins:** wins by keys or concession, where the winner took 3+ turns and the opponent forged no keys. The 3-turn minimum stops an opponent leaving immediately from counting as a dominant win. The client shows them as a count, and as a percentage of all games, not of wins.
+- **Excluded decks:** alliance and standalone decks, which aren't single Master Vault decks.
+- **Excluded games:** sealed games, where the deck is drawn at random from other players' decks, and mirror matches, where both players used the same deck and one game would count as both a win and a loss.
 
 The client shows the plain record (`4–1`) for any deck, and the win/loss bar and percentages once a deck has 5 or more games.
 

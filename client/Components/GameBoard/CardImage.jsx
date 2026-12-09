@@ -95,8 +95,8 @@ const CardImage = ({ card, cardBack, halfSize, onMouseOver, onMouseOut }) => {
     const current = loadedImages.has(localizedImageUrl)
         ? 'loaded'
         : status.src === localizedImageUrl
-        ? status.value
-        : 'loading';
+          ? status.value
+          : 'loading';
 
     useEffect(() => {
         setImageSrc(localizedImageUrl);

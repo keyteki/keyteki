@@ -220,8 +220,8 @@ const ChatArea = forwardRef(function ChatArea(
                             {unreadMessages === 1
                                 ? t('1 new message')
                                 : unreadMessages > 0
-                                ? t('{{count}} new messages', { count: unreadMessages })
-                                : t('Jump to latest')}
+                                  ? t('{{count}} new messages', { count: unreadMessages })
+                                  : t('Jump to latest')}
                         </button>
                     )
                 )}

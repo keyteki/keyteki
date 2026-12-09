@@ -43,7 +43,7 @@ const SelectField = ({
                     }
 
                     const item = items.find((i) => String(i.id) === String(key));
-                    return item?.content ? item.textValue ?? item.label : defaultChildren;
+                    return item?.content ? (item.textValue ?? item.label) : defaultChildren;
                 }}
             </Select.Value>
             <Select.Indicator />

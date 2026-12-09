@@ -713,10 +713,10 @@ export const buildCard = async (
             const statTop = halfSize
                 ? 195
                 : image.includes('-complete')
-                ? 250
-                : card.isToken
-                ? 247
-                : 220;
+                  ? 250
+                  : card.isToken
+                    ? 247
+                    : 220;
             const completeShift = !halfSize && image.includes('-complete') ? 5 : 0;
 
             const totalPower = modifiedPower - (tokens.power ? tokens.power : 0);

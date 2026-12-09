@@ -1187,7 +1187,7 @@ module.exports.init = function (server, options) {
             ) {
                 try {
                     await userService.setSupporterStatus(user.id, isSupporter);
-                    // eslint-disable-next-line require-atomic-updates
+
                     user.permissions.isSupporter = req.user.permissions.isSupporter = isSupporter;
                 } catch (err) {
                     logger.error('Failed to update supporter status after linking patreon', err);

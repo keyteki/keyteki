@@ -684,8 +684,8 @@ function ReactTable({
                                                 textAlign: headerClassName.includes('text-right')
                                                     ? 'right'
                                                     : headerClassName.includes('text-center')
-                                                    ? 'center'
-                                                    : 'left'
+                                                      ? 'center'
+                                                      : 'left'
                                             }}
                                         >
                                             <div

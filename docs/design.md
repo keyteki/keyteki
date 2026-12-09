@@ -11,11 +11,11 @@ from mockups ("Æmber v2", in dark and light).
 The site is the Crucible lit by Æmber: pages sit on frames ruled in Æmber over a deep blue-black
 surface, lit from above. The theme comes from a few larger pieces:
 
--   the **frame**, a fine Æmber rule with a cut Æmber gem at each corner
--   the **section rail**, where a page's sections sit on an Æmber rule and the current one is marked
-    with a gem
--   **Oxanium** headings, in Æmber within a page
--   **game vocabulary**, such as the turn track (Forge, Choose, Main, Ready, Draw) on the board
+- the **frame**, a fine Æmber rule with a cut Æmber gem at each corner
+- the **section rail**, where a page's sections sit on an Æmber rule and the current one is marked
+  with a gem
+- **Oxanium** headings, in Æmber within a page
+- **game vocabulary**, such as the turn track (Forge, Choose, Main, Ready, Draw) on the board
 
 Everything you click or type into stays plain and familiar: ordinary switches, solid buttons and
 standard fields. Ornament goes on structure, never on controls.
@@ -24,16 +24,16 @@ standard fields. Ornament goes on structure, never on controls.
 
 These make the site look like a generic template, or like another game. Don't use them:
 
--   hanging flags or banners for navigation (that is throneteki's look, not ours)
--   a coloured bar down the side of a box, row, notice or selected item
--   a gradient that fades out behind a selected item
--   a line that trails off after a heading
--   a box around every group of settings; rows are ruled, not boxed
--   rounded cards with a drop shadow as the default container
--   small capitalised labels above headings
--   solid coloured title bars across the top of a panel, as the old site did
--   light Bootstrap alert colours (pale green, pale cyan) on the dark site
--   custom-styled switches, checkboxes or buttons
+- hanging flags or banners for navigation (that is throneteki's look, not ours)
+- a coloured bar down the side of a box, row, notice or selected item
+- a gradient that fades out behind a selected item
+- a line that trails off after a heading
+- a box around every group of settings; rows are ruled, not boxed
+- rounded cards with a drop shadow as the default container
+- small capitalised labels above headings
+- solid coloured title bars across the top of a panel, as the old site did
+- light Bootstrap alert colours (pale green, pale cyan) on the dark site
+- custom-styled switches, checkboxes or buttons
 
 ## Tokens
 
@@ -103,10 +103,10 @@ a theme can set them apart.
 These are for game content only: cards, houses, decks, keys and stats. Don't use them for interface
 states.
 
--   **Æmber** `#f0a830`: Æmber counts and the Æmber pip, in every theme.
--   **Keys:** yellow `#f2c230`, red `#e0533f`, blue `#3f8fe0`. A forged key is filled; an unforged
-    key is an outline in `ink-faint`.
--   **Houses:** each house's colour, as on its icon.
+- **Æmber** `#f0a830`: Æmber counts and the Æmber pip, in every theme.
+- **Keys:** yellow `#f2c230`, red `#e0533f`, blue `#3f8fe0`. A forged key is filled; an unforged
+  key is an outline in `ink-faint`.
+- **Houses:** each house's colour, as on its icon.
 
 ### The gem
 
@@ -116,10 +116,10 @@ right. In the dark theme it glows (`drop-shadow(0 0 5px` Æmber at 55%`)`); in t
 gets a small shadow instead. It is drawn by `<Gem size>` in
 [client/Components/Site/](../client/Components/Site/) and is used:
 
--   at the four corners of a frame (16px, centred on the corner of the inset rule)
--   under the current section on the section rail (14px, sitting on the rule)
--   under the current step of the turn track on the board (10px)
--   as the Æmber pip beside Æmber counts (16px)
+- at the four corners of a frame (16px, centred on the corner of the inset rule)
+- under the current section on the section rail (14px, sitting on the rule)
+- under the current step of the turn track on the board (10px)
+- as the Æmber pip beside Æmber counts (16px)
 
 Don't use it as a bullet, a decoration on buttons, or anywhere else.
 
@@ -127,11 +127,11 @@ Don't use it as a bullet, a decoration on buttons, or anywhere else.
 
 Three faces, all bundled with the site:
 
--   **Oxanium** for page titles, group headings, section labels, turn steps, table headers and
-    dialog titles, always at semibold (600). Write labels in title case, never all capitals,
-    and never use it for body text or buttons.
--   **Inter** for everything else.
--   **Bombardier** stays for the large stat digits on the board.
+- **Oxanium** for page titles, group headings, section labels, turn steps, table headers and
+  dialog titles, always at semibold (600). Write labels in title case, never all capitals,
+  and never use it for body text or buttons.
+- **Inter** for everything else.
+- **Bombardier** stays for the large stat digits on the board.
 
 | Class       | Size / line height  | Use                                      |
 | ----------- | ------------------- | ---------------------------------------- |
@@ -155,13 +155,13 @@ Every string a player can read goes through `t()` and is translated into every l
 
 Sizes here are given in px at the 16px root. Write them in rem.
 
--   **Radius:** `rounded` (4px) for buttons, fields and quiet surfaces. Frames and panels are square.
-    Switches and avatars are round. Don't use other radii.
--   **Frame padding:** 32px across and 30px down (22px across at phone width).
--   **Space between groups:** 30px. Between a group heading and its rows: 10px.
--   **Rows:** 12px top and bottom, with a `gold-hair` rule between rows and above the first.
--   **Page widths:** `narrow` 440px (login and other single forms), `normal` 940px (most pages),
-    `wide` the full container (the deck list, game lists and admin tables).
+- **Radius:** `rounded` (4px) for buttons, fields and quiet surfaces. Frames and panels are square.
+  Switches and avatars are round. Don't use other radii.
+- **Frame padding:** 32px across and 30px down (22px across at phone width).
+- **Space between groups:** 30px. Between a group heading and its rows: 10px.
+- **Rows:** 12px top and bottom, with a `gold-hair` rule between rows and above the first.
+- **Page widths:** `narrow` 440px (login and other single forms), `normal` 940px (most pages),
+  `wide` the full container (the deck list, game lists and admin tables).
 
 ## Components
 
@@ -177,10 +177,10 @@ from these rather than styling containers by hand.
 `<Frame title description actions footer>`. This is the one container. It is the `frame` fill with
 a `gold-line` rule inset 6px and a gem at each corner.
 
--   `title` is Oxanium `text-2xl`, left aligned. `description` is one sentence in `text-sm`
-    `ink-dim` underneath it.
--   `actions` sit to the right of the title: at most one primary button, plus quiet buttons.
--   `footer` sits below a `gold-line` rule. The save bar goes here.
+- `title` is Oxanium `text-2xl`, left aligned. `description` is one sentence in `text-sm`
+  `ink-dim` underneath it.
+- `actions` sit to the right of the title: at most one primary button, plus quiet buttons.
+- `footer` sits below a `gold-line` rule. The save bar goes here.
 
 Don't nest a frame inside a frame. Inside a frame, use groups.
 
@@ -196,13 +196,13 @@ actions on the right.
 `<SectionRail items current>`. Use it for pages with sections, such as the profile or the admin
 area. It goes above a frame.
 
--   The section names sit in a row on a 1px `gold-line` rule, in Oxanium `text-base`.
--   Sections that aren't current are `ink-dim`. The current one is `ink`, with a 2px `gold` line
-    along the rule under it and a gem centred on the rule.
--   Each section is a real link with its own address (`/profile/gameplay`). It marks the current one
-    with `aria-current='page'`.
--   A section with unsaved changes shows a small `warning` dot after its label.
--   At phone width the row scrolls sideways and keeps the current section in view.
+- The section names sit in a row on a 1px `gold-line` rule, in Oxanium `text-base`.
+- Sections that aren't current are `ink-dim`. The current one is `ink`, with a 2px `gold` line
+  along the rule under it and a gem centred on the rule.
+- Each section is a real link with its own address (`/profile/gameplay`). It marks the current one
+  with `aria-current='page'`.
+- A section with unsaved changes shows a small `warning` dot after its label.
+- At phone width the row scrolls sideways and keeps the current section in view.
 
 ### Group
 
@@ -320,10 +320,10 @@ avatar (the first letter of their name shows until the image loads).
 
 ### Empty, loading and error states
 
--   **Empty:** one sentence in `text-sm` `ink-dim`, centred where the content would be, saying what
-    will appear and how to add the first one.
--   **Loading:** `LoadingSpinner`, centred, in the same place.
--   **Error:** a `Notice` with `kind='error'` that says what went wrong and what to do.
+- **Empty:** one sentence in `text-sm` `ink-dim`, centred where the content would be, saying what
+  will appear and how to add the first one.
+- **Loading:** `LoadingSpinner`, centred, in the same place.
+- **Error:** a `Notice` with `kind='error'` that says what went wrong and what to do.
 
 ### Chat
 
@@ -343,43 +343,43 @@ last.
 
 Every page works at 390px wide:
 
--   The section rail scrolls sideways, and the current section stays in view.
--   Setting rows keep the control on the right, and hints wrap.
--   The save bar's status text takes its own line above the buttons.
--   Tables scroll sideways inside their own container, or become cards. The page never does.
+- The section rail scrolls sideways, and the current section stays in view.
+- Setting rows keep the control on the right, and hints wrap.
+- The save bar's status text takes its own line above the buttons.
+- Tables scroll sideways inside their own container, or become cards. The page never does.
 
 ## Accessibility
 
--   Focus is a 2px `gold` outline, offset 2px or 3px, on everything you can focus.
--   Text in `ink` and `ink-dim` meets 4.5:1 on the frame fill in both themes. `ink-faint` is for
-    hints and secondary text only.
--   Every control has a visible or `aria-label` label.
--   Keys and Æmber have text equivalents (`aria-label`, such as "Red key forged").
--   Transitions are short (150ms to 180ms) and turn off under `prefers-reduced-motion`.
+- Focus is a 2px `gold` outline, offset 2px or 3px, on everything you can focus.
+- Text in `ink` and `ink-dim` meets 4.5:1 on the frame fill in both themes. `ink-faint` is for
+  hints and secondary text only.
+- Every control has a visible or `aria-label` label.
+- Keys and Æmber have text equivalents (`aria-label`, such as "Red key forged").
+- Transitions are short (150ms to 180ms) and turn off under `prefers-reduced-motion`.
 
 ## Exceptions
 
--   **Game board:** uses the colours, type and buttons here, with its own layout, card piles and
-    prompts. Frames and the section rail aren't used on the board.
-    -   **Surface and panels.** The surface (the table, cards, play areas and the overlays drawn over
-        them) is always dark: it carries `data-board-surface`, which sets the dark theme's values
-        whatever the site's theme is. The panels round it (the prompt, the stats bars, pile sheets,
-        menus, the game log and chat) follow the site's theme.
-    -   **Panels.** They sit over the cards, so they use the `panel` fill at 90% to 95% with a
-        `gold-line` border instead of a frame, and are square.
-    -   **Titles.** Panel and sheet titles, turn steps and overlay headings are Oxanium in
-        `gold`. Pile titles name the whole pile and its owner: "test1's archives".
-    -   **Card states.** A card you can choose has a breathing `select` ring, and a chosen card a
-        `selected` ring. The rings for game states (stunned, warded, exhausted and so on) keep their
-        own colours, as do counters and tokens, which are game content.
-    -   **The creature line keeps its order.** Flanks and neighbours depend on it, so a crowded line
-        shrinks, then overlaps, then scrolls sideways. It never wraps onto a second row.
-    -   **Type and scale.** The board has its own, tighter type steps set by its `hud-text` and
-        `hud-zoom` classes, and the interface is scaled to the screen (`--ui-scale`, `--text-scale`).
-    -   **Motion.** Cards moving, turning and landing are animated longer than the site's 150ms to
-        180ms. They follow the board's animation setting and stop under `prefers-reduced-motion`.
--   **The Archon's Chronicle:** keeps its own card styling.
--   **Card images:** shown as printed, with no frames or effects added.
+- **Game board:** uses the colours, type and buttons here, with its own layout, card piles and
+  prompts. Frames and the section rail aren't used on the board.
+    - **Surface and panels.** The surface (the table, cards, play areas and the overlays drawn over
+      them) is always dark: it carries `data-board-surface`, which sets the dark theme's values
+      whatever the site's theme is. The panels round it (the prompt, the stats bars, pile sheets,
+      menus, the game log and chat) follow the site's theme.
+    - **Panels.** They sit over the cards, so they use the `panel` fill at 90% to 95% with a
+      `gold-line` border instead of a frame, and are square.
+    - **Titles.** Panel and sheet titles, turn steps and overlay headings are Oxanium in
+      `gold`. Pile titles name the whole pile and its owner: "test1's archives".
+    - **Card states.** A card you can choose has a breathing `select` ring, and a chosen card a
+      `selected` ring. The rings for game states (stunned, warded, exhausted and so on) keep their
+      own colours, as do counters and tokens, which are game content.
+    - **The creature line keeps its order.** Flanks and neighbours depend on it, so a crowded line
+      shrinks, then overlaps, then scrolls sideways. It never wraps onto a second row.
+    - **Type and scale.** The board has its own, tighter type steps set by its `hud-text` and
+      `hud-zoom` classes, and the interface is scaled to the screen (`--ui-scale`, `--text-scale`).
+    - **Motion.** Cards moving, turning and landing are animated longer than the site's 150ms to
+      180ms. They follow the board's animation setting and stop under `prefers-reduced-motion`.
+- **The Archon's Chronicle:** keeps its own card styling.
+- **Card images:** shown as printed, with no frames or effects added.
 
 ## Checking a change
 

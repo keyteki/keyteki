@@ -676,8 +676,8 @@ const AllianceBuilderPage = () => {
                                     isDisabled
                                         ? 'cursor-not-allowed border-edge bg-well text-ink-faint opacity-55'
                                         : isSelectedInActiveSlot || isSelectedInAnySlot
-                                        ? 'border-gold bg-action-wash text-ink'
-                                        : 'cursor-pointer border-gold-hair bg-well text-ink hover:bg-quiet'
+                                          ? 'border-gold bg-action-wash text-ink'
+                                          : 'cursor-pointer border-gold-hair bg-well text-ink hover:bg-quiet'
                                 }`;
 
                                 return (
@@ -775,9 +775,9 @@ const AllianceBuilderPage = () => {
                                             expansionRequiresToken && expansionSupportsProphecy
                                                 ? 'xl:grid-cols-5'
                                                 : expansionRequiresToken ||
-                                                  expansionSupportsProphecy
-                                                ? 'xl:grid-cols-4'
-                                                : 'xl:grid-cols-3'
+                                                    expansionSupportsProphecy
+                                                  ? 'xl:grid-cols-4'
+                                                  : 'xl:grid-cols-3'
                                         }`}
                                     >
                                         {[0, 1, 2].map((slotIndex) => {

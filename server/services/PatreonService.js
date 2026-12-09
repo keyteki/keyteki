@@ -50,7 +50,6 @@ class PatreonService {
             return undefined;
         }
 
-        // eslint-disable-next-line require-atomic-updates
         user.patreon = response;
 
         try {

@@ -23,7 +23,7 @@ const configService = (values = {}) => ({
             publicUrl: 'https://example.test/',
             hmacSecret: Secret,
             ...values
-        }[key])
+        })[key]
 });
 
 describe('Wrapped email', function () {
