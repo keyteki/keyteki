@@ -32,8 +32,11 @@
         "typecheck:client": "tsc -p client/tsconfig.json --noEmit"
     },
     "lint-staged": {
-        "*": "prettier --cache --ignore-unknown --write",
-        "*.{js,jsx,ts,tsx}": "eslint --cache --fix"
+        "!(*.{js,jsx,ts,tsx})": "prettier --cache --ignore-unknown --write",
+        "*.{js,jsx,ts,tsx}": [
+            "prettier --cache --write",
+            "eslint --cache --fix"
+        ]
     },
     "husky": {
         "hooks": {
