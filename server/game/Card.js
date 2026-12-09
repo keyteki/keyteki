@@ -719,11 +719,11 @@ class Card extends EffectSource {
         }
 
         if (this.anyEffect('addHouse')) {
-            let addHouseEffects = this.effects.filter(
-                (effect, index) => effect.type === 'addHouse' && index > lastChangeHouseIndex
-            );
             combinedHouses = combinedHouses.concat(
-                addHouseEffects.map((effect) => effect.getValue(this))
+                this.getEffects(
+                    'addHouse',
+                    (effect) => this.effects.indexOf(effect) > lastChangeHouseIndex
+                )
             );
         }
 
