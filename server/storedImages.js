@@ -1,9 +1,9 @@
-const bodyParser = require('body-parser');
+const express = require('express');
 const { SupportedImageTypes } = require('./imageInfo');
 
 const ImageTokenPattern = /^[a-f0-9]{32}$/;
 
-const readImageBody = (limit) => bodyParser.raw({ type: SupportedImageTypes, limit });
+const readImageBody = (limit) => express.raw({ type: SupportedImageTypes, limit });
 
 // Each upload gets a new random token, so the response for a token never changes and can be
 // cached for good
