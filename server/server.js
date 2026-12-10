@@ -1,6 +1,5 @@
 const express = require('express');
 const app = express();
-const bodyParser = require('body-parser');
 const ConfigService = require('./services/ConfigService');
 const passport = require('passport');
 const logger = require('./log.js');
@@ -69,8 +68,13 @@ class Server {
         // can't spoof their IP address to get around bans and rate limits
         app.set('trust proxy', this.configService.getValueForSection('lobby', 'trustProxy') ?? 1);
 
-        app.use(bodyParser.json({ limit: '5mb' }));
-        app.use(bodyParser.urlencoded({ extended: false }));
+        app.use(express.json({ limit: '5mb' }));
+        app.use(express.urlencoded({ extended: false }));
+        // Express 5 leaves req.body undefined when nothing was parsed, and handlers read its fields directly
+        app.use((req, res, next) => {
+            req.body ??= {};
+            next();
+        });
 
         api.init(app, options);
 
@@ -87,7 +91,7 @@ class Server {
 
             app.use(vite.middlewares);
 
-            app.get('*', async (req, res, next) => {
+            app.get('/{*splat}', async (req, res, next) => {
                 try {
                     const url = req.originalUrl;
                     const template = fs.readFileSync(templatePath, 'utf-8');
@@ -99,7 +103,7 @@ class Server {
                 }
             });
         } else {
-            app.get('*', (req, res) => {
+            app.get('/{*splat}', (req, res) => {
                 res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
             });
         }
