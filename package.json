@@ -116,7 +116,7 @@
         "react-router-dom": "^7.18.7",
         "react-select": "^5.10.2",
         "react-transition-group": "^4.4.5",
-        "redis": "^5.11.0",
+        "redis": "^6.4.0",
         "redux": "^5.0.1",
         "regenerator-runtime": "^0.14.1",
         "socket.io": "^4.8.3",

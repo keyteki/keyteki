@@ -9,7 +9,9 @@ class RedisClientFactory {
 
     createClient() {
         const client = redis.createClient({
-            url: this.configService.getValue('redisUrl')
+            url: this.configService.getValue('redisUrl'),
+            // node-redis 6 rejects queued commands after 5s; keep them queued until Redis is back
+            commandOptions: { timeout: undefined }
         });
 
         return this.wrapClient(client);
