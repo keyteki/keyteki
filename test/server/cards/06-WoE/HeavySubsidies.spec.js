@@ -16,7 +16,7 @@ describe('HeavySubsidies', function () {
         });
 
         it('should cause extra reap amber for player 1', function () {
-            let initialAmber = this.player1.amber;
+            const initialAmber = this.player1.amber;
 
             this.player1.reap(this.holdfast);
 
@@ -24,7 +24,7 @@ describe('HeavySubsidies', function () {
         });
 
         it('should cause extra reap amber for player 2', function () {
-            let initialAmber = this.player2.amber;
+            const initialAmber = this.player2.amber;
             this.player1.endTurn();
             this.player2.clickPrompt('brobnar');
 

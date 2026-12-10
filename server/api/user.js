@@ -7,11 +7,11 @@ const { wrapAsync } = require('../util.js');
 const logger = require('../log.js');
 const CardService = require('../services/CardService.js');
 
-let configService = new ConfigService();
+const configService = new ConfigService();
 
-let userService = new UserService(configService);
-let cardService = new CardService(configService);
-let deckService = new DeckService(configService, cardService);
+const userService = new UserService(configService);
+const cardService = new CardService(configService);
+const deckService = new DeckService(configService, cardService);
 
 module.exports.init = function (server) {
     server.get(
@@ -19,7 +19,7 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canManageUsers) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             let user;
@@ -69,14 +69,14 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canManageUsers) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             if (!req.body.userToChange) {
                 return res.send({ success: false, message: 'You must specify the user data' });
             }
 
-            let userToSet = req.body.userToChange;
+            const userToSet = req.body.userToChange;
             let dbUser;
 
             try {
@@ -90,21 +90,20 @@ module.exports.init = function (server) {
                 });
             }
 
-            let user = dbUser.getDetails();
+            const user = dbUser.getDetails();
 
             if (!user) {
                 return res.status(404).send({ message: 'Not found' });
-            }
-
-            if (req.user.permissions.canManagePermissions) {
-                user.permissions = userToSet.permissions;
             }
 
             user.verified = userToSet.verified;
             user.disabled = userToSet.disabled;
 
             try {
-                await userService.update(user);
+                await userService.update(
+                    user,
+                    req.user.permissions.canManagePermissions ? userToSet.permissions : undefined
+                );
             } catch (error) {
                 logger.error(error);
 
@@ -123,7 +122,7 @@ module.exports.init = function (server) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canVerifyDecks) {
-                return res.status(403);
+                return res.status(403).send({ message: 'Forbidden' });
             }
 
             let user;

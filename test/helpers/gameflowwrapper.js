@@ -5,14 +5,14 @@ const { getChatString } = require('./chat-utils.js');
 
 class GameFlowWrapper {
     constructor(cards) {
-        var gameRouter = {
+        const gameRouter = {
             gameWon: vi.fn(),
             playerLeft: vi.fn(),
             handleError: vi.fn().mockImplementation((game, error) => {
                 throw error;
             })
         };
-        var details = {
+        const details = {
             name: "player1's game",
             id: 12345,
             owner: 'player1',
@@ -96,10 +96,10 @@ class GameFlowWrapper {
      * @param {Boolean} reverse - reverse the retrieved elements so the array is easily read when printed
      */
     getChatLogs(numBack = 1, reverse = true) {
-        let results = [];
+        const results = [];
         for (let i = 0; i < this.game.messages.length && results.length < numBack; i++) {
             let result = '';
-            let chatMessage = this.game.messages[this.game.messages.length - i - 1];
+            const chatMessage = this.game.messages[this.game.messages.length - i - 1];
             let messageContent = chatMessage.message;
 
             // Alert messages wrap content in { alert: { type, message } }
@@ -134,7 +134,7 @@ class GameFlowWrapper {
      * @param {Number} numBack - How far back you want to get a message, defaults to the latest chat message
      */
     getChatLog(numBack = 0) {
-        let messages = this.getChatLogs(numBack + 1, false);
+        const messages = this.getChatLogs(numBack + 1, false);
         return messages.length && messages[numBack] ? messages[numBack] : '<No Message Found>';
     }
 }

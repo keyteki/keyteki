@@ -1,12 +1,11 @@
 import React, { useEffect } from 'react';
 import { Formik } from 'formik';
 import * as yup from 'yup';
-import Icon from '../Icon';
-import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import { Trans, useTranslation } from 'react-i18next';
-import { Button, Input } from '@heroui/react';
 
 import ApiStatus from '../Site/ApiStatus';
+import Field from '../Site/Field';
+import PendingButton from '../Site/PendingButton';
 import { useSaveDeckMutation } from '../../redux/api';
 
 const ImportDeck = ({ onClose }) => {
@@ -56,86 +55,61 @@ const ImportDeck = ({ onClose }) => {
     };
 
     return (
-        <div className='space-y-5'>
-            <div className='mx-auto w-full max-w-[56rem]'>
-                <ApiStatus state={apiState} onClose={() => saveDeckState.reset()} />
-            </div>
-            <div className='mx-auto w-full max-w-[56rem] space-y-4'>
-                <div className='space-y-2 text-sm leading-relaxed text-muted'>
-                    <Trans i18nKey='importdeck.enterlink'>
-                        <p>
-                            Enter the deck link from the&nbsp;
-                            <a
-                                className='text-primary hover:text-primary/80'
-                                href='https://keyforgegame.com'
-                                target='_blank'
-                                rel='noopener noreferrer'
-                            >
-                                keyforge website.
-                            </a>
-                        </p>
-                        <p>
-                            Either search for a deck, or find one from the &quot;My Decks&quot;
-                            section of the website. Find the URL of the deck and paste it into the
-                            box below.
-                        </p>
-                        <p>The URL looks like this:</p>
-                    </Trans>
-                    <div className='overflow-x-auto rounded-md border border-border/70 bg-surface-secondary/60 px-3 py-2 font-mono text-xs text-foreground'>
-                        https://www.keyforgegame.com/deck-details/00000000-0000-0000-0000-000000000000
-                    </div>
-                </div>
-                <Formik validationSchema={schema} onSubmit={onSubmit} initialValues={initialValues}>
-                    {(formProps) => (
-                        <form
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                formProps.handleSubmit(event);
-                            }}
+        <div className='flex flex-col gap-4'>
+            <ApiStatus state={apiState} onClose={() => saveDeckState.reset()} />
+            <div className='prose-site flex flex-col gap-2 text-sm text-ink-dim'>
+                <Trans i18nKey='importdeck.enterlink'>
+                    <p>
+                        Enter the deck link from the&nbsp;
+                        <a
+                            href='https://keyforgegame.com'
+                            target='_blank'
+                            rel='noopener noreferrer'
                         >
-                            <div className='w-full'>
-                                <label
-                                    className='mb-1 block text-sm text-foreground/85'
-                                    htmlFor='deckLink'
-                                >
-                                    {t('Deck Link')}
-                                </label>
-                                <Input
-                                    fullWidth
-                                    className='w-full'
-                                    id='deckLink'
-                                    name='deckLink'
-                                    placeholder={t('Enter the deck link')}
-                                    type='text'
-                                    value={formProps.values.deckLink}
-                                    variant='tertiary'
-                                    onBlur={formProps.handleBlur}
-                                    onChange={formProps.handleChange}
-                                />
-                                {formProps.touched.deckLink && formProps.errors.deckLink ? (
-                                    <div className='mt-1 text-xs text-red-500'>
-                                        {formProps.errors.deckLink}
-                                    </div>
-                                ) : null}
-                            </div>
-
-                            <div className='mt-4 flex justify-end'>
-                                <Button
-                                    type='submit'
-                                    variant='primary'
-                                    isPending={saveDeckState.isLoading}
-                                >
-                                    {t('Import')}
-                                    &nbsp;
-                                    {saveDeckState.isLoading ? (
-                                        <Icon icon={faCircleNotch} spin />
-                                    ) : null}
-                                </Button>
-                            </div>
-                        </form>
-                    )}
-                </Formik>
+                            keyforge website.
+                        </a>
+                    </p>
+                    <p>
+                        Either search for a deck, or find one from the &quot;My Decks&quot; section
+                        of the website. Find the URL of the deck and paste it into the box below.
+                    </p>
+                    <p>The URL looks like this:</p>
+                </Trans>
+                <div className='overflow-x-auto border border-gold-hair bg-well px-3 py-2 font-mono text-xs text-ink'>
+                    https://www.keyforgegame.com/deck-details/00000000-0000-0000-0000-000000000000
+                </div>
             </div>
+            <Formik validationSchema={schema} onSubmit={onSubmit} initialValues={initialValues}>
+                {(formProps) => (
+                    <form
+                        className='flex flex-col gap-4'
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            formProps.handleSubmit(event);
+                        }}
+                    >
+                        <Field
+                            label={t('Deck Link')}
+                            placeholder={t('Enter the deck link')}
+                            type='text'
+                            {...formProps.getFieldProps('deckLink')}
+                            isInvalid={!!(formProps.touched.deckLink && formProps.errors.deckLink)}
+                            errorMessage={
+                                formProps.touched.deckLink ? formProps.errors.deckLink : undefined
+                            }
+                        />
+                        <div className='flex justify-end'>
+                            <PendingButton
+                                type='submit'
+                                variant='primary'
+                                isPending={saveDeckState.isLoading}
+                            >
+                                {t('Import')}
+                            </PendingButton>
+                        </div>
+                    </form>
+                )}
+            </Formik>
         </div>
     );
 };

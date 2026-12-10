@@ -1,14 +1,19 @@
+# Deploys to development after a successful build of the branch named by the DEV_BRANCH repository
+# variable (master if unset). Set it to a pack branch while testing a pack, so master builds don't
+# replace it, and back to master afterwards
 name: Auto Deploy to Development
 on:
     workflow_run:
         workflows: ['Build, test and package']
-        branches: ['master']
+        branches: ['master', 'pack/**']
         types: [completed]
+
+concurrency: deploy-development-${{ github.event.workflow_run.head_branch }}
 
 jobs:
     deploy-lobby:
         name: Deploy Lobby to Development
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_branch == (vars.DEV_BRANCH || 'master') }}
         runs-on: self-hosted
         environment: Development
         steps:
@@ -53,6 +58,7 @@ jobs:
                       middleDeckThreshold: 20
                       upperDeckThreshold: 50
                       port: 80
+                      publicUrl: "https://dev.thecrucible.online"
                       emailKey: "${{ secrets.EMAIL_KEY }}"
                       hmacSecret: "${{ secrets.HMAC }}"
                       requireActivation: false
@@ -61,14 +67,20 @@ jobs:
                       patreonSecret: "${{ secrets.PATREON_SECRET }}"
                   EOF
 
-                  helm upgrade --install keyteki-lobby ./infrastructure/lobby \
+                  if ! helm upgrade --install keyteki-lobby ./infrastructure/lobby \
+                    --timeout 60m \
                     --set namespace=$NAMESPACE \
                     --set environment=$ENV_SUBDOMAIN \
                     --set deployTime=$DEPLOY_TIME \
-                    --set image.tag=dev \
+                    --set image.tag=sha-${{ github.event.workflow_run.head_sha }} \
                     -f /tmp/lobby-secrets.yaml \
                     -f ./infrastructure/lobby/values.development.yaml \
-                    -n $NAMESPACE
+                    -n $NAMESPACE; then
+                    rm /tmp/lobby-secrets.yaml
+                    # The migrate job's output, if that is what failed
+                    kubectl logs -n $NAMESPACE -l job-name=keyteki-migrate-$DEPLOY_TIME --prefix --tail=200 || true
+                    exit 1
+                  fi
 
                   rm /tmp/lobby-secrets.yaml
 
@@ -76,84 +88,10 @@ jobs:
 
     deploy-node:
         name: Deploy Game Nodes to Development
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
-        runs-on: self-hosted
-        environment: Development
         needs: deploy-lobby
-        steps:
-            - name: Checkout repo
-              uses: actions/checkout@v3
-              with:
-                  ref: ${{ github.event.workflow_run.head_sha }}
-
-            - name: Deploy Game Nodes
-              run: |
-                  NAMESPACE="keyteki-development"
-                  ENV_SUBDOMAIN="dev"
-                  REPLICAS=1
-                  SCALE_INCREMENT=1
-                  DEPLOY_TIME=$(date +%s)
-
-                  cat > /tmp/node-secrets.yaml <<EOF
-                  nodeConfig:
-                    env: "production"
-                    sentryDsn: "${{ secrets.SENTRY_DSN }}"
-                    redisKeyPrefix: "keyteki:dev"
-                    redisUrl: "${{ secrets.REDIS_URL }}"
-                    gameNode:
-                      host: null
-                      socketioPort: 80
-                    secret: "${{ secrets.SECRET }}"
-                  EOF
-
-                  helm upgrade --install game-node ./infrastructure/node \
-                    --set namespace=$NAMESPACE \
-                    --set replicaCount=$REPLICAS \
-                    --set updatePartition=$REPLICAS \
-                    --set environment=$ENV_SUBDOMAIN \
-                    --set deployTime=$DEPLOY_TIME \
-                    --set image.tag=dev \
-                    -f /tmp/node-secrets.yaml \
-                    -n $NAMESPACE
-
-                  NEW_REPLICAS=$((REPLICAS + SCALE_INCREMENT))
-                  kubectl scale statefulset node -n $NAMESPACE --replicas=$NEW_REPLICAS
-
-                  for i in $(seq $REPLICAS $((NEW_REPLICAS - 1))); do
-                    NEW_POD="node-$i"
-                    kubectl wait --for=condition=ready pod/$NEW_POD -n $NAMESPACE --timeout=30m
-                  done
-
-                  OLD_PODS=$(kubectl get pods -n $NAMESPACE -l app=game-node -o jsonpath='{.items[*].metadata.name}' | tr ' ' '\n' | sort | head -n $REPLICAS)
-
-                  for POD in $OLD_PODS; do
-                    kubectl exec -n $NAMESPACE $POD -- /bin/sh -c "kill -TERM \$(pidof node)" || true
-                  done
-
-                  for POD in $OLD_PODS; do
-                    ATTEMPTS=0
-                    while [ $ATTEMPTS -lt 540 ]; do
-                      GAMES=$(kubectl exec -n $NAMESPACE $POD -- wget -q -O- http://localhost:9000/health/games 2>/dev/null || echo "error")
-                      if [ "$GAMES" = "error" ] || [ "$GAMES" = "0" ]; then
-                        break
-                      fi
-                      ATTEMPTS=$((ATTEMPTS + 1))
-                      sleep 10
-                    done
-                  done
-
-                  helm upgrade --install game-node ./infrastructure/node \
-                    --set namespace=$NAMESPACE \
-                    --set replicaCount=$NEW_REPLICAS \
-                    --set updatePartition=0 \
-                    --set environment=$ENV_SUBDOMAIN \
-                    --set deployTime=$DEPLOY_TIME \
-                    --set image.tag=dev \
-                    -f /tmp/node-secrets.yaml \
-                    -n $NAMESPACE
-
-                  kubectl rollout status statefulset/node -n $NAMESPACE --timeout=30m
-
-                  rm /tmp/node-secrets.yaml
-
-                  kubectl scale statefulset node -n $NAMESPACE --replicas=$REPLICAS
+        uses: ./.github/workflows/deploy-node.yml
+        with:
+            environment: Development
+            ref: ${{ github.event.workflow_run.head_sha }}
+            image_tag: sha-${{ github.event.workflow_run.head_sha }}
+        secrets: inherit

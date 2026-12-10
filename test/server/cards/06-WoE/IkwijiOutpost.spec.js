@@ -14,7 +14,7 @@ describe('Ikwijĭ Outpost', function () {
         });
 
         it('put a creature on the bottom of your deck and draw 3 cards', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.useAction(this.ikwijĭOutpost);
             this.player1.clickCard(this.antiquitiesDealer);
             expect(this.antiquitiesDealer.location).toBe('deck');

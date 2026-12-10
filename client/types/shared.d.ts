@@ -9,7 +9,9 @@ export type Permission =
     | 'canManageBanlist'
     | 'canManageMotd'
     | 'canManageTournaments'
+    | 'canManageBanners'
     | 'isAdmin'
+    | 'isBot'
     | 'isContributor'
     | 'isSupporter'
     | 'isWinner';

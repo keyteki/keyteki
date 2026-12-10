@@ -19,7 +19,7 @@ describe('Sleight', function () {
         });
 
         it('should shuffle all creatures into their owners deck when destroyed', function () {
-            let shuffled = [];
+            const shuffled = [];
             this.player2.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
             this.player1.fightWith(this.sleight, this.krump);
             expect(shuffled).toContain(this.player1.player);
@@ -34,12 +34,28 @@ describe('Sleight', function () {
             expect(this.player1).isReadyToTakeAction();
         });
 
+        it('should not shuffle warded creatures into their owners deck when destroyed', function () {
+            this.urchin.ward();
+            this.murkens.ward();
+            this.player1.fightWith(this.sleight, this.krump);
+            expect(this.sleight.location).toBe('deck');
+            expect(this.urchin.location).toBe('play area');
+            expect(this.urchin.warded).toBe(false);
+            expect(this.huntingWitch.location).toBe('deck');
+            expect(this.umbra.location).toBe('deck');
+            expect(this.mooncurser.location).toBe('deck');
+            expect(this.murkens.location).toBe('play area');
+            expect(this.murkens.warded).toBe(false);
+            expect(this.krump.location).toBe('deck');
+            expect(this.player1).isReadyToTakeAction();
+        });
+
         it('should shuffle a friendly creature for each enemy Shadows creature when fate is triggered', function () {
             this.player1.moveCard(this.sleight, 'hand');
             this.player1.activateProphecy(this.overreach, this.sleight);
             this.player1.endTurn();
             this.player2.clickPrompt('shadows');
-            let shuffled = [];
+            const shuffled = [];
             this.player2.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
             this.player2.reap(this.mooncurser);
             // There are 2 enemy Shadows creatures, so 2 friendly creatures should be shuffled

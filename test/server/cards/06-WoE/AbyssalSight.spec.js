@@ -15,7 +15,7 @@ describe('Abyssal Sight', function () {
         });
 
         it('should be able to see the cards', function () {
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(false);
             }
 
@@ -24,7 +24,7 @@ describe('Abyssal Sight', function () {
             expect(this.kaupe.location).toBe('discard');
             expect(this.player1).toHavePrompt('Abyssal Sight');
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(true);
             }
         });
@@ -45,7 +45,7 @@ describe('Abyssal Sight', function () {
             this.player1.play(this.abyssalSight);
             expect(this.player1).not.toHavePrompt('Abyssal Sight');
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(false);
             }
         });

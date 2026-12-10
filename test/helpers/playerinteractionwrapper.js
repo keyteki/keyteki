@@ -1,5 +1,4 @@
 /*eslint no-console:0 */
-const _ = require('underscore');
 
 const Constants = require('../../server/constants');
 const { matchCardByNameAndPack } = require('./cardutil.js');
@@ -62,10 +61,14 @@ class PlayerInteractionWrapper {
      */
     set hand(cards = []) {
         //Move all cards in hand to the deck
-        var cardsInHand = this.hand;
-        _.each(cardsInHand, (card) => this.moveCard(card, 'deck'));
+        const cardsInHand = this.hand;
+        for (const card of cardsInHand) {
+            this.moveCard(card, 'deck');
+        }
         cards = this.mixedListToCardList(cards, 'deck');
-        _.each(cards, (card) => this.moveCard(card, 'hand'));
+        for (const card of cards) {
+            this.moveCard(card, 'hand');
+        }
     }
 
     /**
@@ -92,12 +95,12 @@ class PlayerInteractionWrapper {
      */
     set inPlay(newState = []) {
         // First, move all cards in play back to the appropriate decks
-        _.each(this.inPlay, (card) => {
+        for (const card of this.inPlay) {
             this.moveCard(card, 'deck');
-        });
+        }
         // Set up each of the cards
-        _.each(newState, (card) => {
-            if (_.isString(card)) {
+        for (let card of newState) {
+            if (typeof card === 'string') {
                 if (card.includes(':')) {
                     if (!card.startsWith(this.token + ':')) {
                         throw new Error(
@@ -118,7 +121,7 @@ class PlayerInteractionWrapper {
                 }
             }
             card.exhausted = false;
-        });
+        }
     }
 
     get deck() {
@@ -134,12 +137,10 @@ class PlayerInteractionWrapper {
         this.player.deck = [];
 
         // Add cards in reverse order so first card ends up on top
-        let cards = this.mixedListToCardList(newContents, 'discard');
-        _.chain(cards)
-            .reverse()
-            .each((card) => {
-                this.moveCard(card, 'deck');
-            });
+        const cards = this.mixedListToCardList(newContents, 'discard');
+        for (const card of [...cards].reverse()) {
+            this.moveCard(card, 'deck');
+        }
     }
 
     /**
@@ -148,17 +149,15 @@ class PlayerInteractionWrapper {
      */
     set discard(newContents = []) {
         //  Move cards to the deck
-        _.each(this.discard, (card) => {
+        for (const card of this.discard) {
             this.moveCard(card, 'deck');
-        });
+        }
         // Move cards to the discard in reverse order
         // (helps with referring to cards by index)
-        _.chain(newContents)
-            .reverse()
-            .each((name) => {
-                var card = this.findCardByName(name, 'deck');
-                this.moveCard(card, 'discard');
-            });
+        for (const name of [...newContents].reverse()) {
+            const card = this.findCardByName(name, 'deck');
+            this.moveCard(card, 'discard');
+        }
     }
 
     get discard() {
@@ -166,10 +165,14 @@ class PlayerInteractionWrapper {
     }
 
     set archives(newContents = []) {
-        var cardsInArchives = this.archives;
-        _.each(cardsInArchives, (card) => this.moveCard(card, 'deck'));
-        let cards = this.mixedListToCardList(newContents, 'deck');
-        _.each(cards, (card) => this.moveCard(card, 'archives'));
+        const cardsInArchives = this.archives;
+        for (const card of cardsInArchives) {
+            this.moveCard(card, 'deck');
+        }
+        const cards = this.mixedListToCardList(newContents, 'deck');
+        for (const card of cards) {
+            this.moveCard(card, 'archives');
+        }
     }
 
     get archives() {
@@ -234,7 +237,7 @@ class PlayerInteractionWrapper {
     }
 
     executeCommand(command) {
-        let args = command.split(' ');
+        const args = command.split(' ');
         if (this.game.chatCommands.executeCommand(this.player, args[0], args)) {
             this.game.checkGameState(true);
             this.game.continue();
@@ -273,7 +276,7 @@ class PlayerInteractionWrapper {
 
         let result = title.text;
         if (title.values) {
-            for (var key in title.values) {
+            for (const key in title.values) {
                 result = result.replace('{{' + key + '}}', title.values[key]);
             }
         }
@@ -282,11 +285,11 @@ class PlayerInteractionWrapper {
     }
 
     currentPrompt() {
-        let currentPrompt = this.player.currentPrompt();
+        const currentPrompt = this.player.currentPrompt();
 
         // Replace variable place holders
-        let menuTitle = this.replaceLocalizedValues(currentPrompt.menuTitle);
-        let promptTitle = this.replaceLocalizedValues(currentPrompt.promptTitle);
+        const menuTitle = this.replaceLocalizedValues(currentPrompt.menuTitle);
+        const promptTitle = this.replaceLocalizedValues(currentPrompt.promptTitle);
 
         currentPrompt.menuTitle = menuTitle;
         currentPrompt.promptTitle = promptTitle;
@@ -294,8 +297,8 @@ class PlayerInteractionWrapper {
     }
 
     get currentButtons() {
-        let buttons = this.currentPrompt().buttons;
-        return _.map(buttons, (button) => this.replaceLocalizedValues(button));
+        const buttons = this.currentPrompt().buttons;
+        return buttons.map((button) => this.replaceLocalizedValues(button));
     }
 
     /**
@@ -323,8 +326,8 @@ class PlayerInteractionWrapper {
     }
 
     formatPrompt() {
-        var prompt = this.currentPrompt();
-        var selectableCards = this.currentActionTargets;
+        const prompt = this.currentPrompt();
+        const selectableCards = this.currentActionTargets;
 
         if (!prompt) {
             return 'no prompt active';
@@ -333,9 +336,9 @@ class PlayerInteractionWrapper {
         return (
             prompt.menuTitle +
             '\n' +
-            _.map(this.currentButtons, (button) => '[ ' + button + ' ]').join('\n') +
+            this.currentButtons.map((button) => '[ ' + button + ' ]').join('\n') +
             '\n' +
-            _.pluck(selectableCards, 'name').join('\n')
+            selectableCards.map((c) => c.name).join('\n')
         );
     }
 
@@ -350,20 +353,21 @@ class PlayerInteractionWrapper {
      * @param {?String} side - set to 'opponent' to search in opponent's cards
      */
     filterCardsByName(name, locations = 'any', side) {
-        var matchFunc = matchCardByNameAndPack(name);
+        const matchFunc = matchCardByNameAndPack(name);
         // So that function can accept either lists or single locations
         if (locations !== 'any') {
-            if (!_.isArray(locations)) {
+            if (!Array.isArray(locations)) {
                 locations = [locations];
             }
             // 'provinces' = ['province 1', 'province 2', etc.]
         }
 
+        let cards;
         try {
-            var cards = this.filterCards(
+            cards = this.filterCards(
                 (card) =>
                     matchFunc(card.cardData) &&
-                    (locations === 'any' || _.contains(locations, card.location)),
+                    (locations === 'any' || locations.includes(card.location)),
                 side
             );
         } catch (e) {
@@ -383,12 +387,12 @@ class PlayerInteractionWrapper {
      *   @param {String} [side] - set to 'opponent' to search in opponent's cards
      */
     filterCards(condition, side) {
-        var player = this.player;
+        let player = this.player;
         if (side === 'opponent') {
             player = this.opponent;
         }
 
-        var cards = player.allCards.filter(condition);
+        const cards = player.allCards.filter(condition);
         if (cards.length === 0) {
             throw new Error(`Could not find any matching cards for ${player.name}`);
         }
@@ -397,7 +401,7 @@ class PlayerInteractionWrapper {
     }
 
     putIntoPlay(card) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = this.findCardByName(card);
         }
 
@@ -420,7 +424,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPlayCreaturePrompt(menuTitle, creatureName) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             currentPrompt.menuTitle &&
@@ -431,7 +435,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPrompt(title) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             ((currentPrompt.menuTitle &&
@@ -442,7 +446,7 @@ class PlayerInteractionWrapper {
     }
 
     hasPromptImage(imageID) {
-        var currentPrompt = this.currentPrompt();
+        const currentPrompt = this.currentPrompt();
         return (
             !!currentPrompt &&
             currentPrompt.controls &&
@@ -456,9 +460,8 @@ class PlayerInteractionWrapper {
 
     clickPrompt(text, num = 0) {
         text = text.toString();
-        var currentPrompt = this.player.currentPrompt();
-        var promptButtons = _.filter(
-            currentPrompt.buttons,
+        const currentPrompt = this.player.currentPrompt();
+        const promptButtons = currentPrompt.buttons.filter(
             (button) =>
                 this.replaceLocalizedValues(button).toString().toLowerCase() === text.toLowerCase()
         );
@@ -482,7 +485,7 @@ class PlayerInteractionWrapper {
     }
 
     clickCard(card, location = 'any', side) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = this.findCardByName(card, location, side);
         }
 
@@ -493,11 +496,11 @@ class PlayerInteractionWrapper {
     }
 
     clickMenu(card, menuText) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = this.findCardByName(card);
         }
 
-        var items = _.filter(card.getMenu(), (item) => item.text === menuText);
+        const items = card.getMenu().filter((item) => item.text === menuText);
 
         if (items.length === 0) {
             throw new Error(`Card ${card.name} does not have a menu item "${menuText}"`);
@@ -509,8 +512,8 @@ class PlayerInteractionWrapper {
     }
 
     selectTrait(trait) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptControl = currentPrompt.controls.find(
+        const currentPrompt = this.player.currentPrompt();
+        const promptControl = currentPrompt.controls.find(
             (control) => control.type.toString().toLowerCase() === 'trait-name'
         );
 
@@ -528,8 +531,8 @@ class PlayerInteractionWrapper {
     }
 
     selectCardName(cardName) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptControl = currentPrompt.controls.find(
+        const currentPrompt = this.player.currentPrompt();
+        const promptControl = currentPrompt.controls.find(
             (control) => control.type.toString().toLowerCase() === 'card-name'
         );
 
@@ -547,8 +550,8 @@ class PlayerInteractionWrapper {
     }
 
     selectOption(option) {
-        let currentPrompt = this.player.currentPrompt();
-        let promptButton = currentPrompt.buttons.find((button) => button.arg === option);
+        const currentPrompt = this.player.currentPrompt();
+        const promptButton = currentPrompt.buttons.find((button) => button.arg === option);
 
         if (!promptButton) {
             throw new Error(
@@ -588,7 +591,7 @@ class PlayerInteractionWrapper {
      * card object, if card parameter is a String
      */
     moveCard(card, targetLocation, searchLocations = 'any') {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = this.mixedListToCardList([card], searchLocations)[0];
         }
 
@@ -676,14 +679,14 @@ class PlayerInteractionWrapper {
     }
 
     playUpgrade(upgrade, target) {
-        let card = this.clickCard(upgrade, 'hand');
+        const card = this.clickCard(upgrade, 'hand');
         this.clickPrompt('Play this upgrade');
         this.clickCard(target, 'play area');
         return card;
     }
 
     playCreature(card, left = false, deploy = false) {
-        if (_.isString(card)) {
+        if (typeof card === 'string') {
             card = this.findCardByName(card, 'hand');
         }
 
@@ -725,27 +728,27 @@ class PlayerInteractionWrapper {
         }
 
         // Yank all the non-string cards
-        var cardList = _.reject(mixed, (card) => _.isString(card));
-        mixed = _.filter(mixed, (card) => _.isString(card));
+        const cardList = mixed.filter((card) => typeof card !== 'string');
+        mixed = mixed.filter((card) => typeof card === 'string');
         // Find cards objects for the rest
-        _.each(mixed, (card) => {
+        for (const card of mixed) {
             //Find only those cards that aren't already in the list
-            var cardObject = this.filterCardsByName(card, locations).find(
-                (card) => !_.contains(cardList, card)
+            const cardObject = this.filterCardsByName(card, locations).find(
+                (card) => !cardList.includes(card)
             );
             if (!cardObject) {
                 throw new Error(`Could not find card named ${card}`);
             }
 
             cardList.push(cardObject);
-        });
+        }
 
         return cardList;
     }
 
     checkUnserializableGameState() {
-        let state = this.game.getState(this.player.name);
-        let results = detectBinary(state);
+        const state = this.game.getState(this.player.name);
+        const results = detectBinary(state);
 
         if (results.length !== 0) {
             throw new Error(
@@ -775,7 +778,7 @@ class PlayerInteractionWrapper {
     }
 
     makeTokenCreature() {
-        let card = this.player.deck[0];
+        const card = this.player.deck[0];
         this.game.actions
             .makeTokenCreature({
                 target: card,

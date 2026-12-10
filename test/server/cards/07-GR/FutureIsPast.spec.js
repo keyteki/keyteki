@@ -14,8 +14,8 @@ describe('Future is Past', function () {
         });
 
         it('swaps deck and discard for each player and shuffles deck', function () {
-            let p1deck = this.player1.player.deck.length;
-            let p2deck = this.player2.player.deck.length;
+            const p1deck = this.player1.player.deck.length;
+            const p2deck = this.player2.player.deck.length;
             let shuffled = [];
             this.player1.player.game.on(
                 'onDeckShuffled',

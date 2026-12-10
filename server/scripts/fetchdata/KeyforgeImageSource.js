@@ -1,7 +1,8 @@
 /*eslint no-console:0 */
 const fs = require('fs');
-const { fabric } = require('fabric');
 const path = require('path');
+const { pipeline } = require('stream/promises');
+const { FabricImage, StaticCanvas } = require('./fabric');
 const KeyForgeHalfSizeBuild = require('./KeyForgeHalfSizeBuild');
 
 class KeyforgeImageSource {
@@ -15,8 +16,12 @@ class KeyforgeImageSource {
             const buffer = Buffer.from(await response.arrayBuffer());
             await fs.promises.writeFile(imagePath, buffer);
             console.log('Downloaded image for ' + card.name + ' from ' + imageUrl);
+
+            return true;
         } catch (err) {
             console.log(`Error converting image for ${card.name}: ${err}`);
+
+            return false;
         }
     }
 
@@ -24,33 +29,30 @@ class KeyforgeImageSource {
         return KeyForgeHalfSizeBuild;
     }
 
-    async buildGigantics(card, language, imageLangDir, imgPath) {
-        console.log(`Built gigantic image for ${card.id} in ${language}`);
-        const canvas = new fabric.StaticCanvas();
-        canvas.renderOnAddRemove = false;
-        canvas.setDimensions({ width: 300, height: 420 });
-        const bottom = await this.loadImage(path.join(imageLangDir, card + '.png'));
-        const top = await this.loadImage(path.join(imageLangDir, card + '2.png'));
-        top.rotate(-90).scaleToWidth(300).set({ top: 210, left: 0 });
-        bottom.rotate(-90).scaleToWidth(300).set({ top: 420, left: 0 });
-
-        canvas.add(top);
-        canvas.add(bottom);
+    async buildGigantics(id, language, imageLangDir, imgPath) {
+        const canvas = new StaticCanvas(undefined, {
+            width: 300,
+            height: 420,
+            renderOnAddRemove: false
+        });
+        const [bottom, top] = await Promise.all([
+            FabricImage.fromURL(`file://${path.join(imageLangDir, id + '.png')}`),
+            FabricImage.fromURL(`file://${path.join(imageLangDir, id + '2.png')}`)
+        ]);
+        for (const [half, y] of [
+            [top, 210],
+            [bottom, 420]
+        ]) {
+            half.rotate(-90);
+            half.scaleToWidth(300);
+            half.set({ top: y, left: 0 });
+            canvas.add(half);
+        }
         canvas.renderAll();
-        const stream = canvas.createPNGStream();
-        const out = fs.createWriteStream(imgPath);
-        stream.on('data', (chunk) => {
-            out.write(chunk);
-        });
-        stream.on('end', () => {
-            canvas.dispose();
-        });
-    }
 
-    loadImage(imgPath) {
-        return new Promise((resolve) => {
-            fabric.Image.fromURL(`file://${imgPath}`, (image) => resolve(image));
-        });
+        await pipeline(canvas.createPNGStream(), fs.createWriteStream(imgPath));
+        await canvas.dispose();
+        console.log(`Built gigantic image for ${id} in ${language}`);
     }
 }
 

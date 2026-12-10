@@ -8,6 +8,7 @@ class ReturnToDeckAction extends CardGameAction {
         this.shufflePlayer = null;
         this.shuffleDiscardIntoDeck = false;
         this.reveal = false;
+        this.orderCards = false;
     }
 
     setup() {
@@ -58,8 +59,57 @@ class ReturnToDeckAction extends CardGameAction {
         super.setTarget(target);
     }
 
+    preEventHandler(context) {
+        super.preEventHandler(context);
+
+        if (!this.orderCards || this.shuffle || this.bottom) {
+            return;
+        }
+
+        const groups = [];
+        for (const card of this.target) {
+            const group = groups.find((g) => g[0].owner === card.owner);
+            if (group) {
+                group.push(card);
+            } else {
+                groups.push([card]);
+            }
+        }
+
+        const orderedCards = [];
+        const promptForGroup = (remainingGroups, remainingCards) => {
+            if (remainingCards.length < 2) {
+                orderedCards.push(...remainingCards);
+                if (remainingGroups.length === 0) {
+                    this.setTarget(orderedCards);
+                } else {
+                    promptForGroup(remainingGroups.slice(1), remainingGroups[0]);
+                }
+
+                return;
+            }
+
+            context.game.promptWithHandlerMenu(context.game.activePlayer, {
+                activePromptTitle: 'Select first card to return (last one is top)',
+                context: context,
+                cards: remainingCards,
+                cardHandler: (card) => {
+                    orderedCards.push(card);
+                    promptForGroup(
+                        remainingGroups,
+                        remainingCards.filter((c) => c !== card)
+                    );
+                }
+            });
+        };
+
+        if (groups.length > 0) {
+            promptForGroup(groups.slice(1), groups[0]);
+        }
+    }
+
     hasLegalTarget(context) {
-        let result = super.hasLegalTarget(context);
+        const result = super.hasLegalTarget(context);
         // Shuffles with empty target arrays is allowed.
         if (!result && this.shuffle && this.target.length == 0) {
             return true;
@@ -101,8 +151,9 @@ class ReturnToDeckAction extends CardGameAction {
     }
 
     getEvent(card, context) {
-        let eventName = card.location === 'play area' ? EVENTS.onCardLeavesPlay : EVENTS.onMoveCard;
-        let deckLength = card.owner.getSourceList('deck').length;
+        const eventName =
+            card.location === 'play area' ? EVENTS.onCardLeavesPlay : EVENTS.onMoveCard;
+        const deckLength = card.owner.getSourceList('deck').length;
 
         return super.createEvent(
             eventName,
@@ -112,7 +163,7 @@ class ReturnToDeckAction extends CardGameAction {
                     bottom: this.bottom,
                     aboutToShuffle: this.shuffle
                 });
-                let cardsByOwner = this.target.filter((c) => c.owner === card.owner);
+                const cardsByOwner = this.target.filter((c) => c.owner === card.owner);
                 if (
                     this.shuffle &&
                     cardsByOwner.findIndex((c) => c === card) === cardsByOwner.length - 1

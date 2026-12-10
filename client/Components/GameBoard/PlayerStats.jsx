@@ -1,372 +1,279 @@
 import {
     faCogs,
     faComment,
-    faCopy,
     faEye,
     faEyeSlash,
+    faKeyboard,
     faMinus,
     faPlus,
     faWrench
 } from '@fortawesome/free-solid-svg-icons';
-import { toast } from '@heroui/react';
+import { Popover } from '@heroui/react';
 import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { gameSendMessage } from '../../redux/socketActions';
 import Icon from '../Icon';
+import Button from '../Site/Button';
 
 import { Constants } from '../../constants';
-import Avatar from '../Site/Avatar';
+import UserAvatar from '../Site/UserAvatar';
+import BotTag from '../Site/BotTag';
 
-import CardPileLink from './CardPileLink';
-import DrawDeck from './DrawDeck';
-import Droppable from './Droppable';
+import { boardZoom } from './boardZoom';
+import GameMenu from './Adaptive/GameMenu';
+import { useLayoutMode } from './Adaptive/useBoardLayout';
 import IdentityCard from './IdentityCard';
 import Keys from './Keys';
+import { useCountMotion } from './useCountMotion';
+
+const StatValue = ({ id, value, showsChange }) => {
+    const { ref, shown } = useCountMotion(id, value, { countsUp: false, showsChange });
+
+    return (
+        <div ref={ref} className='stat-value'>
+            {String(shown)
+                .split('')
+                .map((ch, i) => (
+                    <span key={i} className='stat-digit'>
+                        {ch}
+                    </span>
+                ))}
+        </div>
+    );
+};
+
+const StepButton = ({ label, icon, onPress }) => (
+    <button
+        type='button'
+        title={label}
+        aria-label={label}
+        className='stat-step'
+        onClick={(event) => {
+            event.preventDefault();
+            onPress();
+        }}
+    >
+        <Icon icon={icon} />
+    </button>
+);
 
 const PlayerStats = ({
     activeHouse,
+    aside,
     activePlayer,
-    cardPiles,
-    cardBack,
     deck,
     houses,
-    isMe,
     manualMode,
     muteSpectators,
-    numDeckCards,
     numMessages,
-    onCardClick,
-    onDragDrop,
-    onDrawPopupChange,
-    onMenuItemClick,
-    onPopupChange,
-    onTouchMove,
-    onClickTide,
     onManualModeClick,
     onMessagesClick,
     onMuteClick,
     onSettingsClick,
+    onShortcutsClick,
     showControls,
     onMouseOut,
     onMouseOver,
-    onShuffleClick,
     showDeckName,
     showManualMode,
     showMessages,
-    promptedPiles,
-    side,
-    size,
-    spectating,
     stats,
-    tideRequired,
     user
 }) => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
+    const compact = useLayoutMode() !== 'wide';
+    const edge = showMessages ? 'bottom' : 'top';
+    const name = user?.username;
 
-    const getStatValueOrDefault = (stat) => {
-        if (!stats) {
-            return 0;
-        }
+    const valueOf = (stat) => stats?.[stat] || 0;
+    const change = (stat, by) => dispatch(gameSendMessage('changeStat', stat, by));
 
-        return stats[stat] || 0;
-    };
-
-    const renderStatValue = (value) =>
-        String(value)
-            .split('')
-            .map((ch, i) => (
-                <span key={i} className='stat-digit'>
-                    {ch}
-                </span>
-            ));
-
-    const getHouse = (house) => {
-        let houseTitle = t(house);
-        return houseTitle[0].toUpperCase() + houseTitle.slice(1);
-    };
-
-    const getButton = (stat, name, statToSet = stat) => {
-        return (
-            <div className='state' title={t(name)}>
-                {showControls ? (
-                    <a
-                        href='#'
-                        className='btn-stat btn-stat--minus'
-                        onClick={() => {
-                            dispatch(gameSendMessage('changeStat', statToSet, -1));
-                        }}
-                    >
-                        <Icon icon={faMinus} title='-' />
-                    </a>
-                ) : null}
-                <div className='stat-value'>{renderStatValue(getStatValueOrDefault(stat))}</div>{' '}
-                <div className={`stat-image ${stat}`} />
-                {showControls ? (
-                    <a
-                        href='#'
-                        className='btn-stat btn-stat--plus'
-                        onClick={() => {
-                            dispatch(gameSendMessage('changeStat', statToSet, 1));
-                        }}
-                    >
-                        <Icon icon={faPlus} title='+' />
-                    </a>
-                ) : null}
-            </div>
+    const stat = (code, label, { changes = false, showsChange = true } = {}) => {
+        const shown = (
+            <>
+                <StatValue id={`${name}:${code}`} value={valueOf(code)} showsChange={showsChange} />
+                <div className={`stat-image ${code}`} />
+            </>
         );
-    };
-
-    const getKeyCost = () => {
-        return (
-            <div className='state' title={t('Current Key Cost')}>
-                <div className='stat-value'>
-                    {renderStatValue(getStatValueOrDefault('keyCost'))}
-                </div>
-                <div className='stat-image keyCost' />
-            </div>
+        const stepper = (
+            <>
+                <StepButton
+                    label={t('Lower {{stat}}', { stat: label })}
+                    icon={faMinus}
+                    onPress={() => change(code, -1)}
+                />
+                {shown}
+                <StepButton
+                    label={t('Raise {{stat}}', { stat: label })}
+                    icon={faPlus}
+                    onPress={() => change(code, 1)}
+                />
+            </>
         );
-    };
-
-    const getHouses = () => {
-        if (deck.uuid) {
-            return (
-                <div className='state'>
-                    {houses.map((house) => (
-                        <img
-                            key={house}
-                            onClick={() => {
-                                if (showControls) {
-                                    dispatch(gameSendMessage('changeActiveHouse', house));
-                                }
-                            }}
-                            className={`block h-auto max-w-full ${
-                                activeHouse === house ? 'active' : 'inactive'
-                            }-house`}
-                            src={Constants.IdBackHousePaths[house]}
-                            title={getHouse(house)}
-                        />
-                    ))}
-                </div>
-            );
-        }
-    };
-
-    const getTide = () => {
-        if (tideRequired) {
-            return (
-                <div className='state'>
-                    <img
-                        key='tide'
-                        onClick={onClickTide}
-                        className='tide block h-auto max-w-full'
-                        src={Constants.TideImages[stats.tide]}
-                        title={t(`${stats.tide}-tide`)}
-                    />
-                </div>
-            );
-        }
-    };
-
-    const writeChatToClipboard = (event) => {
-        event.preventDefault();
-        const messagePanel =
-            document.querySelector('.chat-scroll .messages') || document.querySelector('.messages');
-        if (!messagePanel) {
-            toast.danger('Could not find game chat to copy.');
-            return;
-        }
-        if (!navigator.clipboard || !navigator.clipboard.writeText) {
-            toast.danger('Clipboard access is unavailable in this browser.');
-            return;
-        }
-        navigator.clipboard
-            .writeText(messagePanel.innerText)
-            .then(() => toast.success('Copied game chat to clipboard'))
-            .catch((err) => toast.danger(`Could not copy game chat: ${err}`));
-    };
-
-    let playerAvatar = (
-        <div className='state player-identity'>
+        const steps = changes && showControls;
+        return (
             <div
-                className={`pr-1 player-info ${activePlayer ? 'active-player' : 'inactive-player'}`}
+                className={classNames('bar-stat', { stepping: steps && !compact })}
+                title={label}
+                aria-label={`${label}: ${valueOf(code)}`}
+                data-stat={code}
             >
-                <Avatar imgPath={user?.avatar} />
-                <span className='player-name'>{user?.username || t('Noone')}</span>
+                {steps && compact ? (
+                    <Popover>
+                        <Popover.Trigger className='bar-stat-trigger'>{shown}</Popover.Trigger>
+                        <Popover.Content
+                            placement={edge === 'top' ? 'bottom' : 'top'}
+                            offset={6}
+                            className='rounded-none border border-gold-line bg-panel/95'
+                        >
+                            <Popover.Dialog
+                                aria-label={label}
+                                className={classNames(boardZoom, 'bar-stat stepping px-3 py-2')}
+                            >
+                                {stepper}
+                            </Popover.Dialog>
+                        </Popover.Content>
+                    </Popover>
+                ) : steps ? (
+                    stepper
+                ) : (
+                    shown
+                )}
             </div>
-        </div>
-    );
-
-    let statsClass = classNames('panel player-stats');
-
-    const isPilePromptTarget = (location) =>
-        promptedPiles?.some(
-            (pile) =>
-                pile.location === location &&
-                (pile.controller === (isMe ? 'self' : 'opponent') || pile.controller === 'any')
-        ) || false;
-
-    const pileProps = {
-        hasActiveHouse: isMe && Boolean(activeHouse),
-        isMe,
-        isSpectating: spectating,
-        onMenuItemClick,
-        onPopupChange,
-        onTouchMove,
-        cardBack,
-        manualMode,
-        onCardClick,
-        onDragDrop,
-        onMouseOut,
-        onMouseOver,
-        popupLocation: side,
-        size,
-        houses,
-        playerName: user?.username
-    };
-
-    const renderDroppableList = (source, child) => {
-        return isMe ? (
-            <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
-                {child}
-            </Droppable>
-        ) : (
-            child
         );
     };
 
-    let draw = (
-        <DrawDeck
-            {...pileProps}
-            className='draw'
-            cardCount={numDeckCards}
-            cards={cardPiles.deck}
-            isMe={isMe}
-            numDeckCards={numDeckCards}
-            onPopupChange={onDrawPopupChange}
-            onShuffleClick={onShuffleClick}
-            showDeckName={showDeckName}
-            spectating={spectating}
-        />
-    );
-
-    const discard = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.discard}
-            className='discard'
-            title={t('Discard')}
-            source='discard'
-            isPromptTarget={isPilePromptTarget('discard')}
-        />
-    );
-    const archives = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.archives}
-            className='archives'
-            title={t('Archives')}
-            source='archives'
-            isPromptTarget={isPilePromptTarget('archives')}
-        />
-    );
-    const purged = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.purged}
-            className='purged'
-            title={t('Purged')}
-            source='purged'
-            isPromptTarget={isPilePromptTarget('purged')}
-        />
-    );
-    const hand = (
-        <CardPileLink
-            {...pileProps}
-            cards={cardPiles.hand}
-            className='hand'
-            title={t('Hand')}
-            source='hand'
-            isPromptTarget={isPilePromptTarget('hand')}
-        />
-    );
+    const houseOf = (house) => {
+        const title = t(house);
+        return title[0].toUpperCase() + title.slice(1);
+    };
 
     return (
-        <div className={statsClass}>
-            <div className='state'>
-                {playerAvatar}
-                <Keys keys={stats.keys} manualMode={manualMode} />
-                {getButton('amber', t('Amber'))}
-                {getButton('chains', t('Chains'))}
-                {getKeyCost()}
-
-                {houses ? getHouses() : null}
-                {getTide()}
-                <IdentityCard
-                    deck={deck}
-                    showDeckName={showDeckName}
-                    onMouseOut={onMouseOut}
-                    onMouseOver={onMouseOver}
-                />
-
-                {!isMe && <div className='state'>{renderDroppableList('hand', hand)}</div>}
-
-                <div className='state'>{renderDroppableList('draw', draw)}</div>
-                <div className='state'>{renderDroppableList('discard', discard)}</div>
-                {((cardPiles.archives && cardPiles.archives.length > 0) || manualMode) && (
-                    <div className='state'>{renderDroppableList('archives', archives)}</div>
+        <div
+            className={classNames('player-stats', boardZoom, { active: activePlayer })}
+            data-flip-owner={name}
+            data-stats-bar={name}
+        >
+            <div className='bar-stats'>
+                <div
+                    className='bar-player'
+                    title={
+                        activePlayer ? t('{{player}} is taking their turn', { player: name }) : name
+                    }
+                >
+                    <span className='bar-avatar'>
+                        <UserAvatar
+                            username={name}
+                            avatar={user?.avatar}
+                            className='h-7 w-7 text-xs'
+                        />
+                    </span>
+                    <span className='bar-name'>{name || t('Noone')}</span>
+                    <BotTag role={user?.role} iconOnly />
+                </div>
+                {stats && (
+                    <>
+                        <Keys keys={stats.keys} manualMode={manualMode} />
+                        {stat('amber', t('Amber'), { changes: true })}
+                        {stat('chains', t('Chains'), { changes: true })}
+                        {stat('keyCost', t('Current Key Cost'), { showsChange: false })}
+                    </>
                 )}
-                {((cardPiles.purged && cardPiles.purged.length > 0) || manualMode) && (
-                    <div className='state'>{renderDroppableList('purged', purged)}</div>
+                {deck?.uuid && houses && (
+                    <div className='bar-houses'>
+                        {houses.map((house) => {
+                            const label = houseOf(house);
+                            const image = (
+                                <img
+                                    src={Constants.IdBackHousePaths[house]}
+                                    alt={label}
+                                    className={activeHouse === house ? 'active' : undefined}
+                                />
+                            );
+                            return showControls ? (
+                                <button
+                                    key={house}
+                                    type='button'
+                                    title={label}
+                                    onClick={() =>
+                                        dispatch(gameSendMessage('changeActiveHouse', house))
+                                    }
+                                >
+                                    {image}
+                                </button>
+                            ) : (
+                                <span key={house} title={label}>
+                                    {image}
+                                </span>
+                            );
+                        })}
+                    </div>
+                )}
+                {deck && (
+                    <IdentityCard
+                        deck={deck}
+                        showDeckName={showDeckName}
+                        onMouseOut={onMouseOut}
+                        onMouseOver={onMouseOver}
+                    />
                 )}
             </div>
 
+            {aside}
             {showMessages && (
-                <div className='state'>
-                    <div className='state'>
-                        <a href='#' className='pr-1 pl-1'>
-                            <Icon
-                                icon={muteSpectators ? faEyeSlash : faEye}
-                                onClick={onMuteClick}
-                            ></Icon>
-                        </a>
-                    </div>
-                    <div className='state'>
-                        <a href='#' className='pr-1 pl-1' onClick={writeChatToClipboard}>
-                            <Icon icon={faCopy}></Icon>
-                        </a>
-                    </div>
-                    {showManualMode && (
-                        <div className='state'>
-                            <a
-                                href='#'
-                                className={classNames({ 'manual-mode-indicator': manualMode })}
-                                onClick={onManualModeClick}
-                            >
-                                <Icon icon={faWrench}></Icon>
-                                {t('Manual Mode')}
-                            </a>
-                        </div>
-                    )}
-                    <div className='state'>
-                        <a href='#' onClick={onSettingsClick} className='pr-1 pl-1'>
-                            <Icon icon={faCogs}></Icon>
-                            <span className='ml-1'>{t('Settings')}</span>
-                        </a>
-                    </div>
-                    <div className='state'>
-                        <a href='#' onClick={onMessagesClick} className='pl-1'>
-                            <Icon icon={faComment}></Icon>
+                <GameMenu
+                    items={[
+                        showManualMode && {
+                            key: 'mute',
+                            group: 'watch',
+                            icon: muteSpectators ? faEyeSlash : faEye,
+                            label: t(muteSpectators ? 'Unmute spectators' : 'Mute spectators'),
+                            run: onMuteClick
+                        },
+                        showManualMode && {
+                            key: 'manual',
+                            group: 'tools',
+                            icon: faWrench,
+                            label: t('Manual Mode'),
+                            danger: manualMode,
+                            run: onManualModeClick
+                        },
+                        showManualMode && {
+                            key: 'settings',
+                            group: 'tools',
+                            icon: faCogs,
+                            label: t('Settings'),
+                            run: onSettingsClick
+                        },
+                        onShortcutsClick && {
+                            key: 'shortcuts',
+                            group: 'tools',
+                            icon: faKeyboard,
+                            label: t('Keyboard shortcuts'),
+                            run: onShortcutsClick
+                        }
+                    ].filter(Boolean)}
+                    after={
+                        <Button
+                            isIconOnly
+                            size='sm'
+                            variant='ghost'
+                            className='relative h-full w-9 min-w-7 overflow-visible rounded-none'
+                            title={t('Chat')}
+                            onPress={onMessagesClick}
+                        >
+                            <Icon icon={faComment} className='text-base' />
                             {numMessages > 0 && (
-                                <span className='ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[color:var(--brand)] px-1 text-xs text-[color:var(--accent-foreground)]'>
-                                    {numMessages}
+                                <span className='absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white'>
+                                    {numMessages > 99 ? '99+' : numMessages}
                                 </span>
                             )}
-                        </a>
-                    </div>
-                </div>
+                        </Button>
+                    }
+                />
             )}
         </div>
     );

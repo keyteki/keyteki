@@ -1,10 +1,22 @@
 import React from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import { RadioGroup } from '@heroui/react';
 
-import GameTypeInfo from './GameTypeInfo';
+import Group from '../Site/Group';
+import { RadioOption, tileClassName } from '../Site/RadioField';
+import { GameTypeDiamond } from './GameList';
+
+export const gameTypeDescriptions = {
+    beginner:
+        'Playing in this category usually means you are unfamiliar with the interface, and may take a long time to play your turns. Basic game rule mistakes should be expected.',
+    casual: "This category assumes you are familiar with the interface and game to a basic level. Games should be informal and laid back. Take-backs and the like would be expected to be permitted. Like you're playing a friend. Bathroom breaks and distractions are to be expected.",
+    competitive:
+        'A reasonable standard of play is to be expected, in a tournament like setting. Prompt play with no excessive afking or rule errors.'
+};
 
 const GameTypes = ({ formProps }) => {
     const { t } = useTranslation();
+    const { values, setFieldValue } = formProps;
 
     const types = [
         { name: 'beginner', label: t('Beginner') },
@@ -13,31 +25,28 @@ const GameTypes = ({ formProps }) => {
     ];
 
     return (
-        <div className='mt-3'>
-            <div className='mb-2 text-sm font-semibold text-foreground'>
-                <Trans>Type</Trans>
-            </div>
-            <div className='grid gap-2 sm:grid-cols-3'>
+        <Group title={t('Type')}>
+            <RadioGroup
+                aria-label={t('Type')}
+                value={values.gameType}
+                onChange={(value) => setFieldValue('gameType', value)}
+                className='grid grid-cols-1 gap-2 sm:grid-cols-3'
+            >
                 {types.map((type) => (
-                    <label className='block cursor-pointer' key={type.name}>
-                        <input
-                            checked={formProps.values.gameType === type.name}
-                            className='peer sr-only'
-                            name='gameType'
-                            onChange={() => formProps.setFieldValue('gameType', type.name)}
-                            type='radio'
-                            value={type.name}
-                        />
-                        <div className='rounded-md border border-border/20 bg-surface-secondary/78 px-3 py-2 text-center text-sm text-foreground/92 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors hover:bg-surface-secondary/92 peer-checked:border-accent/55 peer-checked:bg-[color:color-mix(in_oklab,var(--surface-secondary)_82%,var(--brand)_18%)] peer-checked:text-foreground'>
+                    <RadioOption key={type.name} value={type.name} className={tileClassName}>
+                        <span className='inline-flex items-center gap-2 text-sm text-ink'>
+                            <GameTypeDiamond gameType={type.name} />
                             {type.label}
-                        </div>
-                    </label>
+                        </span>
+                    </RadioOption>
                 ))}
-            </div>
-            <div className='mt-2'>
-                <GameTypeInfo gameType={formProps.values.gameType} />
-            </div>
-        </div>
+            </RadioGroup>
+            {gameTypeDescriptions[values.gameType] && (
+                <p className='mt-2 text-sm text-ink-faint'>
+                    {t(gameTypeDescriptions[values.gameType])}
+                </p>
+            )}
+        </Group>
     );
 };
 

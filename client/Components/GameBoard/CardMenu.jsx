@@ -19,7 +19,7 @@ const CardMenu = (props) => {
     let menuIndex = 0;
     const menuItems = props.menu
         .map((menuItem) => {
-            const className = classNames('menu-item', {
+            const className = classNames('card-menu-item', {
                 disabled: !!menuItem.disabled
             });
             if (menuItem.menu === submenu) {
@@ -53,7 +53,7 @@ const CardMenu = (props) => {
     }, [menuItems.length, submenu]);
 
     return (
-        <div ref={ref} className='panel menu' onMouseDown={(e) => e.stopPropagation()}>
+        <div ref={ref} className='card-menu' onMouseDown={(e) => e.stopPropagation()}>
             {menuItems}
         </div>
     );

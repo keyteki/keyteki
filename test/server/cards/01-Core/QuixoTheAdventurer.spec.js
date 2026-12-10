@@ -13,7 +13,7 @@ describe('Quixo the Adventurer', function () {
         });
 
         it('should draw a card after fight', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.fightWith(this.quixoTheAdventurer, this.bumpsy);
             expect(this.player1.hand.length).toBe(handSize + 1);
             expect(this.player1).isReadyToTakeAction();

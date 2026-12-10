@@ -882,7 +882,7 @@ describe('Triggered Ability Window', function () {
                 player2: {}
             });
 
-            for (let card of this.player1.player.hand) {
+            for (const card of this.player1.player.hand) {
                 this.player1.moveCard(card, 'deck');
             }
 

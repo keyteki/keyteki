@@ -1,13 +1,18 @@
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { useUniqueId } from '@dnd-kit/utilities';
 import classNames from 'classnames';
-import React, { useEffect, useRef, useState } from 'react';
-import { useDrag } from 'react-dnd';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ItemTypes } from '../../constants';
 import CardImage from './CardImage';
 import CardMenu from './CardMenu';
+import { cardHoverStore } from './cardHoverStore';
 import SquishableCardPanel from './SquishableCardPanel';
-
-import { useTranslation } from 'react-i18next';
+import { canDrag as canDragCard, canDrop } from './dropTargets';
+import { useIsCarried } from './dragStore';
+import { pulseCard, turnCard } from '../../flip';
+import { useRenderCount } from '../../perf';
+import { card as cardUnit, stackPeek } from './Adaptive/adaptiveScale';
 
 // Module-level coordinator so that opening one card menu closes any other
 // card menu that is currently open. Each Card subscribes on mount and
@@ -35,7 +40,7 @@ const cardMenuCoordinator = (() => {
     };
 })();
 
-const Card = ({
+const CardView = ({
     canDrag,
     card,
     cardBack,
@@ -53,8 +58,10 @@ const Card = ({
     size,
     source,
     style,
+    surfaceClip,
     wrapped = true
 }) => {
+    useRenderCount('Card');
     const { i18n } = useTranslation();
 
     const sizeClass = {
@@ -89,15 +96,49 @@ const Card = ({
         };
     }, [showMenu]);
 
-    const [{ dragOffset, isDragging }, drag, preview] = useDrag({
-        type: ItemTypes.CARD,
-        item: { card: card, source: source },
-        canDrag: () => canDrag || (!card.unselectable && card.canPlay),
-        collect: (monitor) => ({
-            isDragging: monitor.isDragging(),
-            dragOffset: monitor.getSourceClientOffset()
-        })
+    const surfaceRef = useRef(null);
+    const exhausted = !!card?.exhausted;
+    const tokens = JSON.stringify(card?.tokens ?? {});
+    const shown = useRef({ exhausted, tokens });
+    useLayoutEffect(() => {
+        const was = shown.current;
+        shown.current = { exhausted, tokens };
+        if (was.exhausted !== exhausted) {
+            turnCard(surfaceRef.current, exhausted);
+        } else if (was.tokens !== tokens) {
+            pulseCard(surfaceRef.current);
+        }
+    }, [exhausted, tokens]);
+
+    const isCarried = useIsCarried(card?.uuid);
+    const {
+        attributes,
+        listeners,
+        setNodeRef: setDragNode
+    } = useDraggable({
+        id: useUniqueId(`card-${card?.uuid}-${source}`),
+        disabled: isSpectating || !canDragCard(card, source, !!canDrag),
+        data: { card, source, manualMode: !!canDrag }
     });
+    const {
+        active: dragging,
+        isOver: fightOver,
+        setNodeRef: setFightNode
+    } = useDroppable({
+        id: useUniqueId(`fight-${card?.uuid}`),
+        disabled: source !== 'play area' || isMe || card?.type !== 'creature',
+        data: { source: 'fight', at: card?.uuid }
+    });
+    const fightable =
+        !!dragging && canDrop({ ...dragging.data.current, target: 'fight', at: card?.uuid });
+    const frameRef = useCallback(
+        (node) => {
+            setDragNode(node);
+            setFightNode(node);
+            cardFrameRef.current = node;
+        },
+        [setDragNode, setFightNode]
+    );
 
     const isAllowedMenuSource = () => {
         return source === 'play area' && !isSpectating;
@@ -112,6 +153,8 @@ const Card = ({
             setShowMenu(opening);
             if (opening) {
                 cardMenuCoordinator.announceOpen(menuIdRef.current);
+                // A tap shows the card's zoom first, which would cover the menu
+                cardHoverStore.clear();
             }
             return;
         }
@@ -136,13 +179,28 @@ const Card = ({
             return null;
         }
 
-        let upgrades = card.upgrades.map((upgrade, index) => {
-            let returnedupgrade = (
+        const scale = `var(--fit, ${getCardSizeMultiplier()})`;
+        const upgrades = card.upgrades.map((upgrade, index) => {
+            const rise = index + 1;
+            // An exhausted creature is shorter than the upgrade behind it, which would show below it
+            const below =
+                card.exhausted && !halfSize
+                    ? cardUnit.height - cardUnit.width - rise * stackPeek
+                    : 0;
+            const returnedupgrade = (
                 <Card
                     key={upgrade.uuid}
                     source={source}
                     card={upgrade}
-                    className={classNames('upgrade', `upgrade-${index + 1}`)}
+                    style={{
+                        top: `calc(var(--taunt-step, 0px) - ${rise * stackPeek}px * ${scale})`,
+                        zIndex: 10 - rise
+                    }}
+                    surfaceClip={
+                        below > 0
+                            ? `polygon(-20px -20px, calc(100% + 20px) -20px, calc(100% + 20px) calc(100% - ${below}px * ${scale}), -20px calc(100% - ${below}px * ${scale}))`
+                            : undefined
+                    }
                     wrapped={false}
                     onMouseOver={
                         !disableMouseOver && onMouseOver
@@ -170,26 +228,19 @@ const Card = ({
         // TODO: Right now it is assumed that all cards in the childCards array
         // are being placed underneath the current card. In the future there may
         // be other types of cards in this array and it should be filtered.
-        let underneathCards = card.childCards;
+        const underneathCards = card.childCards;
         if (!underneathCards || underneathCards.length === 0) {
             return;
         }
 
-        let maxCards = 1 + (underneathCards.length - 1) / 6;
-        // Each upgrade adds an effective -15px to the wrapper's vertical flow,
-        // which would pull the underneath panel up by 15px per upgrade and eat
-        // into the bottom peek. Visually translate it back down so the peek is
-        // preserved regardless of upgrade count.
-        const upgradeOffset = (card.upgrades?.length || 0) * 15 * getCardSizeMultiplier();
-        const underneathStyle = upgradeOffset
-            ? { transform: `translateY(${upgradeOffset}px)` }
-            : undefined;
+        const maxCards = 1 + (underneathCards.length - 1) / 6;
         return (
             <SquishableCardPanel
                 cardBack={cardBack}
                 cardSize={size}
                 cards={underneathCards}
                 className='underneath'
+                halfSize={halfSize}
                 maxCards={maxCards}
                 onCardClick={onClick}
                 onMouseOut={onMouseOut}
@@ -197,7 +248,6 @@ const Card = ({
                 hasActiveHouse={hasActiveHouse}
                 isMe={isMe}
                 source='underneath'
-                style={underneathStyle}
             />
         );
     };
@@ -222,28 +272,6 @@ const Card = ({
         return true;
     };
 
-    const getDragFrame = (image) => {
-        if (!isDragging) {
-            return null;
-        }
-
-        let style = {};
-        if (dragOffset && isDragging) {
-            let x = dragOffset.x;
-            let y = dragOffset.y;
-            style = {
-                left: x,
-                top: y
-            };
-        }
-
-        return (
-            <div className='drag-preview' style={style} ref={preview}>
-                {image}
-            </div>
-        );
-    };
-
     const getCardName = (card) => {
         if (i18n.language === 'en') {
             return card.name;
@@ -259,9 +287,9 @@ const Card = ({
         }
 
         const shouldMuteCannotPlay = !isSpectating && hasActiveHouse;
-        let statusClass = getStatusClass();
+        const statusClass = getStatusClass();
 
-        let cardClass = classNames(
+        const cardClass = classNames(
             'game-card',
             `card-type-${card.type}`,
             className,
@@ -281,43 +309,58 @@ const Card = ({
                     !card.selected &&
                     !card.selectable,
                 unselectable: card.unselectable,
-                dragging: isDragging,
+                dragging: isCarried,
                 controlled: card.controlled,
                 copying: card.copying,
                 taunt: card.taunt && source === 'play area'
             }
         );
-        let imageClass = classNames('card-image vertical', sizeClass, halfSize ? 'halfSize' : '', {
-            exhausted: orientation === 'exhausted' || card.exhausted || orientation === 'horizontal'
-        });
-        let image = card ? (
+        const imageClass = classNames(
+            'card-image vertical',
+            sizeClass,
+            halfSize ? 'halfSize' : '',
+            {
+                exhausted:
+                    orientation === 'exhausted' || card.exhausted || orientation === 'horizontal'
+            }
+        );
+        const image = card ? (
             <div className={imageClass}>
-                <CardImage card={card} cardBack={cardBack} size={size} halfSize={halfSize} />
+                <CardImage card={card} cardBack={cardBack} halfSize={halfSize} />
             </div>
         ) : null;
         return (
             <div
-                className='card-frame'
-                ref={(node) => {
-                    drag(node);
-                    cardFrameRef.current = node;
-                }}
+                className={classNames('card-frame', { 'upgrade-frame': !wrapped })}
+                ref={frameRef}
+                style={
+                    wrapped && !isCarried
+                        ? undefined
+                        : { ...(!wrapped && style), ...(isCarried && { visibility: 'hidden' }) }
+                }
+                {...(!wrapped && flipProps)}
+                {...attributes}
+                aria-disabled={undefined}
+                {...listeners}
             >
-                {getDragFrame(image)}
                 {getCardOrdering()}
+                {fightable && <div className={classNames('fight-target', { over: fightOver })} />}
                 <div
+                    ref={surfaceRef}
+                    data-card-surface=''
+                    data-pressed={card.pressed ? '' : undefined}
                     className={cardClass}
+                    style={surfaceClip && { clipPath: surfaceClip }}
                     onMouseOver={
-                        !disableMouseOver && onMouseOver
+                        // A card hidden from this player has no name, and zooming its back shows nothing
+                        !disableMouseOver && onMouseOver && card.name
                             ? () =>
                                   onMouseOver({
                                       image: (
                                           <CardImage
                                               card={{
                                                   ...(card.versusCard || card),
-                                                  // Opponent's facedown cards have no name in the
-                                                  // summary; render the cardback in that case.
-                                                  facedown: !card.name,
+                                                  facedown: false,
                                                   location: 'zoom'
                                               }}
                                               cardBack={cardBack}
@@ -364,13 +407,11 @@ const Card = ({
         return undefined;
     };
 
-    let styleCopy = Object.assign({}, style);
-    if (card.upgrades) {
-        styleCopy.top = card.upgrades.length * (15 * getCardSizeMultiplier());
-    }
+    const flipProps = { 'data-flip': card.uuid, 'data-flip-source': source };
+
     if (wrapped) {
         return (
-            <div className='card-wrapper' style={style}>
+            <div className='card-wrapper' style={style} {...flipProps}>
                 {getCard()}
                 {getupgrades()}
                 {renderUnderneathCards()}
@@ -380,6 +421,31 @@ const Card = ({
 
     return getCard();
 };
+
+const shallowEqualStyle = (a, b) => {
+    if (a === b) {
+        return true;
+    }
+    if (!a || !b) {
+        return false;
+    }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+};
+
+const propsEqual = (previous, next) => {
+    const keys = Object.keys(previous);
+    return (
+        keys.length === Object.keys(next).length &&
+        keys.every((key) =>
+            key === 'style'
+                ? shallowEqualStyle(previous.style, next.style)
+                : Object.is(previous[key], next[key])
+        )
+    );
+};
+
+const Card = memo(CardView, propsEqual);
 
 Card.displayName = 'Card';
 

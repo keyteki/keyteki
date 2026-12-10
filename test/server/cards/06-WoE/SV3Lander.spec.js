@@ -25,7 +25,7 @@ describe('SV3 Lander', function () {
         it('should allow use of token creatures', function () {
             this.player1.play(this.sv3Lander);
             this.player1.clickPrompt('Right');
-            let token2 = this.player1.player.creaturesInPlay[2];
+            const token2 = this.player1.player.creaturesInPlay[2];
             this.player1.endTurn();
             this.player2.clickPrompt('untamed');
             this.player2.endTurn();

@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const Phase = require('../phase.js');
 const SimpleStep = require('../simplestep.js');
 const MulliganPrompt = require('./mulliganprompt.js');
@@ -27,12 +26,12 @@ class SetupPhase extends Phase {
 
     startPhase() {
         this.game.currentPhase = this.name;
-        for (let step of this.steps) {
+        for (const step of this.steps) {
             this.game.queueStep(step);
         }
 
         for (const player of this.game.getPlayers()) {
-            let link = {
+            const link = {
                 link: 'https://www.keyforgegame.com/deck-details/' + player.deckData.uuid,
                 argType: 'link',
                 label: player.deckData.name
@@ -49,10 +48,19 @@ class SetupPhase extends Phase {
                 );
             }
         }
+
+        if (this.game.adaptiveFirstDeck) {
+            this.game.addAlert('info', '{0} will go first', {
+                link:
+                    'https://www.keyforgegame.com/deck-details/' + this.game.adaptiveFirstDeck.uuid,
+                argType: 'link',
+                label: this.game.adaptiveFirstDeck.name
+            });
+        }
     }
 
     setupBegin() {
-        for (let card of this.game.allCards) {
+        for (const card of this.game.allCards) {
             card.applyAnyLocationPersistentEffects();
         }
     }
@@ -68,12 +76,12 @@ class SetupPhase extends Phase {
     }
 
     drawStartingHands() {
-        _.each(this.game.getPlayers(), (player) => {
+        for (const player of this.game.getPlayers()) {
             this.game.actions.shuffleDeck().resolve(player, this.game.getFrameworkContext());
             this.game.actions
                 .draw({ refill: true })
                 .resolve(player, this.game.getFrameworkContext());
-        });
+        }
         this.game.startingHandsDrawn = true;
     }
 
@@ -101,9 +109,9 @@ class SetupPhase extends Phase {
     }
 
     startGame() {
-        _.each(this.game.getPlayers(), (player) => {
+        for (const player of this.game.getPlayers()) {
             player.readyToStart = true;
-        });
+        }
         this.game.raiseEvent(EVENTS.onGameStarted);
     }
 }

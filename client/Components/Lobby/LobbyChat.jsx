@@ -1,315 +1,213 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import moment from 'moment';
-import Icon from '../Icon';
+import classNames from 'classnames';
+import { Button } from '@heroui/react';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 
-import Avatar from '../Site/Avatar';
-import { getRoleClass } from '../../util';
+import Icon from '../Icon';
+import ChatArea from '../Site/ChatArea';
+import UserAvatar from '../Site/UserAvatar';
+import { getMessageWithLinks, getRoleClass } from '../../util';
+
+const GroupMinutes = 5;
+
+const RoleLabels = {
+    bot: 'AI bot',
+    admin: 'Admin',
+    contributor: 'Contributor',
+    supporter: 'Supporter',
+    winner: 'Winner',
+    previouswinner: 'Past winner'
+};
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const containsUserMention = (messageText, username) => {
-    if (!messageText || !username) {
-        return false;
-    }
-
-    const mentionRegex = new RegExp(
-        `(^|[^A-Za-z0-9_-])@${escapeRegex(username)}(?![A-Za-z0-9_-])`,
-        'i'
-    );
-    return mentionRegex.test(messageText);
-};
-
 const LobbyChat = ({
     messages,
+    username,
     isModerator,
-    onRemoveMessageClick,
-    className = '',
-    highlightUsername
+    onlineNames,
+    onSendMessage,
+    onRemoveMessageClick
 }) => {
-    const messageRef = useRef();
-    const messageContentRef = useRef();
-    const resizeObserverRef = useRef();
-    const shouldAutoFollowRef = useRef(true);
-    const [isPinnedToBottom, setIsPinnedToBottom] = useState(true);
+    const { t } = useTranslation();
 
-    const isNearBottom = useCallback(() => {
-        if (!messageRef.current) {
-            return true;
-        }
-
-        const messageList = messageRef.current;
-        const distanceFromBottom =
-            messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight;
-
-        return distanceFromBottom <= 80;
-    }, []);
-
-    const syncPinnedState = useCallback((nextPinned) => {
-        shouldAutoFollowRef.current = nextPinned;
-        setIsPinnedToBottom((currentPinned) =>
-            currentPinned === nextPinned ? currentPinned : nextPinned
-        );
-    }, []);
-
-    const scrollToBottom = useCallback(
-        (forcePin = false) => {
-            if (!messageRef.current) {
-                return;
-            }
-
-            const messageList = messageRef.current;
-            messageList.scrollTop = messageList.scrollHeight - messageList.clientHeight;
-
-            if (forcePin) {
-                syncPinnedState(true);
-            }
-        },
-        [syncPinnedState]
-    );
-
-    const scheduleScrollToBottom = useCallback(
-        (forcePin = false) => {
-            // Wait for layout/paint so scrollHeight is accurate after message render.
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    scrollToBottom(forcePin);
-                    setTimeout(() => scrollToBottom(forcePin), 0);
-                });
-            });
-        },
-        [scrollToBottom]
-    );
-
-    useLayoutEffect(() => {
-        if (!shouldAutoFollowRef.current && !isNearBottom()) {
-            return;
-        }
-
-        scheduleScrollToBottom();
-    }, [isNearBottom, messages, scheduleScrollToBottom]);
-
-    useEffect(() => {
-        scheduleScrollToBottom(true);
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        if (!messageContentRef.current) {
-            return;
-        }
-
-        resizeObserverRef.current = new ResizeObserver(() => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        });
-        resizeObserverRef.current.observe(messageContentRef.current);
-
-        return () => {
-            resizeObserverRef.current?.disconnect();
-        };
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        if (!messageContentRef.current) {
-            return;
-        }
-
-        const mutationObserver = new MutationObserver(() => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        });
-
-        mutationObserver.observe(messageContentRef.current, {
-            childList: true,
-            subtree: true,
-            characterData: true
-        });
-
-        return () => {
-            mutationObserver.disconnect();
-        };
-    }, [scheduleScrollToBottom]);
-
-    useEffect(() => {
-        const onWindowResize = () => {
-            if (shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        };
-        const onVisibilityOrFocus = () => {
-            if (document.visibilityState === 'visible' && shouldAutoFollowRef.current) {
-                scheduleScrollToBottom(true);
-            }
-        };
-
-        window.addEventListener('resize', onWindowResize);
-        window.addEventListener('focus', onVisibilityOrFocus);
-        document.addEventListener('visibilitychange', onVisibilityOrFocus);
-        return () => {
-            window.removeEventListener('resize', onWindowResize);
-            window.removeEventListener('focus', onVisibilityOrFocus);
-            document.removeEventListener('visibilitychange', onVisibilityOrFocus);
-        };
-    }, [scheduleScrollToBottom]);
-
-    const onScroll = () => {
-        syncPinnedState(isNearBottom());
-    };
-
-    const getMessages = () => {
-        const groupedMessages = {};
+    const groups = useMemo(() => {
         const today = moment();
-        const yesterday = moment().add(-1, 'days');
-        let index = 0;
-        let lastUser;
-        let currentGroup = 0;
+        const yesterday = moment().subtract(1, 'day');
+        const dayLabel = (time) => {
+            if (today.isSame(time, 'day')) {
+                return t('Today');
+            }
 
-        for (let message of messages) {
+            if (yesterday.isSame(time, 'day')) {
+                return t('Yesterday');
+            }
+
+            return moment(time).format(today.isSame(time, 'year') ? 'D MMMM' : 'D MMMM YYYY');
+        };
+
+        const result = [];
+        for (const message of messages) {
             if (!message.user) {
-                return undefined;
+                continue;
             }
 
-            const formattedTime = moment(message.time).format('YYYYMMDDHHmm');
-            if (lastUser && message.user && lastUser !== message.user.username) {
-                currentGroup++;
+            const last = result[result.length - 1];
+            const lastMessage = last?.messages[last.messages.length - 1];
+            const sameDay = lastMessage && moment(lastMessage.time).isSame(message.time, 'day');
+            if (
+                last &&
+                sameDay &&
+                last.user.username === message.user.username &&
+                moment(message.time).diff(lastMessage.time, 'minutes') < GroupMinutes
+            ) {
+                last.messages.push(message);
+            } else {
+                result.push({
+                    user: message.user,
+                    day: sameDay ? null : dayLabel(message.time),
+                    messages: [message]
+                });
             }
-
-            const key = message.user.username + formattedTime + currentGroup;
-
-            if (!groupedMessages[key]) {
-                groupedMessages[key] = [];
-            }
-
-            groupedMessages[key].push(message);
-
-            lastUser = message.user.username;
         }
 
-        return Object.values(groupedMessages).map((messages, groupIndex) => {
-            let timestamp;
-            const firstMessage = messages[0];
+        return result;
+    }, [messages, t]);
 
-            if (!firstMessage.user) {
-                return undefined;
-            }
+    const mention = username
+        ? new RegExp(`(^|[^A-Za-z0-9_-])@${escapeRegex(username)}(?![A-Za-z0-9_-])`, 'i')
+        : null;
 
-            if (today.isSame(firstMessage.time, 'd')) {
-                timestamp = moment(firstMessage.time).format('H:mm');
-            } else if (yesterday.isSame(firstMessage.time, 'd')) {
-                timestamp = 'yesterday ' + moment(firstMessage.time).format('H:mm');
-            } else {
-                timestamp = moment(firstMessage.time).format('MMM Do H:mm');
-            }
+    const renderLine = (message, isFirst) => {
+        const isMention =
+            !message.deleted &&
+            mention &&
+            message.user.username !== username &&
+            mention.test(message.message);
+        let messageText;
 
-            let i = 0;
-            const userWasMentioned = messages.some((message) =>
-                containsUserMention(message?.message, highlightUsername)
-            );
-            const hasDeletedMessage = messages.some((message) => message.deleted);
-            const renderedMessages = messages.map((message) => {
-                if (!message.user) {
-                    return undefined;
-                }
-
-                let messageText;
-
-                if (message.deleted) {
-                    if (isModerator) {
-                        messageText = (
-                            <>
-                                <span className='message-deleted message-moderated'>
-                                    {message.message}
-                                </span>
-                                <span className='message-deleted'>
-                                    {' '}
-                                    - (Message removed by {message.deletedBy})
-                                </span>
-                            </>
-                        );
-                    } else {
-                        messageText = (
-                            <span className='message-deleted'>Message deleted by a moderator</span>
-                        );
-                    }
-                } else {
-                    messageText = message.message;
-                }
-
-                return (
-                    <div
-                        key={message.user.username + i++}
-                        className='group/message flex w-full items-start justify-between gap-2'
-                    >
-                        <span className='break-words leading-5'>{messageText}</span>
-                        {isModerator && !message.deleted ? (
-                            <button
-                                type='button'
-                                className='shrink-0 px-1.5 text-[color:var(--brand)] !opacity-0 transition hover:opacity-85 group-hover/message:!opacity-100 focus-visible:!opacity-100'
-                                onClick={() => onRemoveMessageClick(message.id)}
-                            >
-                                <Icon icon={faTimes} />
-                            </button>
-                        ) : null}
-                    </div>
+        if (message.deleted) {
+            const removedBy = message.deletedBy
+                ? t('Removed by {{name}}', { name: message.deletedBy })
+                : t('Removed by a moderator');
+            messageText =
+                isModerator && message.message ? (
+                    <>
+                        <span className='line-through'>{message.message}</span>{' '}
+                        <span className='italic text-ink-faint'>({removedBy})</span>
+                    </>
+                ) : (
+                    <span className='italic text-ink-faint'>{removedBy}</span>
                 );
-            });
+        } else {
+            messageText = getMessageWithLinks(message.message);
+        }
 
-            const userClass = `username ${getRoleClass(firstMessage.user.role)}`;
-
-            return (
-                <div
-                    key={timestamp + firstMessage.user.username + (index++).toString()}
-                    className={`mb-1 flex items-start gap-2 rounded-md border border-border/50 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition hover:bg-surface-secondary/90 ${
-                        userWasMentioned
-                            ? 'bg-[var(--mention-bg)] shadow-[-3px_0_0_0_var(--mention-accent)_inset]'
-                            : hasDeletedMessage
-                            ? 'bg-[var(--chat-row-deleted)]'
-                            : groupIndex % 2 === 0
-                            ? 'bg-[var(--chat-row-bg)] dark:bg-surface-secondary/72'
-                            : 'bg-[var(--chat-row-alt)] dark:bg-surface-secondary/78'
-                    }`}
-                >
-                    <div className='shrink-0 pt-0.5'>
-                        <Avatar imgPath={firstMessage.user.avatar} />
-                    </div>
-                    <div className='min-w-0 flex-1'>
-                        <div className='flex items-center gap-2 leading-5'>
-                            <span className={userClass}>{firstMessage.user.username}</span>
-                            <span className='inline-flex items-center text-foreground/50'>
-                                {timestamp}
-                            </span>
-                        </div>
-                        <div>{renderedMessages}</div>
-                    </div>
-                </div>
-            );
-        });
+        return (
+            <div
+                key={message.id ?? message.time}
+                className={classNames(
+                    'group/line relative flex gap-2 py-px pr-1 text-sm leading-relaxed',
+                    isMention ? '-mx-1.5 bg-action-wash px-1.5 text-ink' : 'text-ink/90'
+                )}
+            >
+                {!isFirst && (
+                    <time
+                        dateTime={moment(message.time).toISOString()}
+                        className='absolute -left-11 top-px w-8 text-right text-[0.6875rem] leading-relaxed tabular-nums text-ink-faint opacity-0 group-hover/line:opacity-100'
+                    >
+                        {moment(message.time).format('H:mm')}
+                    </time>
+                )}
+                <span className='min-w-0 wrap-anywhere'>{messageText}</span>
+                {isModerator && !message.deleted && (
+                    <Button
+                        isIconOnly
+                        size='sm'
+                        variant='ghost'
+                        aria-label={t('Remove message')}
+                        className='ms-auto h-6 w-6 min-w-6 shrink-0 text-danger focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:hover)]:opacity-0'
+                        onPress={() => onRemoveMessageClick(message.id)}
+                    >
+                        <Icon icon={faTimes} />
+                    </Button>
+                )}
+            </div>
+        );
     };
 
     return (
-        <div className='relative min-h-0 flex-1'>
-            <div
-                className={`min-h-0 h-full overflow-y-auto px-1 pe-3 pt-2 [scrollbar-gutter:stable] text-sm [&_.message-deleted]:italic [&_.message-moderated]:line-through [&_.username]:me-1 ${className}`}
-                ref={messageRef}
-                onScroll={onScroll}
-            >
-                <div ref={messageContentRef}>{getMessages()}</div>
-            </div>
-            {!isPinnedToBottom ? (
-                <button
-                    type='button'
-                    className='absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-border/80 bg-overlay/95 px-2.5 py-1 text-xs font-medium text-foreground shadow-[var(--overlay-shadow)] transition hover:bg-accent/15'
-                    onClick={() => scheduleScrollToBottom(true)}
-                >
-                    Jump to latest
-                </button>
-            ) : null}
-        </div>
+        <ChatArea
+            className='min-h-0 flex-1'
+            classNames={{ messages: 'flex flex-col gap-3 overflow-x-hidden px-2 pb-3' }}
+            messageCount={messages.length}
+            noMessagesLabel={
+                <p className='py-6 text-center text-sm text-ink-dim'>
+                    {t('No messages yet. Say hello.')}
+                </p>
+            }
+            onSendMessage={onSendMessage}
+            isInputDisabled={!username}
+            placeholder={username ? t('Send a message') : t('Log in to chat')}
+            maxInputLength={512}
+            mentionNames={onlineNames}
+        >
+            {groups.map((group) => {
+                const role = group.user.role?.toLowerCase();
+                const first = group.messages[0];
+
+                return (
+                    <React.Fragment key={first.id ?? `${group.user.username}${first.time}`}>
+                        {group.day && (
+                            <div
+                                role='separator'
+                                className='flex items-center gap-3 pt-1 font-display text-xs font-semibold text-gold'
+                            >
+                                <span className='h-px flex-1 bg-gold-hair' />
+                                {group.day}
+                                <span className='h-px flex-1 bg-gold-hair' />
+                            </div>
+                        )}
+                        <div
+                            className={classNames(
+                                'flex gap-3',
+                                group.user.username === username && '-mx-2 bg-well px-2 py-1.5'
+                            )}
+                        >
+                            <UserAvatar
+                                username={group.user.username}
+                                avatar={group.user.avatar}
+                                size='sm'
+                            />
+                            <div className='min-w-0 flex-1'>
+                                <div className='flex items-baseline gap-2'>
+                                    <span className={getRoleClass(role)}>
+                                        {group.user.username}
+                                    </span>
+                                    {RoleLabels[role] && (
+                                        <span className='text-xs text-ink-faint'>
+                                            {t(RoleLabels[role])}
+                                        </span>
+                                    )}
+                                    <time
+                                        dateTime={moment(first.time).toISOString()}
+                                        className='text-xs tabular-nums text-ink-faint'
+                                    >
+                                        {moment(first.time).format('H:mm')}
+                                    </time>
+                                </div>
+                                {group.messages.map((message, index) =>
+                                    renderLine(message, index === 0)
+                                )}
+                            </div>
+                        </div>
+                    </React.Fragment>
+                );
+            })}
+        </ChatArea>
     );
 };
-
-LobbyChat.displayName = 'LobbyChat';
 
 export default LobbyChat;

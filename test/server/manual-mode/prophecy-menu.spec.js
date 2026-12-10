@@ -139,7 +139,7 @@ describe('Prophecy Menu Commands', function () {
 
     describe('menu visibility', function () {
         it('should show correct menu options for inactive prophecy', function () {
-            let menu = this.expectTheUnexpected.getMenu();
+            const menu = this.expectTheUnexpected.getMenu();
             expect(menu).toBeDefined();
             expect(
                 menu.some(function (/** @type {any} */ item) {
@@ -161,7 +161,7 @@ describe('Prophecy Menu Commands', function () {
         it('should show correct menu options for active prophecy during owner turn', function () {
             this.player1.activateProphecy(this.expectTheUnexpected, this.ancientBear);
 
-            let menu = this.expectTheUnexpected.getMenu();
+            const menu = this.expectTheUnexpected.getMenu();
             expect(menu).toBeDefined();
             expect(
                 menu.some(function (/** @type {any} */ item) {
@@ -185,7 +185,7 @@ describe('Prophecy Menu Commands', function () {
             this.player1.endTurn();
             this.player2.clickPrompt('untamed');
 
-            let menu = this.expectTheUnexpected.getMenu();
+            const menu = this.expectTheUnexpected.getMenu();
             expect(menu).toBeDefined();
             expect(
                 menu.some(function (/** @type {any} */ item) {
@@ -207,7 +207,7 @@ describe('Prophecy Menu Commands', function () {
         it('should not show menu for prophecy cards in non-manual mode', function () {
             this.game.manualMode = false;
 
-            let menu = this.expectTheUnexpected.getMenu();
+            const menu = this.expectTheUnexpected.getMenu();
             expect(menu).toBeUndefined();
         });
     });

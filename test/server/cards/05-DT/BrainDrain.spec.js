@@ -17,14 +17,14 @@ describe('Brain Drain', function () {
         });
 
         it('should be able to see the cards', function () {
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(false);
             }
 
             this.player1.play(this.brainDrain);
             expect(this.player1).toHavePrompt('Brain Drain');
 
-            for (let card of this.player2.player.hand) {
+            for (const card of this.player2.player.hand) {
                 expect(this.player1.game.isCardVisible(card, this.player1.player)).toBe(true);
             }
         });

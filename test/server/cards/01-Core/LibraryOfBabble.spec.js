@@ -11,7 +11,7 @@ describe('Library of Babble', function () {
         });
 
         it('should draw a card on action', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.useAction(this.libraryOfBabble);
             expect(this.player1.hand.length).toBe(handSize + 1);
             expect(this.player1).isReadyToTakeAction();

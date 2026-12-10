@@ -46,7 +46,7 @@ describe('Hamstrung', function () {
         });
 
         it('should do nothing if the deck is empty', function () {
-            let p1DeckLen = this.player1.deck.length;
+            const p1DeckLen = this.player1.deck.length;
             this.player2.player.deck = [];
             this.player1.play(this.hamstrung);
             this.player1.clickPrompt("Opponent's");

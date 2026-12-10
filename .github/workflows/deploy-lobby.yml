@@ -6,6 +6,10 @@ on:
                 type: environment
                 description: Select the environment
                 default: Production
+            image_tag:
+                type: string
+                description: Image tag to deploy, e.g. sha-<commit> (leave empty for the environment's)
+                default: ''
 jobs:
     deploy:
         runs-on: self-hosted
@@ -15,6 +19,8 @@ jobs:
               uses: actions/checkout@v3
 
             - name: Deploy Lobby
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
               run: |
                   ENV=$(echo "${{ github.event.inputs.environment }}" | tr '[:upper:]' '[:lower:]')
                   APP_NAME="The Crucible Online"
@@ -22,9 +28,20 @@ jobs:
                   if [ "${{ github.event.inputs.environment }}" = "Production" ]; then
                     NAMESPACE="keyteki"
                     ENV_SUBDOMAIN="production"
+                    PUBLIC_URL="https://thecrucible.online"
                   else
                     NAMESPACE="keyteki-development"
                     ENV_SUBDOMAIN="dev"
+                    PUBLIC_URL="https://dev.thecrucible.online"
+                  fi
+
+                  HELM_IMAGE_FLAGS=""
+                  if [ -n "$IMAGE_TAG" ]; then
+                    if ! [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+                      echo "::error::Invalid image tag '$IMAGE_TAG'"
+                      exit 1
+                    fi
+                    HELM_IMAGE_FLAGS="--set-string image.tag=$IMAGE_TAG"
                   fi
 
                   echo "Deploying lobby to namespace: $NAMESPACE for environment: $ENV_SUBDOMAIN"
@@ -42,7 +59,7 @@ jobs:
                     captchaKey: "${{ secrets.CAPTCHA_KEY }}"
                     minLobbyChatTime: 3600
                     cookieLifetime: 604800000
-                    redisKeyPrefix: "keyteki:$ENV"
+                    redisKeyPrefix: "keyteki:$ENV_SUBDOMAIN"
                     redisUrl: "${{ secrets.REDIS_URL }}"
                     secret: "${{ secrets.SECRET }}"
                     emailBlockKey: "${{ secrets.EMAIL_BLOCK_KEY }}"
@@ -62,6 +79,7 @@ jobs:
                       middleDeckThreshold: 20
                       upperDeckThreshold: 50
                       port: 80
+                      publicUrl: "$PUBLIC_URL"
                       awsSesRegion: "${{ vars.AWS_SES_REGION || 'eu-west-1' }}"
                       awsAccessKeyId: "${{ secrets.AWS_ACCESS_KEY_ID }}"
                       awsSecretAccessKey: "${{ secrets.AWS_SECRET_ACCESS_KEY }}"
@@ -74,12 +92,19 @@ jobs:
                       patreonSecret: "${{ secrets.PATREON_SECRET }}"
                   EOF
 
-                  helm upgrade --install keyteki-lobby ./infrastructure/lobby \
+                  if ! helm upgrade --install keyteki-lobby ./infrastructure/lobby \
+                    --timeout 60m \
                     --set namespace=$NAMESPACE \
                     --set environment=$ENV_SUBDOMAIN \
                     --set deployTime=$DEPLOY_TIME \
+                    $HELM_IMAGE_FLAGS \
                     -f /tmp/lobby-secrets.yaml \
-                    -n $NAMESPACE
+                    -n $NAMESPACE; then
+                    rm /tmp/lobby-secrets.yaml
+                    # The migrate job's output, if that is what failed
+                    kubectl logs -n $NAMESPACE -l job-name=keyteki-migrate-$DEPLOY_TIME --prefix --tail=200 || true
+                    exit 1
+                  fi
 
                   # Clean up secrets file
                   rm /tmp/lobby-secrets.yaml

@@ -70,7 +70,7 @@ describe('Ihaka of the Depths', function () {
         });
 
         it('should not trigger when opponent draws during our turn', function () {
-            let p2len = this.player2.player.hand.length;
+            const p2len = this.player2.player.hand.length;
             this.thoughtcatcher.amber = 1;
             this.player1.play(this.standardizedTesting);
             expect(this.thoughtcatcher.location).toBe('discard');

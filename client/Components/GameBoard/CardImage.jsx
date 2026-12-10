@@ -1,10 +1,14 @@
-import * as fabricModule from 'fabric';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { buildCard, houselessCards } from '../../archonMaker';
+import { buildCard, cardImageFailed, houselessCards } from '../../archonMaker';
+import { CardFallback, CardSkeleton } from './CardSkeleton';
+import { useShownWidth } from './useShownWidth';
 
-const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
+const slowImageMs = 3000;
+
+// Images already drawn on this page show at once, without the outline coming back while they are drawn again
+const loadedImages = new Set();
 
 /**
  * @typedef CardImageProps
@@ -16,14 +20,15 @@ const fabric = fabricModule.fabric ?? fabricModule.default ?? fabricModule;
  *
  * @param {CardImageProps} props
  */
-const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) => {
+const CardImage = ({ card, cardBack, halfSize, onMouseOver, onMouseOut }) => {
     const { i18n } = useTranslation();
     const user = useSelector((state) => state.account.user);
     const showAccolades =
         user?.settings?.optionSettings?.showAccolades !== undefined
             ? user.settings.optionSettings.showAccolades
             : true;
-    const fabricRef = useRef(null);
+    const canvasRef = useRef(null);
+    const [observeWidth, shownWidth] = useShownWidth();
     const renderIdRef = useRef(0);
     const enhancementSignature = Array.isArray(card?.enhancements)
         ? card.enhancements.join('|')
@@ -82,52 +87,66 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
         card?.location === 'play area' ||
         card?.location === 'zoom';
 
+    const [status, setStatus] = useState(() => ({ src: localizedImageUrl, value: 'loading' }));
+    const loaded = (src) => {
+        loadedImages.add(src);
+        setStatus({ src, value: 'loaded' });
+    };
+    const current = loadedImages.has(localizedImageUrl)
+        ? 'loaded'
+        : status.src === localizedImageUrl
+          ? status.value
+          : 'loading';
+
     useEffect(() => {
         setImageSrc(localizedImageUrl);
     }, [localizedImageUrl]);
-    const setCanvasRef = useCallback((node) => {
-        if (!node) {
-            if (fabricRef.current) {
-                fabricRef.current.dispose();
-                fabricRef.current = null;
-            }
-            return;
-        }
-
-        if (!fabricRef.current) {
-            try {
-                fabricRef.current = new fabric.StaticCanvas(node);
-                fabricRef.current.renderOnAddRemove = false;
-            } catch {
-                fabricRef.current = null;
-            }
-        }
-    }, []);
 
     useEffect(() => {
-        const canvas = fabricRef.current;
-        if (!canvas || !card || card.facedown) {
+        if (current !== 'loading' || card?.facedown) {
+            return;
+        }
+        const timer = setTimeout(
+            () => setStatus({ src: localizedImageUrl, value: 'slow' }),
+            slowImageMs
+        );
+        return () => clearTimeout(timer);
+    }, [current, localizedImageUrl, card?.facedown]);
+    const setCanvasRef = useCallback(
+        (node) => {
+            canvasRef.current = node;
+            observeWidth(node);
+        },
+        [observeWidth]
+    );
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas || !card || card.facedown || shownWidth === null) {
             return;
         }
 
         const renderId = ++renderIdRef.current;
-        canvas.clear();
+        const isCurrent = () => renderId === renderIdRef.current;
 
         (async () => {
             try {
-                await buildCard(canvas, {
-                    ...card,
-                    size,
-                    halfSize,
-                    showAccolades,
-                    url: localizedImageUrl
-                });
+                await buildCard(
+                    canvas,
+                    { ...card, halfSize, showAccolades, shownWidth, url: localizedImageUrl },
+                    isCurrent
+                );
             } catch {
-                // ignore
+                // A card that fails to draw shows its fallback
             }
 
-            if (renderId !== renderIdRef.current) {
+            if (!isCurrent()) {
                 return;
+            }
+            if (cardImageFailed(localizedImageUrl, halfSize)) {
+                setStatus({ src: localizedImageUrl, value: 'failed' });
+            } else {
+                loaded(localizedImageUrl);
             }
         })();
     }, [
@@ -166,29 +185,73 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
         pseudoDamage,
         wardBroken,
         facedown,
-        size,
         halfSize,
         showAccolades,
         localizedImageUrl,
+        shownWidth,
         i18n.language
     ]);
 
     if (card?.facedown) {
+        if (halfSize) {
+            // The .card-image.halfSize container clips overflow. The inner
+            // div maintains the cardback's natural 5:7 aspect ratio so the
+            // bottom is cropped rather than squished.
+            return <div className='half-size-cardback'>{cardBack || <div />}</div>;
+        }
         return cardBack || <div />;
     }
+
+    const cardName = card?.locale?.[i18n.language]?.name || card?.name || card?.id;
+    const placeholder =
+        current === 'loaded' || !card ? null : current === 'loading' ? (
+            <CardSkeleton type={card.type} />
+        ) : (
+            <CardFallback name={cardName} slow={current === 'slow'} />
+        );
 
     if (!shouldRenderCanvas) {
         if (!imageSrc) {
             return <div className='block h-full w-full' />;
         }
         return (
-            <img
-                src={imageSrc}
-                onError={() => {
-                    if (imageSrc !== englishImageUrl) {
-                        setImageSrc(englishImageUrl);
+            <>
+                {placeholder}
+                <img
+                    src={imageSrc}
+                    onLoad={() => loaded(localizedImageUrl)}
+                    onError={() => {
+                        if (imageSrc !== englishImageUrl) {
+                            setImageSrc(englishImageUrl);
+                        } else {
+                            setStatus({ src: localizedImageUrl, value: 'failed' });
+                        }
+                    }}
+                    onMouseOver={
+                        onMouseOver
+                            ? () =>
+                                  onMouseOver({
+                                      image: (
+                                          <CardImage
+                                              card={{ ...card, location: 'zoom' }}
+                                              cardBack={cardBack}
+                                          />
+                                      ),
+                                      size: 'normal'
+                                  })
+                            : undefined
                     }
-                }}
+                    onMouseOut={onMouseOut}
+                    className='block h-full w-full'
+                />
+            </>
+        );
+    }
+
+    return (
+        <>
+            {placeholder}
+            <canvas
                 onMouseOver={
                     onMouseOver
                         ? () =>
@@ -201,34 +264,13 @@ const CardImage = ({ card, cardBack, size, halfSize, onMouseOver, onMouseOut }) 
                                   ),
                                   size: 'normal'
                               })
-                        : undefined
+                        : null
                 }
                 onMouseOut={onMouseOut}
-                className='block h-full w-full'
+                className='relative block h-full w-full'
+                ref={setCanvasRef}
             />
-        );
-    }
-
-    return (
-        <canvas
-            onMouseOver={
-                onMouseOver
-                    ? () =>
-                          onMouseOver({
-                              image: (
-                                  <CardImage
-                                      card={{ ...card, location: 'zoom' }}
-                                      cardBack={cardBack}
-                                  />
-                              ),
-                              size: 'normal'
-                          })
-                    : null
-            }
-            onMouseOut={onMouseOut}
-            className='block h-full w-full'
-            ref={setCanvasRef}
-        />
+        </>
     );
 };
 

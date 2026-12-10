@@ -26,9 +26,9 @@ describe('Grondal', function () {
         it('destroys lowest creature at start of turn', function () {
             this.player1.playCreature(this.grondal);
             this.player1.clickPrompt('Left');
-            let grumpus1 = this.player1.player.creaturesInPlay[0];
+            const grumpus1 = this.player1.player.creaturesInPlay[0];
             this.player1.clickPrompt('Left');
-            let grumpus2 = this.player1.player.creaturesInPlay[0];
+            const grumpus2 = this.player1.player.creaturesInPlay[0];
             expect(this.player1.player.creaturesInPlay.length).toBe(4);
             this.player1.endTurn();
             this.player2.clickPrompt('shadows');

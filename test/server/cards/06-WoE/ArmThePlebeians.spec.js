@@ -20,7 +20,7 @@ describe('Arm the Plebeians', function () {
             this.player1.moveCard(this.archimedes, 'deck');
             this.player1.play(this.armThePlebeians);
             this.player1.clickPrompt('Left');
-            let scholar = this.player1.inPlay[0];
+            const scholar = this.player1.inPlay[0];
             expect(scholar.id).toBe('archimedes');
             expect(scholar.name).toBe('Scholar');
             expect(scholar.exhausted).toBe(true);
@@ -31,7 +31,7 @@ describe('Arm the Plebeians', function () {
             this.player1.moveCard(this.fullMoon, 'deck');
             this.player1.play(this.armThePlebeians);
             this.player1.clickPrompt('Left');
-            let scholar = this.player1.inPlay[0];
+            const scholar = this.player1.inPlay[0];
             expect(scholar.id).toBe('full-moon');
             expect(scholar.name).toBe('Scholar');
             expect(scholar.exhausted).toBe(true);

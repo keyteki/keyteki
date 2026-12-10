@@ -33,7 +33,7 @@ describe('A Fair Game', function () {
         });
 
         it('should not discard a card when the discard is empty, and should give no amber', function () {
-            for (let card of this.player1.player.deck) {
+            for (const card of this.player1.player.deck) {
                 this.player1.moveCard(card, 'discard');
             }
 

@@ -28,7 +28,7 @@ describe('Hallowed Eve Festival', function () {
         });
 
         it('discards 5 cards from the top of the players deck', function () {
-            let p1deck = this.player1.player.deck.length;
+            const p1deck = this.player1.player.deck.length;
             this.player1.play(this.hallowedEveFestival);
             expect(this.aStrongFeeling.location).toBe('discard');
             expect(this.callOfNeed.location).toBe('discard');

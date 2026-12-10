@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import moment from 'moment';
-import { Formik } from 'formik';
-import { Button, Input, Label, Spinner, Switch, toast } from '@heroui/react';
-import * as yup from 'yup';
-import { useTranslation } from 'react-i18next';
+import { Button, Table, toast } from '@heroui/react';
 import { useDispatch, useSelector } from 'react-redux';
+import { faSearch } from '@fortawesome/free-solid-svg-icons';
 
-import Panel from '../Components/Site/Panel';
-import ApiStatus from '../Components/Site/ApiStatus';
-import ReactTable from '../Components/Table/ReactTable';
+import AdminPage from './AdminPage';
+import Icon from '../Components/Icon';
+import Field from '../Components/Site/Field';
+import Group from '../Components/Site/Group';
+import Notice from '../Components/Site/Notice';
+import SaveBar from '../Components/Site/SaveBar';
+import SettingSwitch from '../Components/Site/SettingSwitch';
+import PendingButton from '../Components/Site/PendingButton';
 import { useFindUserQuery, useSaveUserMutation } from '../redux/api';
 import { clearUserSessions } from '../redux/slices/adminSlice';
 
@@ -23,121 +26,116 @@ const defaultPermissions = {
     canManageBanlist: false,
     canManageMotd: false,
     canManageTournaments: false,
+    canManageBanners: false,
     isAdmin: false,
+    isBot: false,
     isContributor: false,
     isSupporter: false,
     isWinner: false,
     isPreviousWinner: false
 };
 
-const permissions = [
-    { name: 'canEditNews', label: 'News Editor' },
-    { name: 'canManageUsers', label: 'User Manager' },
-    { name: 'canManagePermissions', label: 'Permissions Manager' },
-    { name: 'canManageGames', label: 'Games Manager' },
-    { name: 'canManageNodes', label: 'Node Manager' },
-    { name: 'canModerateChat', label: 'Chat Moderator' },
-    { name: 'canVerifyDecks', label: 'Deck Verifier' },
-    { name: 'canManageBanlist', label: 'Banlist Manager' },
-    { name: 'canManageMotd', label: 'Motd Manager' },
-    { name: 'canManageTournaments', label: 'Tournaments Manager' },
-    { name: 'isAdmin', label: 'Site Admin' },
-    { name: 'isContributor', label: 'Contributor' },
-    { name: 'isSupporter', label: 'Supporter' },
-    { name: 'isWinner', label: 'Tournament Winner' },
-    { name: 'isPreviousWinner', label: 'Previous Tournament Winner' },
+const permissionGroups = [
     {
-        name: 'keepsSupporterWithNoPatreon',
-        label: "Don't remove supporter when patreon expires/unlinks"
+        title: 'Permissions',
+        items: [
+            { name: 'canEditNews', label: 'News Editor' },
+            { name: 'canManageUsers', label: 'User Manager' },
+            { name: 'canManagePermissions', label: 'Permissions Manager' },
+            { name: 'canManageGames', label: 'Games Manager' },
+            { name: 'canManageNodes', label: 'Node Manager' },
+            { name: 'canModerateChat', label: 'Chat Moderator' },
+            { name: 'canVerifyDecks', label: 'Deck Verifier' },
+            { name: 'canManageBanlist', label: 'Banlist Manager' },
+            { name: 'canManageMotd', label: 'Motd Manager' },
+            { name: 'canManageTournaments', label: 'Tournaments Manager' },
+            { name: 'canManageBanners', label: 'Banner Manager' },
+            { name: 'isAdmin', label: 'Site Admin' }
+        ]
+    },
+    {
+        title: 'Badges',
+        items: [
+            { name: 'isContributor', label: 'Contributor' },
+            { name: 'isSupporter', label: 'Supporter' },
+            {
+                name: 'keepsSupporterWithNoPatreon',
+                label: 'Keep supporter',
+                hint: "Don't remove supporter when Patreon expires or unlinks."
+            },
+            { name: 'isWinner', label: 'Tournament Winner' },
+            { name: 'isPreviousWinner', label: 'Previous Tournament Winner' },
+            {
+                name: 'isBot',
+                label: 'AI bot',
+                hint: 'Marks the account as a bot to other players and keeps its games out of deck records.'
+            }
+        ]
     }
 ];
+
+const SwitchGrid = ({ children }) => (
+    <div className='grid grid-cols-1 gap-x-8 border-t border-gold-hair md:grid-cols-2'>
+        {React.Children.map(children, (child) => (
+            <div className='border-b border-gold-hair'>
+                {React.cloneElement(child, { className: 'flex w-full items-stretch' })}
+            </div>
+        ))}
+    </div>
+);
 
 const UserAdmin = () => {
     const currentUser = useSelector((state) => state.admin.currentUser);
     const user = useSelector((state) => state.account.user);
-    const { t } = useTranslation();
-    const [searchUsername, setSearchUsername] = useState('');
-    const lastLoadedUsernameRef = useRef('');
-    const findUserState = useFindUserQuery(searchUsername, {
-        skip: !searchUsername
-    });
-    const [saveUser, saveState] = useSaveUserMutation();
-    const findUserErrorMessage = findUserState.isError
-        ? findUserState.error?.status === 404
-            ? 'User was not found.'
-            : findUserState.error?.data?.message
-        : undefined;
-    const apiState =
-        findUserState.isUninitialized || (!findUserState.isFetching && !findUserErrorMessage)
-            ? null
-            : {
-                  loading: findUserState.isFetching,
-                  success: false,
-                  message: findUserErrorMessage
-              };
     const dispatch = useDispatch();
+    const [search, setSearch] = useState('');
+    const [searchUsername, setSearchUsername] = useState('');
+    const findUserState = useFindUserQuery(searchUsername, { skip: !searchUsername });
+    const [saveUser, saveState] = useSaveUserMutation();
     const [isClearingSessions, setIsClearingSessions] = useState(false);
-    const [currentPermissions, setCurrentPermissions] = useState(
-        currentUser?.permissions || defaultPermissions
-    );
-    const [userVerified, setUserVerified] = useState(currentUser?.verified);
-    const [userDisabled, setUserDisabled] = useState(currentUser?.disabled);
+    const [permissions, setPermissions] = useState(currentUser?.permissions || defaultPermissions);
+    const [verified, setVerified] = useState(!!currentUser?.verified);
+    const [disabled, setDisabled] = useState(!!currentUser?.disabled);
+    const loadedRef = useRef();
+    const canManagePermissions = !!user?.permissions?.canManagePermissions;
+
+    const reset = () => {
+        setPermissions(currentUser?.permissions || defaultPermissions);
+        setDisabled(!!currentUser?.disabled);
+        setVerified(!!currentUser?.verified);
+    };
 
     useEffect(() => {
-        if (currentUser) {
-            setCurrentPermissions(currentUser.permissions);
-            setUserDisabled(currentUser.disabled);
-            setUserVerified(currentUser.verified);
+        if (currentUser && loadedRef.current !== currentUser) {
+            loadedRef.current = currentUser;
+            setPermissions(currentUser.permissions || defaultPermissions);
+            setDisabled(!!currentUser.disabled);
+            setVerified(!!currentUser.verified);
         }
     }, [currentUser]);
 
     useEffect(() => {
-        if (!findUserState.isSuccess || !searchUsername) {
-            return;
-        }
-
-        if (lastLoadedUsernameRef.current === searchUsername) {
-            return;
-        }
-
-        lastLoadedUsernameRef.current = searchUsername;
-        toast.success(t('User details loaded.'));
-    }, [findUserState.isSuccess, searchUsername, t]);
-
-    useEffect(() => {
         if (saveState.isSuccess) {
-            toast.success(t('User details saved.'));
+            toast.success('User details saved.');
             saveState.reset();
-            return;
-        }
-
-        if (saveState.isError) {
-            toast.danger(t(saveState.error?.data?.message || 'Unable to save user details.'));
+        } else if (saveState.isError) {
+            toast.danger(saveState.error?.data?.message || 'Unable to save user details.');
             saveState.reset();
         }
-    }, [saveState, t]);
+    }, [saveState]);
 
-    const initialValues = {
-        username: '',
-        disabled: currentUser?.disabled,
-        verified: currentUser?.verified
-    };
+    const findError = findUserState.isError
+        ? findUserState.error?.status === 404
+            ? `There is no user called ${searchUsername}.`
+            : findUserState.error?.data?.message || 'The user could not be loaded.'
+        : undefined;
 
-    const schema = yup.object({
-        username: yup.string().required('Username must be specified')
-    });
-
-    const sessionColumns = useMemo(
-        () => [
-            { accessorKey: 'ip', header: 'IP Address' },
-            {
-                accessorKey: 'lastUsed',
-                header: 'Last Used',
-                cell: ({ row }) => moment(row.original.lastUsed).format('YYYY-MM-DD HH:MM')
-            }
-        ],
-        []
-    );
+    const isDirty =
+        !!currentUser &&
+        (disabled !== !!currentUser.disabled ||
+            verified !== !!currentUser.verified ||
+            JSON.stringify(permissions) !==
+                JSON.stringify(currentUser.permissions || defaultPermissions));
 
     const handleClearSessions = () => {
         if (!currentUser?.username || isClearingSessions) {
@@ -146,256 +144,194 @@ const UserAdmin = () => {
 
         setIsClearingSessions(true);
         dispatch(clearUserSessions(currentUser.username));
-        toast.success(t('Clear sessions request sent.'));
 
         setTimeout(async () => {
             try {
-                if (findUserState.refetch) {
-                    await findUserState.refetch();
-                }
-                toast.success(t('Sessions refreshed.'));
-            } catch (error) {
-                toast.danger(t('Unable to refresh sessions.'));
+                await findUserState.refetch?.();
+                toast.success('Sessions cleared.');
+            } catch {
+                toast.danger('Unable to refresh sessions.');
             } finally {
                 setIsClearingSessions(false);
             }
         }, 1500);
     };
 
+    const showUser = currentUser && !findError && searchUsername;
+
     return (
-        <div className='mx-auto w-full max-w-6xl'>
-            <ApiStatus state={apiState} onClose={() => setSearchUsername('')} />
-            <Formik
-                validationSchema={schema}
-                onSubmit={async (values) => {
-                    setSearchUsername(values.username);
+        <AdminPage
+            section='users'
+            title={showUser ? currentUser.username : 'Users'}
+            description={
+                showUser
+                    ? `${currentUser.email}, registered ${moment(currentUser.registered).format(
+                          'D MMM YYYY'
+                      )}`
+                    : 'Find a player by username to change their account.'
+            }
+            footer={
+                showUser && (
+                    <SaveBar
+                        form='user-admin'
+                        isDirty={isDirty}
+                        isSaving={saveState.isLoading}
+                        onDiscard={reset}
+                    />
+                )
+            }
+        >
+            <form
+                className='flex flex-wrap items-start gap-3'
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (search.trim()) {
+                        setSearchUsername(search.trim());
+                    }
                 }}
-                initialValues={initialValues}
             >
-                {(formProps) => (
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            formProps.handleSubmit(event);
-                        }}
-                    >
-                        <Panel title='User administration'>
-                            <div className='max-w-lg'>
-                                <Label
-                                    className='mb-1 block text-sm text-zinc-200'
-                                    htmlFor='username'
-                                >
-                                    {t('Username')}
-                                </Label>
-                                <Input
-                                    id='username'
-                                    name='username'
-                                    type='text'
-                                    placeholder={t('Enter a username')}
-                                    value={formProps.values.username}
-                                    onChange={formProps.handleChange}
-                                    onBlur={formProps.handleBlur}
-                                    variant='tertiary'
-                                />
-                                {formProps.touched.username && formProps.errors.username ? (
-                                    <div className='mt-1 text-xs text-red-300'>
-                                        {formProps.errors.username}
-                                    </div>
-                                ) : null}
-                            </div>
-
-                            <div className='mt-2'>
-                                <Button
-                                    type='submit'
-                                    variant='primary'
-                                    isPending={apiState?.loading}
-                                >
-                                    Submit&nbsp;
-                                    {apiState?.loading ? <Spinner size='sm' /> : null}
-                                </Button>
-                            </div>
-                        </Panel>
-
-                        {currentUser ? (
-                            <div>
-                                <Panel title={`${currentUser.username} - User details`}>
-                                    <dl className='grid grid-cols-[140px_1fr] gap-y-1 text-sm'>
-                                        <dt>Username:</dt>
-                                        <dd>{currentUser.username}</dd>
-                                        <dt>Email:</dt>
-                                        <dd>{currentUser.email}</dd>
-                                        <dt>Registered:</dt>
-                                        <dd>
-                                            {moment(currentUser.registered).format(
-                                                'YYYY-MM-DD HH:MM'
-                                            )}
-                                        </dd>
-                                    </dl>
-
-                                    <div className='mt-2 grid gap-2 sm:grid-cols-2'>
-                                        <div className='flex items-center justify-between rounded-md border border-border/45 bg-surface-secondary/30 px-2 py-1'>
-                                            <Label className='text-sm text-foreground'>
-                                                Disabled
-                                            </Label>
-                                            <Switch
-                                                id='userDisabled'
-                                                isSelected={!!userDisabled}
-                                                onChange={(isSelected) =>
-                                                    setUserDisabled(Boolean(isSelected))
-                                                }
-                                            >
-                                                <Switch.Control>
-                                                    <Switch.Thumb />
-                                                </Switch.Control>
-                                            </Switch>
-                                        </div>
-                                        <div className='flex items-center justify-between rounded-md border border-border/45 bg-surface-secondary/30 px-2 py-1'>
-                                            <Label className='text-sm text-foreground'>
-                                                Verified
-                                            </Label>
-                                            <Switch
-                                                id='userVerified'
-                                                isSelected={!!userVerified}
-                                                onChange={(isSelected) =>
-                                                    setUserVerified(Boolean(isSelected))
-                                                }
-                                            >
-                                                <Switch.Control>
-                                                    <Switch.Thumb />
-                                                </Switch.Control>
-                                            </Switch>
-                                        </div>
-                                    </div>
-                                    {!user?.permissions.canManagePermissions ? (
-                                        <div className='mt-3 flex justify-center gap-2 border-t border-border/55 pt-3'>
-                                            <Button
-                                                type='button'
-                                                variant='tertiary'
-                                                isPending={isClearingSessions}
-                                                isDisabled={isClearingSessions}
-                                                onClick={handleClearSessions}
-                                            >
-                                                Clear sessions
-                                            </Button>
-                                            <Button
-                                                type='button'
-                                                variant='primary'
-                                                isPending={saveState.isLoading}
-                                                onClick={() => {
-                                                    saveUser({
-                                                        ...currentUser,
-                                                        disabled: userDisabled,
-                                                        permissions: currentPermissions,
-                                                        verified: userVerified
-                                                    });
-                                                }}
-                                            >
-                                                Save&nbsp;
-                                                {saveState.isLoading ? <Spinner size='sm' /> : null}
-                                            </Button>
-                                        </div>
-                                    ) : null}
-                                </Panel>
-
-                                {currentUser.linkedAccounts ? (
-                                    <Panel title='Possibly linked accounts'>
-                                        <ul className='m-0 list-none'>
-                                            {currentUser.linkedAccounts.map((name) => (
-                                                <li key={name}>
-                                                    <Button
-                                                        type='button'
-                                                        size='sm'
-                                                        variant='light'
-                                                        className='min-h-0 min-w-0 px-0 text-sky-300 underline'
-                                                        onClick={() => setSearchUsername(name)}
-                                                    >
-                                                        {name}
-                                                    </Button>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </Panel>
-                                ) : null}
-
-                                {currentUser.tokens ? (
-                                    <Panel title='Sessions'>
-                                        <ReactTable
-                                            columns={sessionColumns}
-                                            data={currentUser.tokens}
-                                            disableSelection
+                <Field
+                    aria-label='Username'
+                    className='min-w-0 flex-[1_1_16rem] sm:max-w-sm'
+                    placeholder='Username'
+                    value={search}
+                    onValueChange={setSearch}
+                    startContent={<Icon icon={faSearch} className='text-ink-faint' />}
+                />
+                <PendingButton
+                    type='submit'
+                    variant='tertiary'
+                    isDisabled={!search.trim()}
+                    isPending={findUserState.isFetching}
+                >
+                    Find
+                </PendingButton>
+            </form>
+            {findError && <Notice kind='error'>{findError}</Notice>}
+            {showUser && (
+                <form
+                    id='user-admin'
+                    className='flex flex-col gap-7.5'
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        saveUser({ ...currentUser, disabled, permissions, verified });
+                    }}
+                >
+                    <Group title='Account'>
+                        <SwitchGrid>
+                            <SettingSwitch
+                                label='Disabled'
+                                hint="They can't log in."
+                                isSelected={disabled}
+                                onValueChange={setDisabled}
+                            />
+                            <SettingSwitch
+                                label='Verified'
+                                hint='Their email address is confirmed.'
+                                isSelected={verified}
+                                onValueChange={setVerified}
+                            />
+                        </SwitchGrid>
+                    </Group>
+                    {canManagePermissions &&
+                        permissionGroups.map((group) => (
+                            <Group key={group.title} title={group.title}>
+                                <SwitchGrid>
+                                    {group.items.map((item) => (
+                                        <SettingSwitch
+                                            key={item.name}
+                                            label={item.label}
+                                            hint={item.hint}
+                                            isSelected={!!permissions[item.name]}
+                                            onValueChange={(isSelected) =>
+                                                setPermissions({
+                                                    ...permissions,
+                                                    [item.name]: isSelected
+                                                })
+                                            }
                                         />
-                                    </Panel>
-                                ) : null}
-
-                                {user?.permissions.canManagePermissions ? (
-                                    <Panel title='Permissions'>
-                                        <div className='grid gap-2 md:grid-cols-3'>
-                                            {permissions.map((permission) => (
-                                                <div
-                                                    key={`permissions.${permission.name}`}
-                                                    className='flex items-center justify-between gap-3 rounded-md border border-border/45 bg-surface-secondary/30 px-2 py-1'
-                                                >
-                                                    <Label className='text-sm text-foreground'>
-                                                        {permission.label}
-                                                    </Label>
-                                                    <Switch
-                                                        id={`permissions.${permission.name}`}
-                                                        isSelected={
-                                                            !!currentPermissions[permission.name]
-                                                        }
-                                                        onChange={() => {
-                                                            const nextPermissions = {
-                                                                ...currentPermissions,
-                                                                [permission.name]:
-                                                                    !currentPermissions[
-                                                                        permission.name
-                                                                    ]
-                                                            };
-                                                            setCurrentPermissions(nextPermissions);
-                                                        }}
-                                                    >
-                                                        <Switch.Control>
-                                                            <Switch.Thumb />
-                                                        </Switch.Control>
-                                                    </Switch>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div className='mt-3 flex justify-center gap-2 border-t border-border/55 pt-3'>
-                                            <Button
-                                                type='button'
-                                                variant='tertiary'
-                                                isPending={isClearingSessions}
-                                                isDisabled={isClearingSessions}
-                                                onClick={handleClearSessions}
-                                            >
-                                                Clear sessions
-                                            </Button>
-                                            <Button
-                                                type='button'
-                                                variant='primary'
-                                                isPending={saveState.isLoading}
-                                                onClick={() => {
-                                                    saveUser({
-                                                        ...currentUser,
-                                                        disabled: userDisabled,
-                                                        permissions: currentPermissions,
-                                                        verified: userVerified
-                                                    });
-                                                }}
-                                            >
-                                                Save&nbsp;
-                                                {saveState.isLoading ? <Spinner size='sm' /> : null}
-                                            </Button>
-                                        </div>
-                                    </Panel>
-                                ) : null}
+                                    ))}
+                                </SwitchGrid>
+                            </Group>
+                        ))}
+                    {currentUser.linkedAccounts?.length > 0 && (
+                        <Group
+                            title='Possibly linked accounts'
+                            description='Accounts that have logged in from the same addresses.'
+                        >
+                            <div className='flex flex-wrap gap-1.5'>
+                                {currentUser.linkedAccounts.map((name) => (
+                                    <Button
+                                        key={name}
+                                        size='sm'
+                                        variant='tertiary'
+                                        onPress={() => {
+                                            setSearch(name);
+                                            setSearchUsername(name);
+                                        }}
+                                    >
+                                        {name}
+                                    </Button>
+                                ))}
                             </div>
-                        ) : null}
-                    </form>
-                )}
-            </Formik>
-        </div>
+                        </Group>
+                    )}
+                    {currentUser.tokens && (
+                        <Group
+                            title='Sessions'
+                            badge={
+                                <PendingButton
+                                    size='sm'
+                                    variant='ghost'
+                                    className='text-danger'
+                                    isDisabled={
+                                        isClearingSessions || currentUser.tokens.length === 0
+                                    }
+                                    isPending={isClearingSessions}
+                                    onPress={handleClearSessions}
+                                >
+                                    Clear sessions
+                                </PendingButton>
+                            }
+                        >
+                            <Table variant='secondary'>
+                                <Table.ScrollContainer>
+                                    <Table.Content aria-label='Sessions'>
+                                        <Table.Header>
+                                            <Table.Column isRowHeader>IP address</Table.Column>
+                                            <Table.Column>Last used</Table.Column>
+                                        </Table.Header>
+                                        <Table.Body
+                                            renderEmptyState={() => (
+                                                <p className='py-6 text-center text-sm text-ink-dim'>
+                                                    No sessions.
+                                                </p>
+                                            )}
+                                        >
+                                            {currentUser.tokens.map((token, index) => (
+                                                <Table.Row
+                                                    key={token.id ?? index}
+                                                    id={token.id ?? index}
+                                                >
+                                                    <Table.Cell className='font-mono text-sm'>
+                                                        {token.ip}
+                                                    </Table.Cell>
+                                                    <Table.Cell className='tabular-nums text-ink-dim'>
+                                                        {moment(token.lastUsed).format(
+                                                            'YYYY-MM-DD HH:mm'
+                                                        )}
+                                                    </Table.Cell>
+                                                </Table.Row>
+                                            ))}
+                                        </Table.Body>
+                                    </Table.Content>
+                                </Table.ScrollContainer>
+                            </Table>
+                        </Group>
+                    )}
+                </form>
+            )}
+        </AdminPage>
     );
 };
 

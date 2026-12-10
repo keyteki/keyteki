@@ -18,7 +18,7 @@ describe('Priest', function () {
         });
 
         it('should exhaust opposing creature', function () {
-            let priest1 = this.player1.inPlay[0];
+            const priest1 = this.player1.inPlay[0];
             this.player1.useAction(priest1);
             expect(priest1.isToken()).toBe(true);
             expect(this.player1).toBeAbleToSelect(this.lupoTheScarred);

@@ -19,7 +19,7 @@ describe('Warfaline', function () {
         it('shuffles top 5 of discard in for player on play ', function () {
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.play(this.warfaline);
             this.player1.clickPrompt('Mine');
             expect(this.player1.player.deck.length).toBe(deckLen + 5);
@@ -38,7 +38,7 @@ describe('Warfaline', function () {
         it('shuffles top 5 of discard in for opponent on play ', function () {
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
-            let deckLen = this.player2.player.deck.length;
+            const deckLen = this.player2.player.deck.length;
             this.player1.play(this.warfaline);
             this.player1.clickPrompt("Opponent's");
             expect(this.player2.player.deck.length).toBe(deckLen + 3);
@@ -60,7 +60,7 @@ describe('Warfaline', function () {
             this.player1.clickPrompt('untamed');
             let shuffled = null;
             this.player1.player.game.on('onDeckShuffled', (event) => (shuffled = event.player));
-            let deckLen = this.player1.player.deck.length;
+            const deckLen = this.player1.player.deck.length;
             this.player1.fightWith(this.warfaline, this.culfTheQuiet);
             this.player1.clickPrompt('Mine');
             expect(this.player1.player.deck.length).toBe(deckLen + 5);

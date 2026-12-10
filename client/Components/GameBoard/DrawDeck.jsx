@@ -7,46 +7,23 @@ import { useTranslation } from 'react-i18next';
 const DrawDeck = (props) => {
     const { t } = useTranslation();
 
-    const {
-        cards,
-        isMe,
-        manualMode,
-        onDragDrop,
-        onPopupChange,
-        onShuffleClick,
-        showDeck,
-        spectating
-    } = props;
+    const { cards, isMe, spectating } = props;
 
-    let drawDeckPopupMenu = showDeck
-        ? [{ text: 'Close and Shuffle', handler: () => onShuffleClick && onShuffleClick() }]
-        : null;
+    const hasCards = cards?.length !== 0;
 
-    let hasCards = cards?.length !== 0;
-
-    let drawDeck = (
+    const drawDeck = (
         <CardPileLink
             {...props}
             className='draw'
             disablePopup={!hasCards && (spectating || !isMe)}
             hiddenTopCard
-            onPopupChange={(event) =>
-                onPopupChange && !event.visible && onPopupChange({ visible: false })
-            }
-            popupMenu={drawDeckPopupMenu}
             source='deck'
             cards={cards}
             title={t('Draw')}
         />
     );
 
-    return isMe ? (
-        <Droppable onDragDrop={onDragDrop} source='deck' manualMode={manualMode}>
-            {drawDeck}
-        </Droppable>
-    ) : (
-        drawDeck
-    );
+    return isMe ? <Droppable source='deck'>{drawDeck}</Droppable> : drawDeck;
 };
 
 export default DrawDeck;

@@ -14,7 +14,7 @@ describe('Dusk Chronicles', function () {
         });
 
         it('should draw a card if opponent has more amber', function () {
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.play(this.duskChronicles);
             expect(this.player1.hand.length).toBe(handSize);
             expect(this.player1).isReadyToTakeAction();
@@ -33,7 +33,7 @@ describe('Dusk Chronicles', function () {
 
         it('should do nothing if amber is equal', function () {
             this.player2.amber = 4;
-            let handSize = this.player1.hand.length;
+            const handSize = this.player1.hand.length;
             this.player1.play(this.duskChronicles);
             expect(this.player1.hand.length).toBe(handSize - 1);
             expect(this.player1).isReadyToTakeAction();

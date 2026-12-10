@@ -15,7 +15,7 @@ describe('In Here Somewhere...', function () {
         });
 
         it('discards top 5 of deck if not haunted', function () {
-            let p1deck = this.player1.player.deck.length;
+            const p1deck = this.player1.player.deck.length;
             this.player1.play(this['inHereSomewhere…']);
             expect(this.player1.deck.length).toBe(p1deck - Math.min(5, p1deck));
             expect(this.player1.discard.length).toBe(10 + Math.min(5, p1deck));

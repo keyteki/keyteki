@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import CardBackImage from './CardBackImage';
 
-const CardBack = ({ className, imageClassName, deck, showDeckName = true, zoom = true, size }) => {
+const CardBack = ({ className, imageClassName, deck, showDeckName = true, zoom = true }) => {
     const [imageZoom, setImageZoom] = useState(false);
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
@@ -10,7 +10,7 @@ const CardBack = ({ className, imageClassName, deck, showDeckName = true, zoom =
             className={className}
             onMouseMove={(event) => {
                 let y = event.clientY;
-                let yPlusHeight = y + 364;
+                const yPlusHeight = y + 364;
 
                 if (yPlusHeight >= window.innerHeight) {
                     y -= yPlusHeight - window.innerHeight;
@@ -27,7 +27,6 @@ const CardBack = ({ className, imageClassName, deck, showDeckName = true, zoom =
                 className={imageClassName || (className ? 'block h-full w-full' : undefined)}
                 deck={deck}
                 showDeckName={showDeckName}
-                size={size}
             />
             {imageZoom && zoom && (
                 <div

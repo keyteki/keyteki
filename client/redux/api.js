@@ -27,13 +27,16 @@ const isUnauthorizedError = (error = {}) => {
 
     return Boolean(
         rawStatus ||
-            error.status === 401 ||
-            error.originalStatus === 401 ||
-            error.data?.status === 401 ||
-            error.message === 'Unauthorized' ||
-            error.data?.message === 'Unauthorized'
+        error.status === 401 ||
+        error.originalStatus === 401 ||
+        error.data?.status === 401 ||
+        error.message === 'Unauthorized' ||
+        error.data?.message === 'Unauthorized'
     );
 };
+
+// Only the server turning the refresh token down signs out, not a restart, an outage or a rate limit
+const isRejectedRefresh = (error) => error?.status === 200 && error.data?.success === false;
 
 const NEWS_LIST_ID = 'LIST';
 const DECKS_LIST_ID = 'LIST';
@@ -42,6 +45,34 @@ const CHALLONGE_ID = 'LIST';
 const SESSIONS_ID = 'LIST';
 const BLOCKLIST_ID = 'LIST';
 const GAMES_ID = 'LIST';
+
+// Shared by getDecks and getAllianceSourceDecks
+const decksQueryDefinition = {
+    query: (options = {}) => {
+        const sortFromState = Array.isArray(options.sorting) ? options.sorting[0] : undefined;
+        const sort = options.sort || sortFromState?.id;
+        const sortDir =
+            options.sortDir || (sortFromState ? (sortFromState.desc ? 'desc' : 'asc') : undefined);
+        const page = options.page || options.pageIndex;
+
+        return {
+            url: '/decks',
+            params: {
+                filter: options.filter ? JSON.stringify(options.filter) : undefined,
+                page,
+                pageSize: options.pageSize,
+                sort,
+                sortDir
+            }
+        };
+    },
+    transformResponse: (response) => ({
+        ...response,
+        // Postgres returns COUNT(*) as a string
+        totalCount: Number(response?.numDecks) || 0
+    }),
+    providesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+};
 
 const getNewsTags = (result) => {
     const items = result?.news || [];
@@ -100,7 +131,8 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
             );
             api.dispatch(lobbyAuthenticateRequested());
             result = await baseQuery(args, api, extraOptions);
-        } else {
+        } else if (isRejectedRefresh(refreshResult.error)) {
+            // The login page says why, as this page is about to be left
             api.dispatch(authActions.clearAuthTokens());
             const currentPath = window.location?.pathname || '';
             if (
@@ -110,7 +142,7 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
                 currentPath !== '/reset-password' &&
                 currentPath !== '/activate'
             ) {
-                window.location.assign('/login');
+                window.location.assign('/login?expired=1');
             }
         }
     }
@@ -163,6 +195,45 @@ export const api = createApi({
                 { type: TAG_TYPES.NEWS, id: NEWS_LIST_ID },
                 { type: TAG_TYPES.NEWS, id }
             ]
+        }),
+        getBanners: builder.query({
+            query: () => '/banners',
+            providesTags: [TAG_TYPES.BANNERS]
+        }),
+        getAllBanners: builder.query({
+            query: () => '/banners/all',
+            providesTags: [TAG_TYPES.BANNERS]
+        }),
+        // Saving a banner can take two requests, so the editor refreshes the banners itself with
+        // bannersChanged once both have finished
+        addBanner: builder.mutation({
+            query: (banner) => ({
+                url: '/banners',
+                method: 'POST',
+                body: banner
+            })
+        }),
+        saveBanner: builder.mutation({
+            query: ({ id, banner }) => ({
+                url: `/banners/${id}`,
+                method: 'PUT',
+                body: banner
+            })
+        }),
+        deleteBanner: builder.mutation({
+            query: (id) => ({
+                url: `/banners/${id}`,
+                method: 'DELETE'
+            }),
+            invalidatesTags: [TAG_TYPES.BANNERS]
+        }),
+        uploadBannerImage: builder.mutation({
+            query: ({ id, image }) => ({
+                url: `/banners/${id}/image`,
+                method: 'PUT',
+                body: image,
+                headers: { 'content-type': image.type }
+            })
         }),
         loginAccount: builder.mutation({
             query: ({ username, password }) => ({
@@ -240,6 +311,9 @@ export const api = createApi({
                 body: { code }
             })
         }),
+        getPatreonConfig: builder.query({
+            query: () => '/account/patreon-config'
+        }),
         unlinkPatreon: builder.mutation({
             query: () => ({
                 url: '/account/unlinkPatreon',
@@ -254,34 +328,10 @@ export const api = createApi({
             query: () => '/factions',
             providesTags: [{ type: TAG_TYPES.FACTIONS, id: 'LIST' }]
         }),
-        getDecks: builder.query({
-            query: (options = {}) => {
-                const sortFromState = Array.isArray(options.sorting)
-                    ? options.sorting[0]
-                    : undefined;
-                const sort = options.sort || sortFromState?.id;
-                const sortDir =
-                    options.sortDir ||
-                    (sortFromState ? (sortFromState.desc ? 'desc' : 'asc') : undefined);
-                const page = options.page || options.pageIndex;
-
-                return {
-                    url: '/decks',
-                    params: {
-                        filter: options.filter ? JSON.stringify(options.filter) : undefined,
-                        page,
-                        pageSize: options.pageSize,
-                        sort,
-                        sortDir
-                    }
-                };
-            },
-            transformResponse: (response) => ({
-                ...response,
-                totalCount: response?.numDecks ?? 0
-            }),
-            providesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
-        }),
+        getDecks: builder.query(decksQueryDefinition),
+        // Same request as getDecks, but cardsSlice doesn't listen to it, so the alliance builder's
+        // filtered pages don't replace the deck list the Decks page shows
+        getAllianceSourceDecks: builder.query(decksQueryDefinition),
         getDeck: builder.query({
             query: (deckId) => `/decks/${deckId}`,
             providesTags: (result, error, deckId) => [{ type: TAG_TYPES.DECKS, id: deckId }]
@@ -380,6 +430,20 @@ export const api = createApi({
             }),
             invalidatesTags: [{ type: TAG_TYPES.USER, id: 'PROFILE' }]
         }),
+        uploadBackground: builder.mutation({
+            query: ({ username, image }) => ({
+                url: `/account/${username}/background`,
+                method: 'PUT',
+                body: image,
+                headers: { 'content-type': image.type }
+            })
+        }),
+        removeBackground: builder.mutation({
+            query: (username) => ({
+                url: `/account/${username}/background`,
+                method: 'DELETE'
+            })
+        }),
         deleteAccount: builder.mutation({
             query: ({ username, password }) => ({
                 url: `/account/${username}/delete`,
@@ -464,6 +528,20 @@ export const api = createApi({
                 body: data
             })
         }),
+        getMonthlyStats: builder.query({
+            query: (month) => ({ url: '/stats/monthly', params: { month } }),
+            keepUnusedDataFor: 300
+        }),
+        getWrapped: builder.query({
+            query: (year) => `/wrapped/${year}`
+        }),
+        unsubscribe: builder.mutation({
+            query: ({ id, token }) => ({
+                url: '/unsubscribe',
+                method: 'POST',
+                body: { id, token }
+            })
+        }),
         getUserGames: builder.query({
             query: () => '/games',
             providesTags: [{ type: TAG_TYPES.GAMES, id: GAMES_ID }]
@@ -478,11 +556,19 @@ export const api = createApi({
     })
 });
 
+export const bannersChanged = () => api.util.invalidateTags([TAG_TYPES.BANNERS]);
+
 export const {
     useGetNewsQuery,
     useAddNewsMutation,
     useSaveNewsMutation,
     useDeleteNewsMutation,
+    useGetBannersQuery,
+    useGetAllBannersQuery,
+    useAddBannerMutation,
+    useSaveBannerMutation,
+    useDeleteBannerMutation,
+    useUploadBannerImageMutation,
     useLoginAccountMutation,
     useRegisterAccountMutation,
     useLogoutAccountMutation,
@@ -491,10 +577,12 @@ export const {
     useActivateAccountMutation,
     useVerifyAuthenticationMutation,
     useLinkPatreonMutation,
+    useGetPatreonConfigQuery,
     useUnlinkPatreonMutation,
     useGetCardsQuery,
     useGetFactionsQuery,
     useGetDecksQuery,
+    useGetAllianceSourceDecksQuery,
     useGetDeckQuery,
     useDeleteDeckMutation,
     useDeleteDecksMutation,
@@ -510,6 +598,8 @@ export const {
     useRemoveBlockListEntryMutation,
     useSaveProfileMutation,
     useDeleteAccountMutation,
+    useUploadBackgroundMutation,
+    useRemoveBackgroundMutation,
     useFindUserQuery,
     useSaveUserMutation,
     useVerifyDeckMutation,
@@ -522,7 +612,10 @@ export const {
     useGetMatchesMutation,
     useGetParticipantsMutation,
     useAttachMatchLinkMutation,
+    useGetMonthlyStatsQuery,
     useGetUserGamesQuery,
+    useGetWrappedQuery,
+    useUnsubscribeMutation,
     useRemoveLobbyMessageMutation
 } = api;
 

@@ -20,7 +20,7 @@ describe('Relegated Relics', function () {
         });
 
         it('should shuffle all artifacts into their owners decks when played', function () {
-            let shuffled = [];
+            const shuffled = [];
             this.player1.player.game.on('onDeckShuffled', (event) => shuffled.push(event.player));
 
             this.player1.play(this.relegatedRelics);

@@ -1,6 +1,22 @@
 /*eslint no-console:0 */
-const commandLineArgs = require('command-line-args');
+const { spawnSync } = require('child_process');
 const path = require('path');
+
+// Pango draws through DirectWrite on Windows, which can't see the fonts canvas registers, so draw through
+// fontconfig instead; Pango reads these once at startup, so they have to be set before Node starts
+if (process.platform === 'win32' && !process.env.PANGOCAIRO_BACKEND) {
+    const { status } = spawnSync(process.execPath, process.argv.slice(1), {
+        stdio: 'inherit',
+        env: {
+            ...process.env,
+            PANGOCAIRO_BACKEND: 'fc',
+            FONTCONFIG_FILE: path.join(__dirname, 'fetchdata/fonts/fonts.conf')
+        }
+    });
+    process.exit(status ?? 1);
+}
+
+const commandLineArgs = require('command-line-args');
 
 const CardImport = require('./fetchdata/CardImport');
 const KeyforgeImageSource = require('./fetchdata/KeyforgeImageSource');
@@ -54,8 +70,8 @@ const optionsDefinition = [
 ];
 
 function createDataSource(options) {
-    let codes = options['code'].split(',').filter(Boolean);
-    let ids = options['id'].split(',').filter(Boolean);
+    const codes = options['code'].split(',').filter(Boolean);
+    const ids = options['id'].split(',').filter(Boolean);
     switch (options['card-source']) {
         case 'json':
             return new JsonCardSource(options['card-dir'], codes, ids);
@@ -79,12 +95,12 @@ function createImageSource(options) {
     throw new Error(`Unknown image source '${options['image-source']}'`);
 }
 
-let options = commandLineArgs(optionsDefinition);
+const options = commandLineArgs(optionsDefinition);
 
-let dataSource = createDataSource(options);
-let imageSource = createImageSource(options);
+const dataSource = createDataSource(options);
+const imageSource = createImageSource(options);
 
-let cardImport = new CardImport(
+const cardImport = new CardImport(
     dataSource,
     imageSource,
     options['image-dir'],

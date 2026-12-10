@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const AbilityContext = require('../AbilityContext');
 const EffectSource = require('../EffectSource');
 const UiPrompt = require('./uiprompt');
@@ -23,7 +22,7 @@ class OptionsMenuPrompt extends UiPrompt {
 
         this.player = player;
         if (properties.source) {
-            if (_.isString(properties.source)) {
+            if (typeof properties.source === 'string') {
                 this.promptTitle = properties.source;
             } else {
                 this.source = properties.source;
@@ -69,7 +68,7 @@ class OptionsMenuPrompt extends UiPrompt {
     }
 
     menuCommand(player, arg) {
-        let option = this.properties.options.find((option) => option.value === arg);
+        const option = this.properties.options.find((option) => option.value === arg);
         if (option && this.properties.optionsHandler) {
             this.properties.optionsHandler(option);
             this.complete();

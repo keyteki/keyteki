@@ -17,7 +17,7 @@ class UpToXCardSelector extends BaseCardSelector {
     }
 
     defaultActivePromptTitle(context) {
-        let numCards = this.getNumCards(context);
+        const numCards = this.getNumCards(context);
         if (this.cardType.length === 1) {
             return numCards === 1
                 ? 'Choose a ' + this.cardType[0]
@@ -35,6 +35,10 @@ class UpToXCardSelector extends BaseCardSelector {
 
     hasExceededLimit(selectedCards, context) {
         return selectedCards.length > this.getNumCards(context);
+    }
+
+    selectionToggle(context) {
+        return this.plainToggle(this.getNumCards(context));
     }
 
     hasEnoughTargets() {

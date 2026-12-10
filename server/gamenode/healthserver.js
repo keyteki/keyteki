@@ -1,6 +1,8 @@
 const http = require('http');
 const logger = require('../log.js');
 
+const LoopbackAddresses = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+
 class HealthServer {
     constructor(gameServer, port = 9000) {
         this.gameServer = gameServer;
@@ -22,6 +24,7 @@ class HealthServer {
         process.on('SIGTERM', () => {
             logger.info('Received SIGTERM - starting graceful shutdown');
             this.startDraining();
+            this.exitWhenEmpty();
         });
     }
 
@@ -36,6 +39,12 @@ class HealthServer {
         if (this.gameServer && this.gameServer.gameSocket) {
             this.gameServer.gameSocket.setDraining(true);
         }
+    }
+
+    exitWhenEmpty() {
+        if (this.drainCheckInterval) {
+            return;
+        }
 
         this.drainCheckInterval = setInterval(() => {
             const numGames = this.getNumGames();
@@ -48,11 +57,14 @@ class HealthServer {
             }
         }, 10000);
 
-        setTimeout(() => {
-            logger.warn('Drain timeout (90 minutes) exceeded. Forcing shutdown.');
-            clearInterval(this.drainCheckInterval);
-            process.exit(1);
-        }, 90 * 60 * 1000);
+        setTimeout(
+            () => {
+                logger.warn('Drain timeout (90 minutes) exceeded. Forcing shutdown.');
+                clearInterval(this.drainCheckInterval);
+                process.exit(1);
+            },
+            90 * 60 * 1000
+        );
     }
 
     start() {
@@ -65,6 +77,8 @@ class HealthServer {
                 this.handleReady(res);
             } else if (url === '/health/games') {
                 this.handleGames(res);
+            } else if (url === '/health/drain' && req.method === 'POST') {
+                this.handleDrain(req, res);
             } else {
                 res.writeHead(404, { 'Content-Type': 'text/plain' });
                 res.end('Not Found');
@@ -98,6 +112,20 @@ class HealthServer {
                 numGames: this.getNumGames()
             })
         );
+    }
+
+    handleDrain(req, res) {
+        // The health port is open to the cluster; the deploy calls this through kubectl exec
+        if (!LoopbackAddresses.includes(req.socket.remoteAddress)) {
+            res.writeHead(403, { 'Content-Type': 'text/plain' });
+            res.end('Forbidden');
+            return;
+        }
+
+        this.startDraining();
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ draining: true, numGames: this.getNumGames() }));
     }
 
     handleGames(res) {

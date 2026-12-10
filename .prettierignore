@@ -1,3 +1,12 @@
 .prettierignore
 infrastructure/lobby/templates
 infrastructure/node/templates
+client/dev/boardFixtures.json
+dist
+keyteki-json-data
+public/vendor-*.js
+public/vendor-manifest.json
+config/local.json5
+.claude
+.vscode
+.prettierrc.json

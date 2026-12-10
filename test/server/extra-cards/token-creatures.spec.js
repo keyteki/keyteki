@@ -36,7 +36,7 @@ describe('Token', function () {
         });
 
         it('should lose token abilities after destroyed', function () {
-            let token = this.antiquitiesDealer;
+            const token = this.antiquitiesDealer;
             this.player1.moveCard(token, 'deck');
             this.player1.play(this.hireOn, true);
             expect(token.name).toBe('Prospector');

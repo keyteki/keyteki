@@ -2,7 +2,8 @@ const defaultOptionSettings = {
     orderForcedAbilities: false,
     confirmOneClick: true,
     useHalfSizedCards: false,
-    showAccolades: true
+    showAccolades: true,
+    emailUpdates: true
 };
 
 const defaultSettings = {
@@ -11,7 +12,7 @@ const defaultSettings = {
 };
 
 function getUserWithDefaultsSet(user) {
-    let userToReturn = user;
+    const userToReturn = user;
 
     if (!userToReturn) {
         return userToReturn;
@@ -32,5 +33,6 @@ function getUserWithDefaultsSet(user) {
 }
 
 module.exports = {
+    DefaultSettings: defaultSettings,
     getUserWithDefaultsSet: getUserWithDefaultsSet
 };

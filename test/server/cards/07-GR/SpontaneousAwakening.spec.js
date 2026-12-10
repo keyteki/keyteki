@@ -84,7 +84,7 @@ describe('Spontaneous Awakening', function () {
                 this.player2.endTurn();
                 expect(this.player1).not.toHavePrompt('logos');
                 this.player1.clickPrompt('geistoid');
-                let p1hand = this.player1.player.hand.length;
+                const p1hand = this.player1.player.hand.length;
                 this.player1.useAction(this.libraryOfBabble);
                 expect(this.player1.player.hand.length).toBe(p1hand + 1);
                 expect(this.player1).isReadyToTakeAction();

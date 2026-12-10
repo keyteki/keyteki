@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 const CardAbility = require('./CardAbility.js');
 const TriggeredAbilityContext = require('./TriggeredAbilityContext.js');
 const { EVENTS } = require('./Events/types.js');
@@ -75,7 +73,7 @@ class TriggeredAbility extends CardAbility {
             return;
         }
 
-        let context = this.createContext(player, event);
+        const context = this.createContext(player, event);
         if (this.card.reactions.includes(this) || this.isLastingAbilityTrigger) {
             if (this.multiTriggerEvent) {
                 // For per-subject triggers, only the `when` clause is
@@ -155,13 +153,13 @@ class TriggeredAbility extends CardAbility {
     }
 
     isFight() {
-        let { play, fight, reap } = this.properties;
-        reap = reap || (play && this.card.anyEffect('playAbilitiesAddReap'));
-        return fight || (reap && this.card.anyEffect('reapAbilitiesAddFight'));
+        const { play, fight, reap } = this.properties;
+        const reaps = reap || (play && this.card.anyEffect('playAbilitiesAddReap'));
+        return fight || (reaps && this.card.anyEffect('reapAbilitiesAddFight'));
     }
 
     isReap() {
-        let { play, fight, reap } = this.properties;
+        const { play, fight, reap } = this.properties;
         return (
             reap ||
             (play && this.card.anyEffect('playAbilitiesAddReap')) ||
@@ -174,23 +172,23 @@ class TriggeredAbility extends CardAbility {
             return;
         }
 
-        var eventNames = _.keys(this.when);
+        const eventNames = Object.keys(this.when);
         this.events = [];
-        _.each(eventNames, (eventName) => {
-            var event = {
+        for (const eventName of eventNames) {
+            const event = {
                 name: eventName + ':' + this.abilityType,
                 handler: (event, window) => this.eventHandler(event, window)
             };
             this.game.on(event.name, event.handler);
             this.events.push(event);
-        });
+        }
     }
 
     unregisterEvents() {
         if (this.events) {
-            _.each(this.events, (event) => {
+            for (const event of this.events) {
                 this.game.removeListener(event.name, event.handler);
-            });
+            }
             this.events = null;
         }
     }

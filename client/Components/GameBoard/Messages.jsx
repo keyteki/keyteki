@@ -1,5 +1,12 @@
+import {
+    faBell,
+    faCircleCheck,
+    faCircleExclamation,
+    faCircleInfo,
+    faTriangleExclamation
+} from '@fortawesome/free-solid-svg-icons';
 import classNames from 'classnames';
-import React from 'react';
+import React, { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
@@ -8,337 +15,301 @@ import CardBackImage from '../../assets/img/idbacks/cardback.jpg';
 import TideImage from '../../assets/img/tide/tide.png';
 import { Constants } from '../../constants';
 import { getRoleClass } from '../../util';
-import AlertPanel from '../Site/AlertPanel';
-import Avatar from '../Site/Avatar';
+import Icon from '../Icon';
+import UserAvatar from '../Site/UserAvatar';
+import BotTag from '../Site/BotTag';
 import CardImage from './CardImage';
 
-const keyImages = {};
+const keyImage = (state, colour) =>
+    new URL(`../../assets/img/${state}key${colour}.png`, import.meta.url).href;
 
+const icon = 'inline-block h-3 w-3 align-middle object-contain';
+const tokens = {
+    amber: { label: 'Æmber', className: 'inline-block h-3 w-3 align-text-bottom', src: AmberImage },
+    'amber.': {
+        label: 'Æmber.',
+        className: 'inline-block h-3 w-3 align-text-bottom',
+        src: AmberImage
+    },
+    card: { className: 'inline-block h-4 w-3 -mt-1 align-text-bottom', src: CardBackImage },
+    cards: { className: 'inline-block h-4 w-3 -mt-1 align-text-bottom', src: CardBackImage },
+    tide: { className: 'inline-block h-3 w-3 align-text-bottom', src: TideImage }
+};
 for (const colour of ['red', 'blue', 'yellow']) {
-    keyImages[colour] = {
-        forged: new URL(`../../assets/img/forgedkey${colour}.png`, import.meta.url).href,
-        unforged: new URL(`../../assets/img/unforgedkey${colour}.png`, import.meta.url).href
-    };
-}
-
-const Messages = ({ messages, onCardMouseOver, onCardMouseOut }) => {
-    const { i18n } = useTranslation();
-    const compactChatAlertClass =
-        '!mb-1 !rounded-xl !px-3 !py-2 text-sm [&_svg]:text-base [&_[data-slot="alert-content"]]:gap-0.5 [&_[data-slot="alert-description"]]:text-sm';
-
-    const tokens = {
-        amber: { className: 'inline-block h-3 w-3 align-text-bottom', imageSrc: AmberImage },
-        card: {
-            className: 'inline-block h-4 w-3 -mt-1 align-text-bottom',
-            imageSrc: CardBackImage
-        },
-        cards: {
-            className: 'inline-block h-4 w-3 -mt-1 align-text-bottom',
-            imageSrc: CardBackImage
-        },
-        forgedkeyblue: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['blue'].forged
-        },
-        forgedkeyyellow: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['yellow'].forged
-        },
-        forgedkeyred: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['red'].forged
-        },
-        tide: { className: 'inline-block h-3 w-3 align-text-bottom', imageSrc: TideImage },
-        unforgedkeyblue: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['blue'].unforged
-        },
-        unforgedkeyyellow: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['yellow'].unforged
-        },
-        unforgedkeyred: {
-            className: 'inline-block h-3 w-3 align-middle object-contain',
-            imageSrc: keyImages['red'].unforged
-        }
-    };
-
-    const owner = useSelector((state) => {
-        const game = state.lobby.currentGame;
-        if (!game || !game.players) {
-            return undefined;
-        }
-        // Fall back to any remaining player if the original owner has left
-        // (e.g. they left the game and rejoined as a spectator), so message
-        // bubble alignment still works.
-        return game.players[game.owner] || Object.values(game.players)[0];
-    });
-
-    for (let house of Constants.Houses) {
-        tokens[house] = {
-            className: 'chat-house-icon',
-            imageSrc: Constants.HouseIconPaths[house]
+    for (const state of ['forged', 'unforged']) {
+        tokens[`${state}key${colour}`] = {
+            label: `${colour} key`,
+            className: icon,
+            src: keyImage(state, colour)
         };
     }
+}
+for (const house of Constants.Houses) {
+    tokens[house] = { className: 'chat-house-icon', src: Constants.HouseIconPaths[house] };
+}
 
-    const hasStartOfTurnAlert = (messageObject) =>
-        Object.values(messageObject || {}).some((fragment) => fragment?.type === 'startofturn');
-    const hasPhaseStartAlert = (messageObject) =>
-        Object.values(messageObject || {}).some((fragment) => fragment?.type === 'phasestart');
+const alertStyles = {
+    success: { icon: faCircleCheck, className: 'text-ink', iconClass: 'text-gold' },
+    info: { icon: faCircleInfo, className: 'text-ink', iconClass: 'text-gold' },
+    bell: { icon: faBell, className: 'text-gold', iconClass: 'text-gold' },
+    warning: { icon: faTriangleExclamation, className: 'text-warning', iconClass: 'text-warning' },
+    danger: { icon: faCircleExclamation, className: 'text-danger', iconClass: 'text-danger' }
+};
 
-    const getMessage = () => {
-        const latestStartOfTurnIndex = [...messages]
-            .map((message, index) => ({
-                index,
-                isStartOfTurn: hasStartOfTurnAlert(message.message)
-            }))
-            .filter((entry) => entry.isStartOfTurn)
-            .map((entry) => entry.index)
-            .pop();
+const alertColours = {
+    success: 'text-success',
+    info: 'text-gold',
+    danger: 'text-danger',
+    bell: 'text-warning',
+    warning: 'text-warning'
+};
 
-        return messages.map((message, index) => {
-            const hasStartOfTurn = hasStartOfTurnAlert(message.message);
-            const hasPhaseStart = hasPhaseStartAlert(message.message);
-            let className = classNames('message', 'mb-1', {
-                'this-player': message.activePlayer && message.activePlayer == owner.name,
-                'other-player': message.activePlayer && message.activePlayer !== owner.name,
-                'chat-bubble': Object.values(message.message).some(
-                    (m) => m.name && m.argType === 'player'
-                ),
-                'startofturn-row': hasStartOfTurn,
-                'phasestart-row': hasPhaseStart
-            });
+const dividers = ['startofturn', 'endofturn', 'phasestart'];
 
-            const isCurrentStartOfTurn =
-                latestStartOfTurnIndex !== undefined && index === latestStartOfTurnIndex;
-            return (
-                <div key={index} className={className}>
-                    {formatMessageText(message.message, { isCurrentStartOfTurn })}
-                </div>
-            );
-        });
-    };
+const isChatFragment = (fragment) => fragment?.name && fragment.argType === 'player';
 
-    const formatMessageText = (message, context = {}) => {
+const Divider = ({ isTurn, children }) => (
+    <div
+        className={classNames(
+            'flex items-center gap-3 font-display font-semibold',
+            isTurn ? 'pt-3 text-lg text-gold' : 'pt-1 text-base text-ink-dim'
+        )}
+    >
+        <span className='h-px flex-1 bg-gold-hair' />
+        <span className='first-letter:uppercase'>{children}</span>
+        <span className='h-px flex-1 bg-gold-hair' />
+    </div>
+);
+
+const processKeywords = (text) => {
+    const parts = text.split(' ');
+    return parts.flatMap((token, index) => {
+        const last = index === parts.length - 1;
+        const entry = tokens[token.toLowerCase()];
+        if (!entry) {
+            return [last ? token : `${token} `];
+        }
+        return [
+            ` ${entry.label ?? token} `,
+            <img key={`${token}-${index}`} className={entry.className} src={entry.src} alt='' />,
+            last ? '' : ' '
+        ];
+    });
+};
+
+const MessageText = ({ message, compact, onCardMouseOver, onCardMouseOut }) => {
+    const { i18n } = useTranslation();
+
+    const format = (fragments) => {
         let index = 0;
-        let messages = [];
+        const parts = [];
 
-        for (const [key, fragment] of Object.entries(message)) {
+        for (const [key, fragment] of Object.entries(fragments)) {
             if (fragment === null || fragment === undefined) {
-                messages.push('');
-
                 continue;
             }
 
             if (key === 'alert') {
-                let message = formatMessageText(fragment.message, context);
-                switch (fragment.type) {
-                    case 'endofturn':
-                    case 'phasestart':
-                        messages.push(
-                            <div
-                                className={
-                                    'font-semibold text-foreground separator ' + fragment.type
-                                }
-                                key={index++}
-                            >
-                                <hr className={'mt-2 mb-2 ' + fragment.type} />
-                                {message}
-                                {fragment.type === 'phasestart' && <hr />}
-                            </div>
-                        );
-                        break;
-                    case 'startofturn':
-                        messages.push(
-                            <div
+                const text = format(fragment.message);
+                if (compact) {
+                    parts.push(
+                        <span
+                            key={index++}
+                            className={classNames(
+                                alertColours[fragment.type] ?? 'font-semibold text-ink',
+                                { capitalize: fragment.type === 'phasestart' }
+                            )}
+                        >
+                            {text}
+                        </span>
+                    );
+                } else if (dividers.includes(fragment.type)) {
+                    parts.push(
+                        <Divider key={index++} isTurn={fragment.type === 'startofturn'}>
+                            {text}
+                        </Divider>
+                    );
+                } else if (alertStyles[fragment.type]) {
+                    const style = alertStyles[fragment.type];
+                    parts.push(
+                        <div
+                            key={index++}
+                            role={fragment.type === 'danger' ? 'alert' : undefined}
+                            className={classNames(
+                                'flex items-start gap-1.5 font-medium',
+                                style.className
+                            )}
+                        >
+                            <Icon
+                                icon={style.icon}
                                 className={classNames(
-                                    'font-semibold text-foreground separator',
-                                    fragment.type,
-                                    {
-                                        'current-turn': context.isCurrentStartOfTurn,
-                                        'past-turn': !context.isCurrentStartOfTurn
-                                    }
+                                    'mt-[0.2em] shrink-0 text-[0.9em]',
+                                    style.iconClass
                                 )}
-                                key={index++}
-                            >
-                                {message}
-                            </div>
-                        );
-                        break;
-                    case 'success':
-                        messages.push(
-                            <AlertPanel
-                                type='success'
-                                className={compactChatAlertClass}
-                                key={index++}
-                            >
-                                {message}
-                            </AlertPanel>
-                        );
-                        break;
-                    case 'info':
-                        messages.push(
-                            <AlertPanel type='info' className={compactChatAlertClass} key={index++}>
-                                {message}
-                            </AlertPanel>
-                        );
-                        break;
-                    case 'danger':
-                        messages.push(
-                            <AlertPanel
-                                type='danger'
-                                className={compactChatAlertClass}
-                                key={index++}
-                            >
-                                {message}
-                            </AlertPanel>
-                        );
-                        break;
-                    case 'bell':
-                        messages.push(
-                            <AlertPanel type='bell' className={compactChatAlertClass} key={index++}>
-                                {message}
-                            </AlertPanel>
-                        );
-                        break;
-                    case 'warning':
-                        messages.push(
-                            <AlertPanel
-                                type='warning'
-                                className={compactChatAlertClass}
-                                key={index++}
-                            >
-                                {message}
-                            </AlertPanel>
-                        );
-                        break;
-                    default:
-                        messages.push(message);
-                        break;
+                            />
+                            <span className='min-w-0'>{text}</span>
+                        </div>
+                    );
+                } else {
+                    parts.push(<React.Fragment key={index++}>{text}</React.Fragment>);
                 }
             } else if (fragment.message) {
-                messages.push(formatMessageText(fragment.message));
+                parts.push(
+                    <React.Fragment key={index++}>{format(fragment.message)}</React.Fragment>
+                );
             } else if (fragment.link && fragment.label) {
-                messages.push(
-                    <a key={index++} href={fragment.link} target='_blank' rel='noopener noreferrer'>
+                parts.push(
+                    <a
+                        key={index++}
+                        href={fragment.link}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className='text-gold underline'
+                    >
                         {fragment.label}
                     </a>
                 );
             } else if (fragment.image && fragment.label) {
-                const cardLabel =
-                    i18n.language !== 'en' && fragment.locale && fragment.locale[i18n.language]
+                const label =
+                    i18n.language !== 'en' && fragment.locale?.[i18n.language]
                         ? fragment.locale[i18n.language].name
                         : fragment.label;
-                messages.push(
+                parts.push(
                     <span
                         key={index++}
-                        className='cursor-pointer text-emerald-500 hover:text-cyan-400'
-                        onMouseOver={onCardMouseOver.bind(this, {
-                            image: <CardImage card={{ ...fragment, location: 'zoom' }} />,
-                            size: 'normal',
-                            zoomClass: 'from-chat'
-                        })}
+                        className='cursor-pointer text-gold hover:text-ink'
+                        onMouseOver={() =>
+                            onCardMouseOver?.({
+                                image: <CardImage card={{ ...fragment, location: 'zoom' }} />,
+                                size: 'normal',
+                                zoomClass: 'from-chat'
+                            })
+                        }
                         onMouseOut={onCardMouseOut}
                     >
-                        {cardLabel}
+                        {label}
                     </span>
                 );
-            } else if (fragment.name && fragment.argType === 'player') {
-                const userClass = `username ${getRoleClass(fragment.role)}`;
-
-                messages.push(
-                    <div key={index++} className='message-chat flex items-center gap-1.5'>
-                        <Avatar imgPath={fragment.avatar} />
-                        <span key={index++} className={userClass}>
-                            {fragment.name}
-                        </span>
-                    </div>
-                );
-            } else if (fragment.argType === 'nonAvatarPlayer') {
-                const userClass = `username ${getRoleClass(fragment.role)}`;
-
-                messages.push(
-                    <span key={index++} className={userClass}>
+            } else if (isChatFragment(fragment) || fragment.argType === 'nonAvatarPlayer') {
+                parts.push(
+                    <span
+                        key={index++}
+                        className={classNames(
+                            'username font-semibold',
+                            getRoleClass(fragment.role)
+                        )}
+                    >
                         {fragment.name}
                     </span>
                 );
             } else {
-                let messageFragment = processKeywords(fragment.toString());
-                messages.push(
+                parts.push(
                     <span key={index++} className='message-fragment'>
-                        {messageFragment}
+                        {processKeywords(fragment.toString())}
                     </span>
                 );
             }
         }
 
-        return messages;
+        return parts;
     };
 
-    const processKeywords = (message) => {
-        let messages = [];
-        let i = 0;
-        const parts = message.split(' ');
-
-        for (let index = 0; index < parts.length; index++) {
-            let token = parts[index];
-            const isLast = index === parts.length - 1;
-            let lowerToken = token.toLowerCase();
-
-            if (tokens[lowerToken]) {
-                let tokenEntry = tokens[lowerToken];
-
-                switch (token) {
-                    case 'amber':
-                        token = 'Æmber';
-                        break;
-                    case 'amber.':
-                        token = 'Æmber.';
-                        break;
-                    case 'forgedkeyblue':
-                        token = 'blue key';
-                        break;
-                    case 'unforgedkeyblue':
-                        token = 'blue key';
-                        break;
-                    case 'unforgedkeyred':
-                        token = 'red key';
-                        break;
-                    case 'unforgedkeyyellow':
-                        token = 'yellow key';
-                        break;
-                    case 'forgedkeyred':
-                        token = 'red key';
-                        break;
-                    case 'forgedkeyyellow':
-                        token = 'yellow key';
-                        break;
-                    default:
-                        break;
-                }
-
-                messages.push(` ${token} `);
-                messages.push(
-                    <img
-                        key={`${token}-${i++}`}
-                        className={tokenEntry.className}
-                        src={tokenEntry.imageSrc}
-                    />
-                );
-                if (!isLast) {
-                    messages.push(' ');
-                }
-            } else {
-                messages.push(isLast ? token : token + ' ');
-            }
-        }
-
-        return messages;
-    };
-
-    return <div>{getMessage()}</div>;
+    return format(message);
 };
 
-Messages.displayName = 'Messages';
+const Message = memo(function Message({
+    message,
+    username,
+    compact,
+    arrive,
+    onCardMouseOver,
+    onCardMouseOut
+}) {
+    // Decided once, when it first shows, so a re-render part way through never cuts the fade short
+    const [arriving] = useState(arrive);
+    const fragments = Object.values(message.message || {});
+    const sender = fragments.find(isChatFragment);
+    const hover = { onCardMouseOver, onCardMouseOut };
 
-export default Messages;
+    if (compact) {
+        return (
+            <div className={classNames('wrap-break-word', { 'chat-arrive': arriving })}>
+                <MessageText message={message.message} compact {...hover} />
+            </div>
+        );
+    }
+
+    if (sender) {
+        const text = fragments.slice(fragments.indexOf(sender) + 1);
+
+        return (
+            <div
+                className={classNames('flex gap-2 py-1 leading-[1.2rem]', {
+                    '-mx-2 bg-quiet px-2': sender.name === username,
+                    'opacity-60': message.pending,
+                    'chat-arrive': arriving
+                })}
+            >
+                <UserAvatar
+                    username={sender.name}
+                    avatar={sender.avatar}
+                    size='sm'
+                    className='mt-0.5 shrink-0'
+                />
+                <div className='min-w-0 flex-1 wrap-break-word'>
+                    <span
+                        className={classNames(
+                            'block text-sm font-semibold',
+                            getRoleClass(sender.role)
+                        )}
+                    >
+                        {sender.name}
+                        <BotTag role={sender.role} iconOnly className='ms-1.5 text-xs' />
+                    </span>
+                    <span className='text-ink'>
+                        <MessageText message={text} {...hover} />
+                    </span>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className={classNames('wrap-break-word leading-[1.2rem] text-ink-dim', {
+                'opacity-60': message.pending,
+                'chat-arrive': arriving
+            })}
+        >
+            <MessageText message={message.message} {...hover} />
+        </div>
+    );
+});
+
+const Messages = ({
+    messages,
+    compact = false,
+    arriveFrom = Infinity,
+    onCardMouseOver,
+    onCardMouseOut
+}) => {
+    const username = useSelector((state) => state.account.user?.username);
+
+    return (
+        <>
+            {messages.map((message, index) => (
+                <Message
+                    key={index}
+                    message={message}
+                    username={username}
+                    compact={compact}
+                    arrive={index >= arriveFrom}
+                    onCardMouseOver={onCardMouseOver}
+                    onCardMouseOut={onCardMouseOut}
+                />
+            ))}
+        </>
+    );
+};
+
+export default memo(Messages);

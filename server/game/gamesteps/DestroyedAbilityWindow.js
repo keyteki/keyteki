@@ -1,5 +1,3 @@
-const _ = require('underscore');
-
 const ForcedTriggeredAbilityWindow = require('./forcedtriggeredabilitywindow.js');
 
 /**
@@ -93,18 +91,17 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
     // discardAllTaggedCards().
     emitEvents() {
         this.choices = [];
-        const events = _.difference(
-            this.eventWindow.event.getSimultaneousEvents(),
-            this.eventsToExclude
-        );
+        const events = this.eventWindow.event
+            .getSimultaneousEvents()
+            .filter((e) => !this.eventsToExclude.includes(e));
         for (const event of this.batchedLeavesPlayEvents) {
             if (!event.cancelled) {
                 events.push(event);
             }
         }
-        _.each(events, (event) => {
+        for (const event of events) {
             this.game.emit(event.name + ':' + this.abilityType, event, this);
-        });
+        }
     }
 
     // Called by DestroyAction to batch a cascaded destruction into this
@@ -145,16 +142,25 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
             if (destroyEvent.cancelled) {
                 continue;
             }
-            if (parentDestroyedEvent) {
-                parentDestroyedEvent.addChildEvent(destroyEvent);
-            }
             const leavesPlayEvent = destroyEvent.leavesPlayEvent;
+            // Reactions to this destruction were held back; let the outer window fire them
+            destroyEvent.deferReactions = false;
+            if (leavesPlayEvent) {
+                leavesPlayEvent.deferReactions = false;
+            }
+
+            // Attach to the outer event so its reaction window sees the cascade
+            (parentDestroyedEvent || this.eventWindow.event).addChildEvent(destroyEvent);
             // Skip if card was already moved out of play mid-window.
             if (
                 leavesPlayEvent &&
                 !leavesPlayEvent.cancelled &&
                 leavesPlayEvent.condition(leavesPlayEvent)
             ) {
+                // Refresh clones to capture post-destroyed-ability state
+                const snapshot = destroyEvent.card.createSnapshot();
+                destroyEvent.clone = snapshot;
+                leavesPlayEvent.clone = snapshot;
                 destroyEvent.card.owner.moveCard(destroyEvent.card, 'discard');
             }
         }
