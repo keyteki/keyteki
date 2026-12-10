@@ -123,7 +123,7 @@
         "react-draggable": "^4.5.0",
         "react-i18next": "^18.0.3",
         "react-redux": "^9.2.0",
-        "react-router-dom": "^6.30.6",
+        "react-router-dom": "^7.18.7",
         "react-select": "^5.10.2",
         "react-transition-group": "^4.4.5",
         "redis": "^5.11.0",
