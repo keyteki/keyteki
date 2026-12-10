@@ -4,6 +4,7 @@ describe('Nautilixian', function () {
             this.setupTest({
                 player1: {
                     house: 'mars',
+                    hand: ['pawn-sacrifice'],
                     inPlay: [
                         'nautilixian',
                         'green-aeronaut',
@@ -19,6 +20,7 @@ describe('Nautilixian', function () {
                     inPlay: ['tocsin', 'ember-imp', 'shooler']
                 }
             });
+            this.player1.makeMaverick(this.pawnSacrifice, 'mars');
         });
 
         it('cannot be used until Mars creature has been used', function () {
@@ -42,6 +44,14 @@ describe('Nautilixian', function () {
             this.player2.play(this.drainingTouch);
             this.player2.clickCard(this.redAeronaut);
             expect(this.redAeronaut.location).toBe('play area');
+        });
+
+        it('stops pilot creatures being destroyed by their controller', function () {
+            this.player1.play(this.pawnSacrifice);
+            this.player1.clickCard(this.greenAeronaut);
+            expect(this.greenAeronaut.location).toBe('play area');
+            expect(this.pawnSacrifice.location).toBe('discard');
+            expect(this.player1).isReadyToTakeAction();
         });
 
         it('does not make non-pilot creatures invulnerable', function () {
