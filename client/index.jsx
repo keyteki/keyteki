@@ -52,7 +52,14 @@ if (isProd && sentryDsn) {
             return event;
         },
         release: import.meta.env.VITE_VERSION || 'Local build',
-        environment: import.meta.env.MODE
+        environment: import.meta.env.MODE,
+        // Sentry 11 collects request bodies, cookies and user details unless told not to
+        dataCollection: {
+            userInfo: false,
+            cookies: false,
+            httpBodies: [],
+            urlQueryParams: false
+        }
     };
 
     Sentry.init(sentryOptions);

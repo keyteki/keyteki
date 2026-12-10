@@ -73,8 +73,8 @@
         "@react-aria/ssr": "^3.10.1",
         "@react-aria/utils": "^3.34.1",
         "@reduxjs/toolkit": "^2.2.3",
-        "@sentry/node": "^10.76.2",
-        "@sentry/react": "^10.39.0",
+        "@sentry/node": "^11.25.0",
+        "@sentry/react": "^11.25.0",
         "@tailwindcss/postcss": "^4.2.0",
         "bcrypt": "^6.0.0",
         "buffer": "^6.0.3",
@@ -137,12 +137,6 @@
         "yup": "^0.29.0"
     },
     "overrides": {
-        "@sentry/node": {
-            "minimatch": "^10.2.2"
-        },
-        "glob@^10.5.0": {
-            "minimatch": "^10.2.2"
-        },
         "nodemon": {
             "minimatch": "^11.0.8"
         },
@@ -152,7 +146,7 @@
     "devDependencies": {
         "@eslint-react/eslint-plugin": "^5.30.8",
         "@eslint/js": "^10.0.1",
-        "@sentry/vite-plugin": "^4.9.1",
+        "@sentry/vite-plugin": "^11.25.0",
         "@types/node": "^22.19.11",
         "@vitejs/plugin-react": "^5.1.4",
         "autoprefixer": "^10.4.16",

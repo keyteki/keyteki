@@ -34,7 +34,17 @@ class GameServer {
         const sentryDsn = this.configService.getValue('sentryDsn');
 
         if (sentryDsn) {
-            Sentry.init({ dsn: sentryDsn, release: process.env.VERSION || 'Local build' });
+            Sentry.init({
+                dsn: sentryDsn,
+                release: process.env.VERSION || 'Local build',
+                // Sentry 11 collects request bodies, cookies and user details unless told not to
+                dataCollection: {
+                    userInfo: false,
+                    cookies: false,
+                    httpBodies: [],
+                    urlQueryParams: false
+                }
+            });
         }
 
         this.games = {};

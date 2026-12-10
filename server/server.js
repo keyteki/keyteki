@@ -32,7 +32,14 @@ class Server {
                 dsn: this.configService.getValue('sentryDsn'),
                 release: process.env.VERSION || 'Local build',
                 environment: process.env.NODE_ENV || 'production',
-                integrations: [Sentry.expressIntegration({ app })]
+                integrations: [Sentry.expressIntegration({ app })],
+                // Sentry 11 collects request bodies, cookies and user details unless told not to
+                dataCollection: {
+                    userInfo: false,
+                    cookies: false,
+                    httpBodies: [],
+                    urlQueryParams: false
+                }
             });
         }
 
