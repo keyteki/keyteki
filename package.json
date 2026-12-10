@@ -8,6 +8,7 @@
     },
     "scripts": {
         "start": "node .",
+        "prepare": "husky",
         "dev:db": "docker compose up -d redis postgres",
         "db:migrate": "node ./server/db/migrate.js up",
         "db:migrate:down": "node ./server/db/migrate.js down",
@@ -36,11 +37,6 @@
             "prettier --cache --write",
             "eslint --cache --fix"
         ]
-    },
-    "husky": {
-        "hooks": {
-            "pre-commit": "lint-staged"
-        }
     },
     "repository": {
         "type": "git",
@@ -82,24 +78,22 @@
         "circletype": "^2.3.0",
         "classnames": "^2.5.1",
         "clipboard": "^2.0.6",
-        "config": "^3.3.12",
+        "config": "^5.0.1",
         "cookie-parser": "^1.4.5",
         "core-js": "^3.6.4",
         "emoji-js": "^3.5.0",
         "eslint-config-prettier": "^10.2.0",
         "event-source-polyfill": "^1.0.12",
         "express": "^4.22.3",
-        "express-rate-limit": "^7.5.0",
+        "express-rate-limit": "^8.7.6",
         "fabric": "^7.4.0",
         "formik": "^2.1.4",
         "helmet": "^3.22.0",
         "html-to-image": "^1.11.13",
-        "husky": "^4.3.8",
         "i18next": "^27.2.11",
         "i18next-browser-languagedetector": "^8.3.1",
         "jsondiffpatch": "^0.7.7",
         "jsonwebtoken": "^9.0.0",
-        "lint-staged": "^10.2.4",
         "lodash.debounce": "^4.0.8",
         "moment": "^2.31.0",
         "node-noop": "^1.0.0",
@@ -117,7 +111,6 @@
         "react-aria": "^3.54.0",
         "react-aria-components": "^1.23.0",
         "react-dom": "^19.2.4",
-        "react-draggable": "^4.5.0",
         "react-i18next": "^18.0.3",
         "react-redux": "^9.2.0",
         "react-router-dom": "^7.18.7",
@@ -149,14 +142,14 @@
         "@sentry/vite-plugin": "^11.25.0",
         "@types/node": "^22.19.11",
         "@vitejs/plugin-react": "^5.1.4",
-        "autoprefixer": "^10.4.16",
         "body-parser": "^1.20.9",
         "command-line-args": "^6.0.1",
-        "ejs": "^3.1.10",
         "eslint": "^10.16.0",
         "globals": "^17.15.0",
         "handlebars": "^4.7.10",
+        "husky": "^9.1.7",
         "jiti": "^2.7.0",
+        "lint-staged": "^17.7.0",
         "nodemon": "^3.1.13",
         "nunjucks": "^3.2.2",
         "pegjs": "^0.10.0",
@@ -164,6 +157,6 @@
         "typescript": "^5.4.5",
         "typescript-eslint": "^8.75.0",
         "vite": "^7.3.7",
-        "vitest": "4.1.12"
+        "vitest": "^4.1.12"
     }
 }
