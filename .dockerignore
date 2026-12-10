@@ -19,7 +19,6 @@ server/logs
 # Local docker-compose volumes/data
 redis-data
 postgres-data
-mongodb
 
 # Very large generated/downloaded assets (reduce build context drastically)
 public/img/idbacks
