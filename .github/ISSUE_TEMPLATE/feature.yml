@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an addition or a change to the site
+labels: [enhancement]
+body:
+    - type: textarea
+      id: problem
+      attributes:
+          label: What problem would this solve?
+      validations:
+          required: true
+    - type: textarea
+      id: suggestion
+      attributes:
+          label: What would you like to happen?
+      validations:
+          required: true

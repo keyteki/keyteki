@@ -1,0 +1,43 @@
+name: Bug report
+description: A card, rule or part of the site isn't working properly
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Please search the open issues first. If someone has already reported the problem, add a comment there instead of opening a new issue.
+    - type: textarea
+      id: what-happened
+      attributes:
+          label: What happened?
+          description: Include the names of the cards involved and what you did just before it went wrong. For Æmber problems, check the count in your pool as well as the log, as sometimes only the log is wrong.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: What should have happened?
+          description: For a rules question, link to the ruling or the rulebook section if you can.
+      validations:
+          required: true
+    - type: textarea
+      id: log
+      attributes:
+          label: Chat log
+          description: For a problem in a game, paste the whole log from the start of the game.
+          render: text
+    - type: textarea
+      id: screenshots
+      attributes:
+          label: Screenshots
+          description: Show the full board, for both players, as close as possible to when it happened.
+    - type: textarea
+      id: decks
+      attributes:
+          label: Deck links
+          description: Links to both decks, if you have them.
+    - type: input
+      id: browser
+      attributes:
+          label: Browser and device
+          description: For display problems, such as Firefox on Windows or Safari on an iPhone.
