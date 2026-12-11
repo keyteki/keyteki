@@ -6,6 +6,7 @@ const Constants = require('../constants');
 const { DeckExpansions } = require('../../master-vault-data/src/expansions');
 const { cardIdFromMasterVault, isGiganticArtHalf } = require('../../master-vault-data/src/cardId');
 const { PrintingIndex } = require('../../master-vault-data/src/printings');
+const { withLocalImages } = require('./AccoladeImages');
 const BonusOrder = Constants.Houses.concat(['amber', 'capture', 'damage', 'draw', 'discard']);
 
 const allianceRestrictedRules = {
@@ -523,12 +524,14 @@ class DeckService {
                 'SELECT * FROM "DeckAccolades" WHERE "DeckId" = $1 ORDER BY "Id"',
                 [deck.id]
             );
-            deck.accolades = accolades.map((a) => ({
-                id: a.AccoladeId,
-                name: a.Name,
-                image: a.ImageUrl,
-                shown: a.Shown
-            }));
+            deck.accolades = await withLocalImages(
+                accolades.map((a) => ({
+                    id: a.AccoladeId,
+                    name: a.Name,
+                    image: a.ImageUrl,
+                    shown: a.Shown
+                }))
+            );
         }
 
         deck.isStandalone = standalone;
@@ -1416,10 +1419,12 @@ class DeckService {
             throw new Error('Failed to update accolades in database');
         }
 
-        return accolades.map((a) => ({
-            ...a,
-            shown: resultShownMap[a.id] || false
-        }));
+        return withLocalImages(
+            accolades.map((a) => ({
+                ...a,
+                shown: resultShownMap[a.id] || false
+            }))
+        );
     }
 
     async updateAccoladeShown(deckId, accoladeId, shown, user) {
