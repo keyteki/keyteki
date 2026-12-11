@@ -83,8 +83,10 @@ class PlayerPromptState {
             pseudoDamage += this.cardDamage[card.uuid].damage || 0;
             pseudoDamage += this.cardDamage[card.uuid].splash || 0;
         }
+        const index = this.selectedCards ? this.selectedCards.indexOf(card) : -1;
         return {
-            selected: this.selectedCards && this.selectedCards.includes(card),
+            order: this.selectOrder && index !== -1 ? index + 1 : undefined,
+            selected: index !== -1,
             selectable: selectable,
             unselectable: !selectable && this.selectCard,
             pseudoDamage: card.warded ? 0 : pseudoDamage,

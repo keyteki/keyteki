@@ -44,6 +44,8 @@ const Optional = require('../optional.js');
  *                      target cards.
  * ordered            - an optional boolean indicating whether or not to display
  *                      the order of the selection during the prompt.
+ * allOrNone          - with optional, Done only cancels with nothing selected,
+ *                      and can't be pressed part way through a selection.
  */
 class SelectCardPrompt extends UiPrompt {
     constructor(game, choosingPlayer, properties) {
@@ -202,6 +204,16 @@ class SelectCardPrompt extends UiPrompt {
             }
         }
 
+        if (
+            this.properties.allOrNone &&
+            this.selectedCards.length > 0 &&
+            !this.hasEnoughSelected()
+        ) {
+            buttons = buttons.map((button) =>
+                button.arg === 'done' ? { ...button, disabled: true } : button
+            );
+        }
+
         if (this.game.manualMode && !buttons.some((button) => button.arg === 'cancel')) {
             buttons = buttons.concat({ text: 'Cancel Prompt', arg: 'cancel' });
         }
@@ -305,6 +317,15 @@ class SelectCardPrompt extends UiPrompt {
     }
 
     menuCommand(player, arg) {
+        if (
+            arg === 'done' &&
+            this.properties.allOrNone &&
+            this.selectedCards.length > 0 &&
+            !this.hasEnoughSelected()
+        ) {
+            return false;
+        }
+
         if (
             arg === 'cancel' ||
             (arg === 'done' &&

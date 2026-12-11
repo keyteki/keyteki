@@ -1269,5 +1269,6 @@
     "Allow bot opponents": "允许机器人对手",
     "AI bots can join this game.": "AI 机器人可以加入此游戏。",
     "Games with people are always picked first. Turn this off to only be matched with people.": "总是优先选择有真人的游戏。关闭此项则只与真人匹配。",
-    "Games with bots": "有机器人的游戏"
+    "Games with bots": "有机器人的游戏",
+    "Choose the order of your discard pile, starting with the top card": "选择弃牌堆的顺序，从最上面的牌开始"
 }

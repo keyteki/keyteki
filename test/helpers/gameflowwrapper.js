@@ -36,6 +36,8 @@ class GameFlowWrapper {
         };
         this.game = new Game(details, { router: gameRouter, cardData: cards });
         this.game.started = true;
+        // Specs that check the discard pile's order turn this back on
+        this.game.discardOrder.enabled = false;
 
         this.player1 = new PlayerInteractionWrapper(
             this.game,
