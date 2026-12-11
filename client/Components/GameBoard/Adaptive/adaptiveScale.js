@@ -74,10 +74,10 @@ export const stackPeek = 15;
 // In peeks, room kept whether or not there are any, so the first upgrades don't shrink the cards
 const minStackPeeks = 2;
 
-// In peeks: how far a card's upgrades reach above it, a taunting creature on the near side being raised by one
+// In peeks: how far a card and its upgrades reach above the row, a taunting creature on the near side being raised by one
 export const upgradeRise = (inPlay, raisedByTaunt = true) => {
     const upgrades = inPlay.upgrades?.length || 0;
-    return upgrades > 0 && raisedByTaunt && inPlay.taunt ? upgrades + 1 : upgrades;
+    return raisedByTaunt && inPlay.taunt ? upgrades + 1 : upgrades;
 };
 
 // In peeks: what the rows of both sides take beyond a card each, for upgrades above and cards underneath
