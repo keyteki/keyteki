@@ -152,6 +152,32 @@ describe('Discard order', function () {
         this.player1.clickCard(this.troll);
         this.player1.clickPrompt('Done');
         expect(this.player1.player.discard).toEqual([this.krump, this.bumpsy, this.troll]);
+        expect(this.player1).isReadyToTakeAction();
+    });
+
+    it('keeps a card discarded later in the same place when the batch is ordered', function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                discard: ['troll', 'krump', 'bumpsy']
+            },
+            player2: {}
+        });
+        this.game.discardOrder.enabled = true;
+        const discard = this.player1.player.discard;
+        discard.splice(0, discard.length, this.krump, this.troll, this.bumpsy);
+        const discardOrder = this.game.discardOrder;
+        const batch = discardOrder.startBatch();
+        discardOrder.record(this.player1.player, [this.bumpsy]);
+        discardOrder.record(this.player1.player, [this.krump]);
+        discardOrder.endBatch(batch);
+        this.game.continue();
+
+        this.player1.clickCard(this.bumpsy);
+        this.player1.clickCard(this.krump);
+        this.player1.clickPrompt('Done');
+        expect(this.player1.player.discard).toEqual([this.bumpsy, this.troll, this.krump]);
+        expect(this.player1).isReadyToTakeAction();
     });
 
     it('does not ask for cards discarded from the top of a deck', function () {

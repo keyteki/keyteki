@@ -67,10 +67,10 @@ class DiscardOrder {
                     return true;
                 }
 
-                for (const card of ordered) {
-                    player.discard.splice(player.discard.indexOf(card), 1);
-                }
-                player.discard.unshift(...ordered);
+                const slots = ordered
+                    .map((card) => player.discard.indexOf(card))
+                    .sort((a, b) => a - b);
+                slots.forEach((slot, index) => (player.discard[slot] = ordered[index]));
                 this.game.addMessage(
                     '{0} chooses the order of their discard pile, from the top: {1}',
                     player,
