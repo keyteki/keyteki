@@ -309,7 +309,7 @@ class SelectCardPrompt extends UiPrompt {
             arg === 'cancel' ||
             (arg === 'done' &&
                 Optional.EvalOptional(this.context, this.properties.optional) &&
-                this.selectedCards.length === 0)
+                (this.selectedCards.length === 0 || !this.hasEnoughSelected()))
         ) {
             this.properties.onCancel(player);
             this.complete();

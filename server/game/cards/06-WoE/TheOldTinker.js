@@ -1,7 +1,7 @@
 const Card = require('../../Card.js');
 
 class TheOldTinker extends Card {
-    // Reap: Discard a card from your hand. If you do, draw a card.
+    // Reap: Discard a card from your hand. Draw a card.
     setupCardAbilities(ability) {
         this.reap({
             target: {
@@ -11,6 +11,7 @@ class TheOldTinker extends Card {
                 gameAction: ability.actions.discard()
             },
             then: {
+                alwaysTriggers: true,
                 gameAction: ability.actions.draw()
             }
         });

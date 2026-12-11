@@ -23,14 +23,13 @@ describe('The Old Tinker', function () {
             expect(this.player1.hand.length).toBe(1);
         });
 
-        it('should not draw a card when used to reap when there is nothing to discard', function () {
+        it('should draw a card when there is nothing to discard', function () {
             this.player1.moveCard(this.soulkeeper, 'deck');
             this.player1.reap(this.theOldTinker);
             expect(this.player1.amber).toBe(1);
+            expect(this.soulkeeper.location).toBe('hand');
+            expect(this.player1.hand.length).toBe(1);
             expect(this.player1).isReadyToTakeAction();
-            this.player1.clickCard(this.soulkeeper);
-            expect(this.soulkeeper.location).toBe('deck');
-            expect(this.player1.hand.length).toBe(0);
         });
     });
 });

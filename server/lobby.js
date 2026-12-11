@@ -497,10 +497,20 @@ class Lobby {
             return;
         }
 
-        this.broadcastUserMessage(socket.user, 'userleft');
+        const { username } = socket.user;
+        // A reconnected player's old socket can close after the new one has opened
+        const remaining = Object.values(this.sockets).findLast(
+            (other) => other.user?.username === username
+        );
 
-        delete this.users[socket.user.username];
-        delete this.socketsByName[socket.user.username];
+        if (!remaining) {
+            this.broadcastUserMessage(socket.user, 'userleft');
+
+            delete this.users[username];
+            delete this.socketsByName[username];
+        } else if (this.socketsByName[username] === socket) {
+            this.socketsByName[username] = remaining;
+        }
 
         logger.info(`user '${socket.user.username}' disconnected from the lobby: ${reason}`);
 

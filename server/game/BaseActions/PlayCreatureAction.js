@@ -7,6 +7,9 @@ class PlayCreatureAction extends BasePlayAction {
         this.deploy = false;
     }
 
+    // Shown once the play can no longer be cancelled, by addSubEvent
+    displayMessage() {}
+
     addSubEvent(event, context) {
         super.addSubEvent(event, context);
         const action = context.game.actions.putIntoPlay({
@@ -14,7 +17,17 @@ class PlayCreatureAction extends BasePlayAction {
             deploy: this.deploy,
             beingPlayed: true
         });
-        action.preEventHandler(context);
+        if (!action.canCancelPlay(context.source, context)) {
+            super.displayMessage(context);
+            action.preEventHandler(context);
+        } else {
+            action.preEventHandler(context);
+            context.game.queueSimpleStep(() => {
+                if (!event.cancelled) {
+                    super.displayMessage(context);
+                }
+            });
+        }
         event.putIntoPlayEvent = action.getEvent(context.source, context);
         event.addChildEvent(event.putIntoPlayEvent);
     }

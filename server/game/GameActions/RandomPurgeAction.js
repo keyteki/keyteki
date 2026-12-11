@@ -5,7 +5,7 @@ const PlayerAction = require('./PlayerAction');
 class RandomPurgeAction extends PlayerAction {
     setDefaultProperties() {
         this.amount = 1;
-        // hand or archives
+        // hand, archives or discard
         this.location = 'hand';
     }
 
@@ -15,7 +15,7 @@ class RandomPurgeAction extends PlayerAction {
         this.effectMsg =
             'purge ' +
             (this.amount === 1 ? 'a card' : `${this.amount} cards`) +
-            ` at random from {0}'s ${this.location}`;
+            ` at random from {0}'s ${this.location === 'discard' ? 'discard pile' : this.location}`;
     }
 
     canAffect(player, context) {
@@ -24,12 +24,7 @@ class RandomPurgeAction extends PlayerAction {
 
     getEvent(player, context) {
         return super.createEvent(EVENTS.unnamedEvent, { player, context }, () => {
-            let amount = Math.min(this.amount, player.hand.length);
-            let cards = _.shuffle(player.hand).slice(0, amount);
-            if (this.location === 'archives') {
-                amount = Math.min(this.amount, player.archives.length);
-                cards = _.shuffle(player.archives).slice(0, amount);
-            }
+            const cards = _.sample(player.getSourceList(this.location), this.amount);
 
             if (cards.length > 0) {
                 context.game.addMessage('{0} purges {1} at random', player, cards);

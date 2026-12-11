@@ -55,6 +55,9 @@ class HousePhase extends Phase {
             if (oppCannotLeave) {
                 theyOwn = ' they own';
             }
+            const count = this.game.activePlayer.archives.filter(
+                (card) => !oppCannotLeave || card.owner === this.game.activePlayer
+            ).length;
             if (this.game.activePlayer.anyEffect('chooseCardsFromArchives')) {
                 this.game.promptForSelect(this.game.activePlayer, {
                     optional: true,
@@ -72,8 +75,11 @@ class HousePhase extends Phase {
                     onMenuCommand: (player, arg) => {
                         if (arg === 'all') {
                             this.game.addMessage(
-                                '{0} moves all the cards{1} in their archives to their hand',
+                                `{0} moves all {1} card${
+                                    count === 1 ? '' : 's'
+                                }{2} in their archives to their hand`,
                                 this.game.activePlayer,
+                                count,
                                 theyOwn
                             );
                             for (const card of this.game.activePlayer.archives) {
@@ -91,8 +97,11 @@ class HousePhase extends Phase {
                     onSelect: (player, cardParam) => {
                         if (cardParam) {
                             this.game.addMessage(
-                                '{0} moves cards{1} in their archives to their hand',
+                                `{0} moves {1} card${
+                                    cardParam.length === 1 ? '' : 's'
+                                }{2} in their archives to their hand`,
                                 this.game.activePlayer,
+                                cardParam.length,
                                 theyOwn
                             );
                             for (const card of cardParam) {
@@ -119,8 +128,11 @@ class HousePhase extends Phase {
                     handlers: [
                         () => {
                             this.game.addMessage(
-                                '{0} moves all the cards{1} in their archives to their hand',
+                                `{0} moves all {1} card${
+                                    count === 1 ? '' : 's'
+                                }{2} in their archives to their hand`,
                                 this.game.activePlayer,
+                                count,
                                 theyOwn
                             );
                             for (const card of this.game.activePlayer.archives) {

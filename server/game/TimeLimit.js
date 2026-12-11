@@ -30,6 +30,11 @@ class TimeLimit {
     }
 
     checkForTimeLimitReached() {
+        if (this.game.finishedAt) {
+            this.stopTimer();
+            return;
+        }
+
         if (this.game.useGameTimeLimit && !this.isTimeLimitReached) {
             const differenceBetweenStartOfTimerAndNow = moment.duration(
                 moment().diff(this.timeLimitStartedAt)
@@ -46,10 +51,14 @@ class TimeLimit {
                 this.timeLimitStarted = false;
                 this.game.timeExpired();
             }
-        } else if (this.isTimeLimitReached && this.timer) {
-            clearInterval(this.timer);
-            this.timer = undefined;
+        } else if (this.isTimeLimitReached) {
+            this.stopTimer();
         }
+    }
+
+    stopTimer() {
+        clearInterval(this.timer);
+        this.timer = undefined;
     }
 }
 

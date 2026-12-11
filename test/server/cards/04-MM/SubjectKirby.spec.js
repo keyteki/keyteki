@@ -143,4 +143,34 @@ describe('subject-kirby', function () {
             expect(this.player1).not.toBeAbleToSelect(this.urchin);
         });
     });
+
+    describe('when a creature played with the allowance is cancelled', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'staralliance',
+                    inPlay: ['subject-kirby', 'urchin'],
+                    hand: ['shadow-self', 'dew-faerie']
+                }
+            });
+            this.player1.reap(this.subjectKirby);
+            this.player1.clickCard(this.shadowSelf);
+            this.player1.clickPrompt('Play this creature');
+            this.player1.clickPrompt('Cancel');
+        });
+
+        it('should keep the allowance and not log the play', function () {
+            expect(this.shadowSelf.location).toBe('hand');
+            expect(this.getChatLogs(10).join()).not.toContain('plays Shadow Self');
+            expect(this.player1).toBeAbleToPlay(this.shadowSelf);
+            expect(this.player1).toBeAbleToPlay(this.dewFaerie);
+        });
+
+        it('should use the allowance up once a creature is played', function () {
+            this.player1.playCreature(this.shadowSelf);
+            expect(this.shadowSelf.location).toBe('play area');
+            expect(this.getChatLogs(10).join()).toContain('player1 plays Shadow Self');
+            expect(this.player1).not.toBeAbleToPlay(this.dewFaerie);
+        });
+    });
 });

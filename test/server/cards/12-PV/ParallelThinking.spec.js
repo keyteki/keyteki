@@ -150,4 +150,24 @@ describe('Parallel Thinking', function () {
             expect(this.player1).isReadyToTakeAction();
         });
     });
+
+    it('should log the archived cards it discards', function () {
+        this.setupTest({
+            player1: {
+                house: 'logos',
+                hand: ['parallel-thinking'],
+                archives: ['batdrone', 'dextre', 'poke', 'helper-bot', 'dust-pixie', 'flaxia']
+            }
+        });
+        this.player1.play(this.parallelThinking);
+        this.player1.clickPrompt('My Archives');
+        const discarded = this.player1.player.discard.filter(
+            (card) => card !== this.parallelThinking
+        );
+        const log = this.getChatLogs(10).find((message) => message.includes('to discard'));
+        expect(discarded.length).toBe(2);
+        for (const card of discarded) {
+            expect(log).toContain(card.name);
+        }
+    });
 });

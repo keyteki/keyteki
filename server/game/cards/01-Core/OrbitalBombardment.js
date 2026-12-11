@@ -15,14 +15,16 @@ class OrbitalBombardment extends Card {
                     damageStep: 2
                 }))
             },
-            effect: '{1}',
+            effect: '{1}{2}{3}',
             effectArgs: (context) => {
                 const n = context.target.length;
                 return n
-                    ? `reveal ${n} Mars card${
-                          n === 1 ? '' : 's'
-                      } and deal 2 damage to a creature ${n} time${n === 1 ? '' : 's'}`
-                    : 'reveal no Mars cards from their hand';
+                    ? [
+                          'reveal ',
+                          context.target,
+                          ` and deal 2 damage to a creature ${n} time${n === 1 ? '' : 's'}`
+                      ]
+                    : ['reveal no Mars cards from their hand', '', ''];
             }
         });
     }

@@ -102,6 +102,7 @@ class AbilityResolver extends BaseStepWithPipeline {
             return;
         } else if (this.targetResults.cancelled) {
             this.cancelled = true;
+            this.game.refundPlayAllowance(this.context);
             return;
         }
 

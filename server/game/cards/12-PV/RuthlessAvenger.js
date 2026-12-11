@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const Card = require('../../Card.js');
 
 class RuthlessAvenger extends Card {
@@ -6,8 +5,10 @@ class RuthlessAvenger extends Card {
     // Fate: Purge 2 random cards from your discard pile. Shuffle your discard pile into your deck.
     setupCardAbilities(ability) {
         this.fate({
-            gameAction: ability.actions.purge((context) => ({
-                target: _.shuffle(context.game.activePlayer.discard).slice(0, 2)
+            gameAction: ability.actions.purgeAtRandom((context) => ({
+                target: context.game.activePlayer,
+                amount: 2,
+                location: 'discard'
             })),
             then: {
                 gameAction: ability.actions.returnToDeck((context) => ({

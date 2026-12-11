@@ -211,4 +211,18 @@ describe('Prophecy Menu Commands', function () {
             expect(menu).toBeUndefined();
         });
     });
+
+    it('should undo the activation when the card choice is cancelled', function () {
+        this.game.clickProphecy('player1', this.expectTheUnexpected.uuid);
+        this.game.continue();
+        this.player1.clickPrompt('Yes');
+        this.player1.clickPrompt('Cancel Prompt');
+        expect(this.expectTheUnexpected.activeProphecy).toBe(false);
+
+        this.game.manualMode = false;
+        this.player1.activateProphecy(this.expectTheUnexpected, this.ancientBear);
+        expect(this.expectTheUnexpected.activeProphecy).toBe(true);
+        expect(this.ancientBear.location).toBe('under');
+        expect(this.player1).isReadyToTakeAction();
+    });
 });

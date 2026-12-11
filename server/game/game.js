@@ -957,6 +957,7 @@ class Game extends EventEmitter {
 
         this.pipeline.initialise([
             new SetupPhase(this),
+            new SimpleStep(this, () => this.announceTurn()),
             new SimpleStep(this, () => this.beginRound())
         ]);
 
@@ -1574,8 +1575,12 @@ class Game extends EventEmitter {
         }
 
         this.addMessage(playerResources);
-        this.addAlert('startofturn', `Turn ${this.round} - {0}`, this.activePlayer);
+        this.announceTurn();
         this.checkForTimeExpired();
+    }
+
+    announceTurn() {
+        this.addAlert('startofturn', `Turn ${this.round} - {0}`, this.activePlayer);
     }
 
     playerKeys(player) {
@@ -1646,6 +1651,15 @@ class Game extends EventEmitter {
         this.effectsUsedThisPhase.push(card);
     }
 
+    refundPlayAllowance(context) {
+        const effect = context.playAllowanceUsed;
+        if (effect) {
+            this.effectsUsed = this.effectsUsed.filter((used) => used !== effect);
+            this.effectsUsedThisPhase = this.effectsUsedThisPhase.filter((used) => used !== effect);
+            context.playAllowanceUsed = undefined;
+        }
+    }
+
     cardDiscarded(card) {
         this.cardsDiscarded.push(card);
         this.cardsDiscardedThisPhase.push(card);
@@ -1667,6 +1681,13 @@ class Game extends EventEmitter {
     prophecyActivated(prophecyCard) {
         this.propheciesActivated.push(prophecyCard);
         this.propheciesActivatedThisPhase.push(prophecyCard);
+    }
+
+    prophecyActivationCancelled(prophecyCard) {
+        this.propheciesActivated = this.propheciesActivated.filter((card) => card !== prophecyCard);
+        this.propheciesActivatedThisPhase = this.propheciesActivatedThisPhase.filter(
+            (card) => card !== prophecyCard
+        );
     }
 
     continue() {

@@ -35,6 +35,9 @@ describe('Orbital Bombardment', function () {
         it('should allow the player to select 0 cards', function () {
             expect(this.player1.currentButtons).toContain('Done');
             this.player1.clickPrompt('Done');
+            expect(this).toHaveRecentChatMessage(
+                'player1 uses Orbital Bombardment to reveal no Mars cards from their hand'
+            );
             expect(this.player1).isReadyToTakeAction();
         });
 
@@ -43,6 +46,9 @@ describe('Orbital Bombardment', function () {
             this.player1.clickCard(this.combatPheromones);
             this.player1.clickCard(this.softLanding);
             this.player1.clickPrompt('Done');
+            expect(this).toHaveRecentChatMessage(
+                'player1 uses Orbital Bombardment to reveal Zorg, Combat Pheromones, and Soft Landing and deal 2 damage to a creature 3 times'
+            );
             expect(this.player1).toHavePrompt('Orbital Bombardment');
             expect(this.player1).not.toBeAbleToSelect(this.zorg);
             expect(this.player1).not.toBeAbleToSelect(this.combatPheromones);

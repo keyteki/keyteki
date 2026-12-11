@@ -8,6 +8,7 @@ class ParadoxShield extends Card {
         this.whileAttached({
             effect: [
                 ability.effects.gainAbility('destroyed', {
+                    condition: (context) => context.source.power > 0,
                     effect: 'discard {2} cards from their deck to heal all damage from {0} and destroy {1} instead',
                     effectArgs: (context) => [this, context.source.power],
                     gameAction: ability.actions.discard((context) => ({
