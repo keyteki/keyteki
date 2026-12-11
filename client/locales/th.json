@@ -1269,5 +1269,6 @@
     "Allow bot opponents": "อนุญาตให้บอทเป็นคู่ต่อสู้",
     "AI bots can join this game.": "บอท AI สามารถเข้าร่วมเกมนี้ได้",
     "Games with people are always picked first. Turn this off to only be matched with people.": "ระบบจะเลือกเกมที่มีคนก่อนเสมอ ปิดตัวเลือกนี้เพื่อจับคู่กับคนเท่านั้น",
-    "Games with bots": "เกมที่มีบอท"
+    "Games with bots": "เกมที่มีบอท",
+    "Choose the order of your discard pile, starting with the top card": "เลือกลำดับกองทิ้งของคุณ โดยเริ่มจากการ์ดใบบนสุด"
 }

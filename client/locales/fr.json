@@ -1269,5 +1269,6 @@
     "Allow bot opponents": "Autoriser les adversaires bots",
     "AI bots can join this game.": "Les bots IA peuvent rejoindre cette partie.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Les parties avec des personnes sont toujours choisies en premier. Désactivez cette option pour n'affronter que des personnes.",
-    "Games with bots": "Parties avec des bots"
+    "Games with bots": "Parties avec des bots",
+    "Choose the order of your discard pile, starting with the top card": "Choisissez l'ordre de votre défausse, en commençant par la carte du dessus"
 }

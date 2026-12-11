@@ -36,6 +36,7 @@ const MenuCommands = require('./MenuCommands');
 const TimeLimit = require('./TimeLimit');
 const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
+const DiscardOrder = require('./discardOrder');
 const GameStats = require('./GameStats');
 
 /**
@@ -109,6 +110,7 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.discardOrder = new DiscardOrder(this);
         this.pendingAttachments = new Map();
         this.fightCount = 0;
         this.recentFights = [];

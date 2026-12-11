@@ -680,6 +680,10 @@ class Player extends GameObject {
             card.image = card.id;
         }
 
+        if (targetLocation === 'discard' && location !== 'deck') {
+            this.game.discardOrder.record(this, composedPart ? [composedPart, card] : [card]);
+        }
+
         this.game.raiseEvent(EVENTS.onCardPlaced, {
             card: card,
             // Remember the card as it was originally (e.g.,
