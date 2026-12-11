@@ -13,9 +13,16 @@ class DiscardOrder {
 
     record(player, cards) {
         const batch = this.batches[this.batches.length - 1];
-        if (batch) {
-            batch.push({ player, cards });
+        if (!batch) {
+            return;
         }
+
+        for (const group of batch) {
+            group.cards = group.cards.filter((card) => !cards.includes(card));
+        }
+
+        batch.splice(0, batch.length, ...batch.filter((group) => group.cards.length > 0));
+        batch.push({ player, cards });
     }
 
     endBatch(batch) {

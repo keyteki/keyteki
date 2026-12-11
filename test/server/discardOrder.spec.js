@@ -130,6 +130,30 @@ describe('Discard order', function () {
         expect(this.player1).isReadyToTakeAction();
     });
 
+    it('offers a card discarded twice in one batch only once', function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                discard: ['troll', 'krump', 'bumpsy']
+            },
+            player2: {}
+        });
+        this.game.discardOrder.enabled = true;
+        const discardOrder = this.game.discardOrder;
+        const batch = discardOrder.startBatch();
+        discardOrder.record(this.player1.player, [this.troll, this.krump]);
+        discardOrder.record(this.player1.player, [this.bumpsy]);
+        discardOrder.record(this.player1.player, [this.krump]);
+        discardOrder.endBatch(batch);
+        this.game.continue();
+
+        this.player1.clickCard(this.krump);
+        this.player1.clickCard(this.bumpsy);
+        this.player1.clickCard(this.troll);
+        this.player1.clickPrompt('Done');
+        expect(this.player1.player.discard).toEqual([this.krump, this.bumpsy, this.troll]);
+    });
+
     it('does not ask for cards discarded from the top of a deck', function () {
         this.setupTest({
             player1: {
