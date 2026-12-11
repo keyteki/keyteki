@@ -15,6 +15,7 @@ const JwtStrategy = passportJwt.Strategy;
 const ExtractJwt = passportJwt.ExtractJwt;
 
 const UserService = require('./services/UserService.js');
+const { securityHeaders } = require('./securityHeaders.js');
 
 class Server {
     constructor(isDeveloping) {
@@ -67,6 +68,13 @@ class Server {
         // Only trust the X-Forwarded-* headers added by our own reverse proxy (Traefik), so clients
         // can't spoof their IP address to get around bans and rate limits
         app.set('trust proxy', this.configService.getValueForSection('lobby', 'trustProxy') ?? 1);
+
+        app.use(
+            securityHeaders({
+                isDeveloping: this.isDeveloping,
+                sentryDsn: this.configService.getValue('sentryDsn')
+            })
+        );
 
         app.use(express.json({ limit: '5mb' }));
         app.use(express.urlencoded({ extended: false }));

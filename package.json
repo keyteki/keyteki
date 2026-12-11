@@ -88,7 +88,7 @@
         "express-rate-limit": "^8.7.6",
         "fabric": "^7.4.0",
         "formik": "^2.1.4",
-        "helmet": "^3.22.0",
+        "helmet": "^8.3.1",
         "html-to-image": "^1.11.13",
         "i18next": "^27.2.11",
         "i18next-browser-languagedetector": "^8.3.1",
