@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const logger = require('../log');
 const util = require('../util');
@@ -35,10 +36,16 @@ const save = async (url, fileName) => {
 
     const image = await util.httpRequest(url, { encoding: null, allowedHosts: [masterVaultHost] });
     await fs.promises.mkdir(folder, { recursive: true });
-    // Another lobby shares the folder, so it must never see a half-written file
-    const partial = `${file}.${process.pid}.part`;
-    await fs.promises.writeFile(partial, image);
-    await fs.promises.rename(partial, file);
+    // Another lobby shares the folder, so it must never see a half-written file or write to the
+    // same partial one. Lobbies in separate containers can have the same pid.
+    const partial = `${file}.${randomUUID()}.part`;
+    try {
+        await fs.promises.writeFile(partial, image);
+        await fs.promises.rename(partial, file);
+    } catch (err) {
+        await fs.promises.rm(partial, { force: true }).catch(() => {});
+        throw err;
+    }
     return true;
 };
 

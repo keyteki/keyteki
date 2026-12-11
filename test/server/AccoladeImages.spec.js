@@ -73,6 +73,20 @@ describe('AccoladeImages', function () {
         expect(util.httpRequest).toHaveBeenCalledTimes(2);
     });
 
+    it('writes each attempt to its own partial file, and removes it on failure', async function () {
+        const url = `${masterVault}Partial.png`;
+        vi.spyOn(fs.promises, 'rm').mockResolvedValue(undefined);
+        fs.promises.rename.mockRejectedValueOnce(new Error('EIO'));
+
+        expect(await localAccoladeImage(url)).toBe(undefined);
+        expect(await localAccoladeImage(url)).toBe('/img/accolades/Partial.png');
+
+        const [first, second] = fs.promises.writeFile.mock.calls.map(([file]) => file);
+        expect(first).not.toBe(second);
+        expect(fs.promises.rm).toHaveBeenCalledTimes(1);
+        expect(fs.promises.rm).toHaveBeenCalledWith(first, { force: true });
+    });
+
     it('swaps the image of each accolade and keeps the rest', async function () {
         const accolades = await withLocalImages([
             { id: 'a', name: 'Contender', image: `${masterVault}Contender.png`, shown: true }
