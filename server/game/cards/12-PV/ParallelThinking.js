@@ -1,6 +1,13 @@
 const _ = require('underscore');
 const Card = require('../../Card.js');
 
+// The target is evaluated for both the message and the discard, which must agree on the cards
+const randomArchivesCards = (context, player) => {
+    context.randomArchivesCards ??= {};
+    context.randomArchivesCards[player.name] ??= _.sample(player.archives, 2);
+    return context.randomArchivesCards[player.name];
+};
+
 class ParallelThinking extends Card {
     // Play: Discard the top 2 cards of a player's deck or 2 random cards from a player's archives. If the discarded cards share a type, steal 2 amber.
     setupCardAbilities(ability) {
@@ -24,9 +31,9 @@ class ParallelThinking extends Card {
                               ? context.player.opponent.deck.slice(0, 2)
                               : []
                         : context.select && context.select.includes('My')
-                          ? _.shuffle(context.player.archives).slice(0, 2)
+                          ? randomArchivesCards(context, context.player)
                           : context.player.opponent
-                            ? _.shuffle(context.player.opponent.archives).slice(0, 2)
+                            ? randomArchivesCards(context, context.player.opponent)
                             : []
             })),
             then: {

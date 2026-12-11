@@ -44,4 +44,16 @@ describe('Monsquito', function () {
             expect(this.player1).isReadyToTakeAction();
         });
     });
+
+    it('logs the damage it deals after fighting', function () {
+        this.setupTest({
+            player1: { house: 'dis', inPlay: ['monsquito'] },
+            player2: { inPlay: ['flaxia', 'dust-pixie'] }
+        });
+        this.player1.fightWith(this.monsquito, this.dustPixie);
+        this.player1.clickCard(this.flaxia);
+        expect(this.flaxia.damage).toBe(2);
+        expect(this).toHaveRecentChatMessage('player1 uses Monsquito to deal 2 damage to Flaxia');
+        expect(this.player1).isReadyToTakeAction();
+    });
 });

@@ -42,6 +42,16 @@ class ActivateProphecyAction extends PlayerAction {
                         controller: 'self',
                         source: this.prophecyCard,
                         cardCondition: (card) => card.location === 'hand',
+                        onCancel: (player) => {
+                            player.deactivateProphecy(this.prophecyCard);
+                            context.game.prophecyActivationCancelled(this.prophecyCard);
+                            context.game.addMessage(
+                                '{0} cancels activating their prophecy {1}',
+                                player,
+                                this.prophecyCard
+                            );
+                            return true;
+                        },
                         onSelect: (player, card) => {
                             context.game.actions
                                 .placeUnder({

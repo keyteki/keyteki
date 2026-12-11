@@ -204,6 +204,7 @@ const Costs = {
                                     NonHousePlayEffects.includes(effect.type)
                                 ) {
                                     context.game.effectUsed(effect);
+                                    context.playAllowanceUsed = effect;
                                 }
                             }
                         });

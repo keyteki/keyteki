@@ -71,6 +71,16 @@ class PutIntoPlayAction extends CardGameAction {
         context.game.queueSimpleStep(() => this.resolveAfterEnteringPlay(card, context));
     }
 
+    canCancelPlay(card, context) {
+        return (
+            this.beingPlayed &&
+            card.location === 'hand' &&
+            card.controller === context.player &&
+            !context.playedByCardEffect &&
+            context.player.getAdditionalCosts(context).length === 0
+        );
+    }
+
     resolveAfterEnteringPlay(card, context) {
         // Check if creature should go to a different location instead of play
         // area - eg Mimic Gel and Alpha. If so, skip flank selection.
@@ -143,12 +153,7 @@ class PutIntoPlayAction extends CardGameAction {
             }
 
             // If playing a card from own hand with no costs without using an ability, allow cancelling to stop the play
-            const canCancel =
-                this.beingPlayed &&
-                card.location === 'hand' &&
-                card.controller === context.player &&
-                !context.playedByCardEffect &&
-                context.player.getAdditionalCosts(context).length === 0;
+            const canCancel = this.canCancelPlay(card, context);
             const deployNextTo = (flank, cancellable) =>
                 this.promptDeployNextTo(context, player, card, flank, {
                     allowRightFlankDeploy,
@@ -305,6 +310,7 @@ class PutIntoPlayAction extends CardGameAction {
             }
         };
         cancelTree(root);
+        this.event.context.game.refundPlayAllowance(this.event.context);
     }
 
     getEvent(card, context) {

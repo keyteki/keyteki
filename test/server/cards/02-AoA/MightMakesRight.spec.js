@@ -54,6 +54,12 @@ describe('Might Makes Right', function () {
             this.player1.clickPrompt('Done');
             expect(this.groke.location).toBe('play area');
             expect(this.hebeTheHuge.location).toBe('play area');
+            expect(this.gangerChieftain.location).toBe('play area');
+            expect(this.bellowingPatrizate.location).toBe('play area');
+            expect(this.kingOfTheCrag.location).toBe('play area');
+            expect(this.mightyTiger.location).toBe('play area');
+            expect(this.huntingWitch.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
             expect(this.player1.player.keys.red).toBe(false);
             expect(this.player1.player.keys.blue).toBe(false);
             expect(this.player1.player.keys.yellow).toBe(false);

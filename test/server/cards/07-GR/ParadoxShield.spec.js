@@ -64,4 +64,27 @@ describe('Paradox Shield', function () {
             expect(this.player1.player.discard.length).toBe(3 + 2);
         });
     });
+
+    it('does not save a creature whose power drops to 0', function () {
+        this.setupTest({
+            player1: {
+                house: 'staralliance',
+                hand: ['paradox-shield'],
+                inPlay: ['cpo-zytar']
+            },
+            player2: {
+                inPlay: ['troll']
+            }
+        });
+        this.player1.playUpgrade(this.paradoxShield, this.cpoZytar);
+        const deckLength = this.player1.player.deck.length;
+        this.cpoZytar.powerPrinted = 0;
+        this.game.checkGameState(true);
+        this.game.continue();
+        expect(this.cpoZytar.location).toBe('discard');
+        expect(this.paradoxShield.location).toBe('discard');
+        expect(this.player1.player.deck.length).toBe(deckLength);
+        expect(this.troll.location).toBe('play area');
+        expect(this.player1).isReadyToTakeAction();
+    });
 });

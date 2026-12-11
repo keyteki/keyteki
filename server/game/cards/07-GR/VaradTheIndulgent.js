@@ -14,6 +14,7 @@ class VaradTheIndulgent extends Card {
             when: {
                 onUseCard: (event, context) =>
                     event.fightEvent &&
+                    event.fightEvent.attacker !== context.source &&
                     event.fightEvent.attackerClone.controller === context.source.controller &&
                     event.fightEvent.attackerClone.hasHouse('geistoid')
             },
