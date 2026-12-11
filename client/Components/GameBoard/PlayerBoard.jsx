@@ -78,7 +78,7 @@ const CardRow = ({ name, cards, props, waiting }) => {
                     cardBack={props.cardBack}
                     canDrag={props.manualMode}
                     card={card}
-                    disableMouseOver={card.facedown && !card.code}
+                    disableMouseOver={card.facedown && !card.id}
                     halfSize={props.user.settings.optionSettings.useHalfSizedCards}
                     isSpectating={props.isSpectating}
                     onClick={props.onCardClick}
