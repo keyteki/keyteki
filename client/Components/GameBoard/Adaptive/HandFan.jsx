@@ -1,9 +1,10 @@
-import { faHand } from '@fortawesome/free-solid-svg-icons';
+import { faHand, faXmark } from '@fortawesome/free-solid-svg-icons';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { motionOff } from '../../../flip';
+import Icon from '../../Icon';
 import Card from '../Card';
 import CardPileLink from '../CardPileLink';
 import { card as unit } from './adaptiveScale';
@@ -105,7 +106,7 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
     const [layout, setLayout] = useState(null);
     const selecting = cards.some((card) => card.selectable);
     const shownToUs = cards
-        .filter((card) => card.code)
+        .filter((card) => card.id)
         .map((card) => card.uuid)
         .join(',');
     // Cards already shown when the board loads don't open the fan, only ones revealed after
@@ -160,9 +161,6 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
         // A fan kept open for a selection is laid out again for the new size
         const resized = selecting ? () => openRef.current() : close;
         window.addEventListener('resize', resized);
-        if (selecting) {
-            return () => window.removeEventListener('resize', resized);
-        }
         const away = (event) => {
             if (!event.target.closest?.('[data-fan-card]')) {
                 close();
@@ -204,6 +202,7 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
                     cardBack={cardBack}
                     className='hand'
                     disablePopup
+                    isPromptTarget={selecting}
                     icon={faHand}
                     playerName={playerName}
                     source='hand'
@@ -218,10 +217,19 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
                             style={{ ...layout.backdrop, opacity: state === 'open' ? 1 : 0 }}
                         />
                         <div
-                            className='absolute -translate-x-1/2 rounded-md bg-panel px-2.5 py-1 text-sm font-semibold text-ink shadow-md'
+                            className='pointer-events-auto absolute flex -translate-x-1/2 items-center gap-2 rounded-md bg-panel py-1 pl-2.5 pr-1 text-sm font-semibold text-ink shadow-md'
                             style={{ left: layout.middle, top: layout.backdrop.top + 6 }}
                         >
                             {t("{{name}}'s hand", { name: playerName })} ({cards.length})
+                            <button
+                                type='button'
+                                aria-label={t('Close')}
+                                title={t('Close')}
+                                className='flex h-6 w-6 items-center justify-center rounded-sm text-ink-dim hover:bg-quiet hover:text-ink'
+                                onClick={close}
+                            >
+                                <Icon icon={faXmark} />
+                            </button>
                         </div>
                         {cards.slice(0, layout.places.length).map((card, index) => (
                             <FanCard
@@ -234,7 +242,7 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
                                 cardProps={{
                                     cardBack,
                                     size,
-                                    disableMouseOver: !card.code,
+                                    disableMouseOver: !card.id,
                                     onMouseOver,
                                     onMouseOut,
                                     onClick: card.selectable ? onCardClick : undefined

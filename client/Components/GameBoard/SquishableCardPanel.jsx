@@ -52,8 +52,7 @@ const SquishableCardPanel = (props) => {
     const unit = (px) => `calc(${px}px * var(--fit, ${scale}))`;
 
     const needsSquish = cards.length > maxCards + 0.01;
-    const hasMixOfVisibleCards =
-        cards.some((card) => !!card.code) && cards.some((card) => !card.code);
+    const hasMixOfVisibleCards = cards.some((card) => !!card.id) && cards.some((card) => !card.id);
     const sortedCards =
         props.groupVisibleCards && hasMixOfVisibleCards
             ? [...cards].sort((a, b) => (a.facedown && !b.facedown ? -1 : 1))
