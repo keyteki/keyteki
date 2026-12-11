@@ -51,9 +51,24 @@ for (const house of Constants.Houses) {
 const alertStyles = {
     success: { icon: faCircleCheck, className: 'text-ink', iconClass: 'text-gold' },
     info: { icon: faCircleInfo, className: 'text-ink', iconClass: 'text-gold' },
-    bell: { icon: faBell, className: 'text-gold', iconClass: 'text-gold' },
-    warning: { icon: faTriangleExclamation, className: 'text-warning', iconClass: 'text-warning' },
-    danger: { icon: faCircleExclamation, className: 'text-danger', iconClass: 'text-danger' }
+    bell: {
+        icon: faBell,
+        panel: true,
+        className: 'border-gold/60 bg-gold/15 text-gold',
+        iconClass: 'text-gold'
+    },
+    warning: {
+        icon: faTriangleExclamation,
+        panel: true,
+        className: 'border-warning/50 bg-warning/12 text-warning',
+        iconClass: 'text-warning'
+    },
+    danger: {
+        icon: faCircleExclamation,
+        panel: true,
+        className: 'border-danger/50 bg-danger/12 text-danger',
+        iconClass: 'text-danger'
+    }
 };
 
 const alertColours = {
@@ -137,6 +152,7 @@ const MessageText = ({ message, compact, onCardMouseOver, onCardMouseOut }) => {
                             role={fragment.type === 'danger' ? 'alert' : undefined}
                             className={classNames(
                                 'flex items-start gap-1.5 font-medium',
+                                { 'my-0.5 rounded-md border px-2 py-1': style.panel },
                                 style.className
                             )}
                         >

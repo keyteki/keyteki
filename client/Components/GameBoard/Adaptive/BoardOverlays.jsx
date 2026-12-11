@@ -12,6 +12,7 @@ import Icon from '../../Icon';
 import { useGameExit } from '../../Navigation/GameContextMenu';
 import UserAvatar from '../../Site/UserAvatar';
 import { formatTime, timeOf } from '../clockTime';
+import { canShowDeckName } from '../gameboardUtils';
 import { KeyImages } from '../Keys';
 import { textOf } from '../usePromptActions';
 import { useLayoutMode } from './useBoardLayout';
@@ -167,6 +168,7 @@ const cardWidth = (fixedRem, rows, portrait) =>
 
 const Seat = ({ player, you, delay, won, lost, width, children }) => {
     const user = useSelector((state) => state.account.user);
+    const game = useSelector((state) => state.lobby.currentGame);
     const deck = player.deckData;
     const name = nameOf(player);
     return (
@@ -195,7 +197,7 @@ const Seat = ({ player, you, delay, won, lost, width, children }) => {
                     {name}
                 </span>
             </div>
-            {deck?.name && (
+            {deck?.name && canShowDeckName(game, you) && (
                 <div
                     style={{ width }}
                     className={classNames(

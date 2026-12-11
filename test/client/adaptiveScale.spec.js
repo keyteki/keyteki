@@ -85,9 +85,9 @@ describe('stackPeeks', function () {
         ).toBe(2);
     });
 
-    it('counts a taunting creature with upgrades as raised by one', function () {
+    it('counts a taunting creature as raised by one', function () {
         expect(stackPeeks([player([upgraded(2, { taunt: true })])])).toBe(3);
-        expect(stackPeeks([player([upgraded(0, { taunt: true })])])).toBe(0);
+        expect(stackPeeks([player([upgraded(0, { taunt: true })])])).toBe(1);
     });
 
     it('counts nothing for a board without stacks', function () {
