@@ -456,6 +456,8 @@ class PutIntoPlayAction extends CardGameAction {
                 // adjacent to" conditions aren't affected by later effects
                 // (e.g. a Play: ability making a token creature)
                 event.neighbors = card.neighbors;
+                event.houses = card.getHouses();
+                event.neighborHouses = event.neighbors.map((neighbor) => neighbor.getHouses());
 
                 if (control) {
                     card.updateEffectContexts();

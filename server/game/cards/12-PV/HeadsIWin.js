@@ -1,4 +1,5 @@
 const Card = require('../../Card.js');
+const playedAdjacentHouses = require('../../playedAdjacentHouses.js');
 
 class HeadsIWin extends Card {
     // At the end of your turn, you may flip Heads, I Win.
@@ -21,12 +22,9 @@ class HeadsIWin extends Card {
                 onCardPlayed: (event, context) =>
                     context.game.activePlayer === context.source.controller.opponent &&
                     event.card.type === 'creature' &&
-                    event.card.location === 'play area' &&
-                    event.card
-                        .getHouses()
-                        .some((house) =>
-                            (event.putIntoPlayEvent?.neighbors ?? []).some((c) => c.hasHouse(house))
-                        )
+                    playedAdjacentHouses(event).some(({ played, neighbor }) =>
+                        played.some((house) => neighbor.includes(house))
+                    )
             },
             gameAction: ability.actions.fulfillProphecy((context) => ({
                 card: context.source
