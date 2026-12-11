@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
         alias: [
             {
                 find: 'assets',
-                replacement: path.resolve(__dirname, 'client/assets')
+                replacement: path.resolve(import.meta.dirname, 'client/assets')
             }
         ]
     },
@@ -45,13 +45,20 @@ export default defineConfig(({ mode }) => ({
             process.env.VITE_VERSION || process.env.VERSION || 'development'
         )
     },
+    server: {
+        watch: {
+            // Watching the tens of thousands of card images delays dev startup by minutes
+            ignored: ['**/public/img/**']
+        }
+    },
     build: {
-        cssMinify: 'lightningcss',
         sourcemap: true,
         outDir: 'dist',
         emptyOutDir: true,
-        rollupOptions: {
-            input: path.resolve(__dirname, 'index.html')
+        // The server serves public/ directly, and copying it would duplicate the card images
+        copyPublicDir: false,
+        rolldownOptions: {
+            input: path.resolve(import.meta.dirname, 'index.html')
         }
     },
     publicDir: 'public'
