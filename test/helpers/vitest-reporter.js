@@ -3,7 +3,7 @@
  * Displays a running tally of files and tests, delegates failure output to DefaultReporter.
  */
 
-import { DefaultReporter } from 'vitest/reporters';
+import { DefaultReporter } from 'vitest/node';
 
 export default class CustomReporter extends DefaultReporter {
     constructor(options) {

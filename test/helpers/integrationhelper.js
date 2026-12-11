@@ -263,15 +263,19 @@ expect.extend(customMatchers);
 // 1. addEqualityTesters: short-circuit equality with reference identity for
 //    these classes. Two Cards are equal iff they are the same instance —
 //    deep-equal of Card fields is meaningless and ruinously expensive.
-// 2. addSnapshotSerializer: render them as short identifiers in any
-//    serialized output (assertion diffs, snapshots) instead of recursing.
+// 2. Print them as short identifiers in diffs, messages and snapshots.
+//    Vitest's printers use a fixed pretty-format plugin list with no extension
+//    hook, but its AsymmetricMatcher plugin prints anything whose $$typeof is
+//    the matcher symbol via toAsymmetricMatcher(). Equality only treats objects
+//    with an asymmetricMatch method as matchers, so comparisons are unaffected.
 const Card = require('../../server/game/Card.js');
 const Player = require('../../server/game/player.js');
 const Game = require('../../server/game/game.js');
 
+const isGameObject = (v) => v instanceof Card || v instanceof Player || v instanceof Game;
+
 expect.addEqualityTesters([
     function gameObjectIdentityTester(a, b) {
-        const isGameObject = (v) => v instanceof Card || v instanceof Player || v instanceof Game;
         if (isGameObject(a) || isGameObject(b)) {
             return a === b;
         }
@@ -279,47 +283,25 @@ expect.addEqualityTesters([
     }
 ]);
 
-expect.addSnapshotSerializer({
-    test: (val) => val instanceof Card || val instanceof Player || val instanceof Game,
-    serialize: (val) => {
-        if (val instanceof Card) {
-            return `Card(${val.name}${val.location ? ' @ ' + val.location : ''})`;
-        }
-        if (val instanceof Player) {
-            return `Player(${val.name})`;
-        }
-        return 'Game';
-    }
-});
-
-// `addSnapshotSerializer` only affects snapshot matchers (toMatchSnapshot
-// etc.) — assertion-failure diffs go through @vitest/utils' diff.js, which
-// uses a fixed pretty-format plugin list with no extension hook. To prevent
-// failure diffs from recursing through the entire game object graph (and
-// blowing the heap when a `toEqual` against e.g. `cardsInPlay` fails), we
-// install our serializer by wrapping one of the existing plugin references
-// imported from @vitest/pretty-format. The plugin objects are shared by
-// reference with diff.js's PLUGINS array, so mutating their `test`/
-// `serialize` methods here is observed by both diff and snapshot paths.
-const prettyFormatPlugins = require('@vitest/pretty-format').plugins;
-const isGameObject = (v) => v instanceof Card || v instanceof Player || v instanceof Game;
-const serializeGameObject = (val) => {
-    if (val instanceof Card) {
-        return `Card(${val.name}${val.location ? ' @ ' + val.location : ''})`;
-    }
-    if (val instanceof Player) {
-        return `Player(${val.name})`;
-    }
-    return 'Game';
+const printAs = {
+    Card: (card) => `Card(${card.name}${card.location ? ' @ ' + card.location : ''})`,
+    Player: (player) => `Player(${player.name})`,
+    Game: () => 'Game'
 };
-const targetPlugin = prettyFormatPlugins.AsymmetricMatcher;
-if (!targetPlugin.__keytekiWrapped) {
-    const originalTest = targetPlugin.test.bind(targetPlugin);
-    const originalSerialize = targetPlugin.serialize.bind(targetPlugin);
-    targetPlugin.test = (val) => isGameObject(val) || originalTest(val);
-    targetPlugin.serialize = (val, ...rest) =>
-        isGameObject(val) ? serializeGameObject(val) : originalSerialize(val, ...rest);
-    targetPlugin.__keytekiWrapped = true;
+for (const [cls, print] of [
+    [Card, printAs.Card],
+    [Player, printAs.Player],
+    [Game, printAs.Game]
+]) {
+    Object.defineProperties(cls.prototype, {
+        $$typeof: { value: Symbol.for('jest.asymmetricMatcher'), configurable: true },
+        toAsymmetricMatcher: {
+            value() {
+                return print(this);
+            },
+            configurable: true
+        }
+    });
 }
 
 beforeEach(function () {
