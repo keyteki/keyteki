@@ -297,7 +297,7 @@ class PlayerInteractionWrapper {
     }
 
     get currentButtons() {
-        const buttons = this.currentPrompt().buttons;
+        const buttons = this.currentPrompt().buttons.filter((button) => !button.disabled);
         return buttons.map((button) => this.replaceLocalizedValues(button));
     }
 
@@ -463,6 +463,7 @@ class PlayerInteractionWrapper {
         const currentPrompt = this.player.currentPrompt();
         const promptButtons = currentPrompt.buttons.filter(
             (button) =>
+                !button.disabled &&
                 this.replaceLocalizedValues(button).toString().toLowerCase() === text.toLowerCase()
         );
 

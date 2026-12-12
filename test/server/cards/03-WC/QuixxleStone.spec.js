@@ -32,6 +32,18 @@ describe('Quixxle Stone', function () {
             expect(this.player1.inPlay).not.toContain(this.rotgrub);
         });
 
+        it('asks before discarding a creature that cannot be played, showing Play disabled', function () {
+            this.player1.play(this.malison);
+            this.player1.clickCard(this.shooler);
+            expect(this.shooler.location).toBe('hand');
+            expect(this.player1.currentPrompt().buttons).toContainEqual(
+                expect.objectContaining({ text: 'Play this creature', disabled: true })
+            );
+            this.player1.clickPrompt('Discard this card');
+            expect(this.shooler.location).toBe('discard');
+            expect(this.player1).isReadyToTakeAction();
+        });
+
         it('equal amount of creatures in play, can play a creature', function () {
             this.player1.play(this.shooler);
             expect(this.player1.inPlay.length).toBe(2);

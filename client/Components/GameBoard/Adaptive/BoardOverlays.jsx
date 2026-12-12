@@ -14,6 +14,7 @@ import UserAvatar from '../../Site/UserAvatar';
 import { formatTime, timeOf } from '../clockTime';
 import { canShowDeckName } from '../gameboardUtils';
 import { KeyImages } from '../Keys';
+import TypingNote from '../TypingNote';
 import { textOf } from '../usePromptActions';
 import { useLayoutMode } from './useBoardLayout';
 
@@ -377,6 +378,7 @@ const Over = ({ players, me, portrait, game, question, buttons, onButtonClick, o
                     {t('View the board')}
                 </OverlayButton>
             </div>
+            <TypingNote className='text-ink [text-shadow:0_1px_4px_#000]' />
             <button
                 type='button'
                 onClick={requestLeave}

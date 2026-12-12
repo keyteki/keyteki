@@ -5,7 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import { gameSendMessage } from '../../redux/socketActions';
+import { gameSendMessage, gameTyping } from '../../redux/socketActions';
 import CardBack from '../Decks/CardBack';
 import CardZoom from './CardZoom';
 import CarriedCard from './CarriedCard';
@@ -447,6 +447,15 @@ const Board = ({ cards, currentGame, user }) => {
         sendGameMessage('chat', message);
     };
 
+    const typingSentAt = useRef(0);
+    const onChatTyping = useCallback(() => {
+        const now = Date.now();
+        if (now - typingSentAt.current > 2000) {
+            typingSentAt.current = now;
+            dispatch(gameTyping());
+        }
+    }, [dispatch]);
+
     const onClickTide = () => {
         sendGameMessage('clickTide');
     };
@@ -739,6 +748,7 @@ const Board = ({ cards, currentGame, user }) => {
             onCardMouseOut={cardHoverStore.clearOnceMoved}
             onCardMouseOver={cardHoverStore.show}
             onSendChat={sendChatMessage}
+            onTyping={onChatTyping}
             muted={spectating && currentGame.muteSpectators}
             inputRef={chatInputRef}
             onUnreadChange={setNewMessages}

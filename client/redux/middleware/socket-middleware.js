@@ -9,6 +9,7 @@ import {
     gameCloseRequested,
     gameConnectRequested,
     gameSendMessage,
+    gameTyping,
     lobbyAuthenticateRequested,
     lobbyConnectRequested,
     lobbyDisconnectRequested,
@@ -21,6 +22,7 @@ import { setAuthTokens } from '../slices/authSlice';
 import { createGameChannel } from './gameChannel';
 import { createSocketAuth } from '../refreshAuthToken';
 import { addClockSample, dropClockSamples, resetClockSync } from '../../clockSync';
+import { typingStore } from '../../Components/GameBoard/typingStore';
 
 let lobbySocket;
 let gameSocket;
@@ -339,6 +341,7 @@ export const socketMiddleware = (store) => (next) => (action) => {
             gameState = undefined;
             resyncing = false;
             gameChannel.reset();
+            typingStore.reset();
             const closed =
                 reason === 'io client disconnect' ||
                 socket.gameClosing ||
@@ -395,6 +398,12 @@ export const socketMiddleware = (store) => (next) => (action) => {
             receiveGameState(patched);
         });
 
+        on(socket, 'typing', (name) => {
+            if (typeof name === 'string') {
+                typingStore.note(name);
+            }
+        });
+
         on(socket, 'cleargamestate', () => {
             const currentState = store.getState();
             // The game socket's `cleargamestate` for a finished game can arrive
@@ -442,6 +451,10 @@ export const socketMiddleware = (store) => (next) => (action) => {
         gameSocket.disconnect();
         store.dispatch(gamesActions.socketReconnecting());
         gameSocket.connect();
+    }
+
+    if (gameTyping.match(action) && gameSocket?.connected) {
+        gameSocket.volatile.emit('typing');
     }
 
     if (gameSendMessage.match(action)) {

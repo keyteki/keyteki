@@ -28,6 +28,8 @@ const ChatArea = forwardRef(function ChatArea(
         maxInputLength,
         mentionNames,
         onUnreadMessagesChange = () => {},
+        onTyping,
+        status,
         inputRef: inputRefProp,
         glide = false
     },
@@ -170,6 +172,9 @@ const ChatArea = forwardRef(function ChatArea(
     };
 
     const onValueChange = (value) => {
+        if (value.trim()) {
+            onTyping?.();
+        }
         setMessage(value);
         setCaret(inputRef.current?.selectionStart ?? value.length);
     };
@@ -183,6 +188,7 @@ const ChatArea = forwardRef(function ChatArea(
             >
                 {messageCount > 0 ? children : noMessagesLabel}
             </div>
+            {status}
             <div className='relative'>
                 {suggestions.length > 0 ? (
                     <ul

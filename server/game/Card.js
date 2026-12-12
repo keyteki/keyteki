@@ -6,6 +6,7 @@ const EffectSource = require('./EffectSource.js');
 const TriggeredAbility = require('./triggeredability');
 
 const DiscardAction = require('./BaseActions/DiscardAction');
+const BasePlayAction = require('./BaseActions/BasePlayAction');
 const PlayAction = require('./BaseActions/PlayAction');
 const PlayCreatureAction = require('./BaseActions/PlayCreatureAction');
 const PlayArtifactAction = require('./BaseActions/PlayArtifactAction');
@@ -1284,7 +1285,11 @@ class Card extends EffectSource {
             return false;
         } else if (legalActions.length === 1) {
             const action = legalActions[0];
-            if (!this.game.activePlayer.optionSettings.confirmOneClick || ignoreHouse) {
+            if (
+                ignoreHouse ||
+                (!this.game.activePlayer.optionSettings.confirmOneClick &&
+                    !(action instanceof DiscardAction))
+            ) {
                 const context = action.createContext(player);
                 context.ignoreHouse = ignoreHouse;
                 this.game.resolveAbility(context);
@@ -1312,6 +1317,20 @@ class Card extends EffectSource {
             context.ignoreHouse = ignoreHouse;
             this.game.resolveAbility(context);
         });
+        // Play stays in its usual place, disabled, so a player who can only discard doesn't press Discard by habit
+        const blockedPlays = ignoreHouse
+            ? []
+            : this.getActions().filter(
+                  (action) =>
+                      action instanceof BasePlayAction &&
+                      !legalActions.some((legal) => legal.title === action.title)
+              );
+        if (blockedPlays.length > 0) {
+            choices = blockedPlays
+                .map((action) => ({ text: action.title, disabled: true }))
+                .concat(choices);
+            handlers = blockedPlays.map(() => () => true).concat(handlers);
+        }
         if (!ignoreHouse) {
             choices = choices.concat('Cancel');
             handlers = handlers.concat(() => true);

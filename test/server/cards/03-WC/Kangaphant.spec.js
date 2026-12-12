@@ -27,6 +27,15 @@ describe('Kangaphant', function () {
             expect(this.mightyTiger.location).toBe('discard');
         });
 
+        it('should name Kangaphant in the message for the gained ability', function () {
+            this.player1.reap(this.dustPixie);
+            expect(this.getChatLogs(5)).toContain(
+                'player1 uses Dust Pixie to destroy Dust Pixie (gained from Kangaphant)'
+            );
+            this.player1.reap(this.kangaphant);
+            expect(this.getChatLogs(5)).toContain('player1 uses Kangaphant to destroy Kangaphant');
+        });
+
         it('should end if Kangaphant is destroyed', function () {
             this.player1.reap(this.kangaphant);
             this.player1.reap(this.snufflegator);
