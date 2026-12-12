@@ -6,6 +6,7 @@ const { EVENTS } = require('../Events/types');
 class NoCostsAbilityResolver extends AbilityResolver {
     initialise() {
         this.pipeline.initialise([
+            new SimpleStep(this.game, () => this.checkForLoop()),
             new SimpleStep(this.game, () => this.createSnapshot()),
             new SimpleStep(this.game, () => this.resolveTargets()),
             new SimpleStep(this.game, () => this.initiateAbility()),

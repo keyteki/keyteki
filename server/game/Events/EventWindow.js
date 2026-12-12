@@ -111,6 +111,12 @@ class EventWindow extends BaseStepWithPipeline {
     }
 
     checkGameState() {
+        if (this.forceGameStateCheck) {
+            this.forceGameStateCheck = false;
+            this.game.checkGameState(true);
+            return;
+        }
+
         const events = this.event.getSimultaneousEvents();
         if (!events.every((event) => event.noGameStateCheck)) {
             this.game.checkGameState(events.some((event) => event.handler));

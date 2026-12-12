@@ -18,6 +18,7 @@ const ActionWindow = require('./gamesteps/main/actionwindow');
 const ReadyPhase = require('./gamesteps/ReadyPhase');
 const DrawPhase = require('./gamesteps/draw/drawphase');
 const SimpleStep = require('./gamesteps/simplestep');
+const LoopGuard = require('./LoopGuard');
 const MenuPrompt = require('./gamesteps/menuprompt');
 const HandlerMenuPrompt = require('./gamesteps/handlermenuprompt');
 const SelectCardPrompt = require('./gamesteps/selectcardprompt');
@@ -61,6 +62,7 @@ class Game extends EventEmitter {
         this.currentEventWindow = null;
         this.currentPhase = '';
         this.effectEngine = new EffectEngine(this);
+        this.loopGuard = new LoopGuard(this);
         this.gameChat = new GameChat(this);
         this.gameFormat = details.gameFormat;
         this.gamePrivate = details.gamePrivate;
@@ -1450,12 +1452,23 @@ class Game extends EventEmitter {
             }
 
             // destroy any creatures who have damage greater than equal to their power
-            const creaturesToDestroy = this.creaturesInPlay.filter(
-                (card) =>
-                    card.type === 'creature' &&
-                    (card.power <= 0 || card.damage >= card.power) &&
-                    !card.moribund
-            );
+            const destructionWindow = this.currentDestructionWindow;
+            const creaturesToDestroy = this.creaturesInPlay.filter((card) => {
+                if (
+                    card.type !== 'creature' ||
+                    (card.power > 0 && card.damage < card.power) ||
+                    card.moribund
+                ) {
+                    return false;
+                }
+
+                if (destructionWindow?.isDestroying(card)) {
+                    destructionWindow.deferGameStateCheck();
+                    return false;
+                }
+
+                return true;
+            });
             if (creaturesToDestroy.length > 0) {
                 this.actions.destroy().resolve(creaturesToDestroy, this.getFrameworkContext());
             }

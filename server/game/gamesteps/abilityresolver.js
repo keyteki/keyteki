@@ -15,6 +15,7 @@ class AbilityResolver extends BaseStepWithPipeline {
     initialise() {
         this.pipeline.initialise([
             new SimpleStep(this.game, () => this.checkResolutionCondition()),
+            new SimpleStep(this.game, () => this.checkForLoop()),
             new SimpleStep(this.game, () => this.createSnapshot()),
             new SimpleStep(this.game, () => this.payCostsThatCanFail()),
             new SimpleStep(this.game, () => this.payCosts()),
@@ -34,6 +35,14 @@ class AbilityResolver extends BaseStepWithPipeline {
         if (resolutionCondition && !resolutionCondition(this.context)) {
             this.cancelled = true;
         }
+    }
+
+    checkForLoop() {
+        if (this.cancelled) {
+            return;
+        }
+
+        this.game.loopGuard.checkResolution(this.context, () => (this.cancelled = true));
     }
 
     createSnapshot() {

@@ -51,4 +51,30 @@ describe('Necromorph', function () {
             expect(this.necromorph.location).toBe('discard');
         });
     });
+
+    describe('at 0 power', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'staralliance',
+                    hand: ['essence-entangler']
+                },
+                player2: {
+                    inPlay: ['hunting-witch', 'necromorph', 'troll']
+                }
+            });
+            this.necromorph.addToken('amber', 5);
+            this.player1.playUpgrade(this.essenceEntangler, this.necromorph);
+        });
+
+        it('destroys each neighbor in turn, then itself', function () {
+            this.player1.clickCard(this.huntingWitch);
+            expect(this.huntingWitch.location).toBe('discard');
+            expect(this.necromorph.location).toBe('play area');
+            this.player1.clickCard(this.troll);
+            expect(this.troll.location).toBe('discard');
+            expect(this.necromorph.location).toBe('discard');
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
 });

@@ -34,6 +34,24 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         this.lockedInChoices = [];
     }
 
+    // Includes cards whose destruction was replaced, so a card still at 0 power
+    // is destroyed again only once this window has closed
+    isDestroying(card) {
+        let rootEvent = this.eventWindow.event;
+        while (rootEvent.parentEvent) {
+            rootEvent = rootEvent.parentEvent;
+        }
+
+        return (
+            rootEvent.getChildEvents().some((event) => event.card === card) ||
+            [...this.batchedDestroyEvents].some((event) => event.card === card)
+        );
+    }
+
+    deferGameStateCheck() {
+        this.eventWindow.forceGameStateCheck = true;
+    }
+
     addChoice(context) {
         if (this.acceptsChoice(context)) {
             super.addChoice(context);

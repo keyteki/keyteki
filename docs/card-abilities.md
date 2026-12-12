@@ -146,6 +146,10 @@ Triggered abilities that activate when the card is destroyed. These are implemen
 - Every card tagged for destruction stays on the board until the whole batch resolves
 - Cascaded cards' own `Destroyed:` abilities are queued as additional orderable choices in the same window
 
+**Replaced destructions and state checks.** A card whose destruction is replaced (e.g. Necromorph, Reassembling Automaton) is not destroyed again by the 0-power or lethal-damage check until its destruction window closes. The check runs again once the window has closed, so a card still at 0 power is destroyed again then, after the replacement (such as destroying a neighbor instead) has finished.
+
+**Infinite loops.** If one ability resolves more than 25 times for the same card within a single action, `LoopGuard` treats it as an infinite loop and follows the rulebook: the active player chooses how many more times it resolves, then the loop stops. A card in play whose ability was part of the loop is put in its owner's discard pile without being destroyed. If more than one such card is in play, the active player chooses which.
+
 **Lock-in semantics.** A card's `Destroyed:` triggers are captured at the moment it is tagged for destruction. Abilities granted _after_ tagging (e.g. via a persistent effect that becomes eligible mid-window) do **not** retroactively trigger on already-tagged cards. This prevents dynamically-granted `Destroyed:` abilities from picking up cards that didn't have those abilities at tagging time.
 
 Implications for card implementations:
