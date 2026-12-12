@@ -103,7 +103,7 @@ const NewGame = ({
     });
 
     const initialValues = {
-        name: recent[0] ?? defaultName,
+        name: quickJoin ? defaultName : (recent[0] ?? defaultName),
         password: '',
         requirePassword: false,
         allowBots: !quickJoin || localStorage.getItem(AllowBotsKey) !== 'false',

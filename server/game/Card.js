@@ -1326,10 +1326,26 @@ class Card extends EffectSource {
                       !legalActions.some((legal) => legal.title === action.title)
               );
         if (blockedPlays.length > 0) {
-            choices = blockedPlays
-                .map((action) => ({ text: action.title, disabled: true }))
-                .concat(choices);
-            handlers = blockedPlays.map(() => () => true).concat(handlers);
+            const legal = legalActions.map((action, index) => ({
+                title: action.title,
+                choice: choices[index],
+                handler: handlers[index]
+            }));
+            const ordered = this.getActions().flatMap((action) => {
+                if (blockedPlays.some((blocked) => blocked.title === action.title)) {
+                    return [
+                        {
+                            choice: { text: action.title, disabled: true },
+                            handler: () => true
+                        }
+                    ];
+                }
+                const index = legal.findIndex((entry) => entry.title === action.title);
+                return index < 0 ? [] : legal.splice(index, 1);
+            });
+            ordered.push(...legal);
+            choices = ordered.map((entry) => entry.choice);
+            handlers = ordered.map((entry) => entry.handler);
         }
         if (!ignoreHouse) {
             choices = choices.concat('Cancel');
