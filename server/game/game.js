@@ -1022,6 +1022,7 @@ class Game extends EventEmitter {
 
         // Reset inactivity tracking for the new turn
         this.forcePassAvailable = false;
+        this.loopGuard.reset();
 
         // Give the active player a fresh timestamp so they aren't immediately
         // flagged — unless they were already force-passed (inactive), in which
@@ -1503,6 +1504,7 @@ class Game extends EventEmitter {
     }
 
     raiseEndRoundEvent() {
+        this.loopGuard.reset();
         this.raiseEvent(EVENTS.onTurnEnd, { player: this.activePlayer }, () => {
             this.endRound();
         });

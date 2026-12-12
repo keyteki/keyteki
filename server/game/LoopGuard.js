@@ -7,7 +7,7 @@ const ExtraResolutionChoices = [0, 1, 5, 10, 50, 100];
  * play to its owner's discard pile without being destroyed.
  *
  * A loop can't be known in advance, so an ability resolving more than
- * LoopThreshold times for the same card within one action is treated as one.
+ * LoopThreshold times for the same card within one action, or one step of the turn, is treated as one.
  */
 class LoopGuard {
     constructor(game) {
