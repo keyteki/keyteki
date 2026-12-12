@@ -202,8 +202,14 @@ const GameChat = ({
     }, [filter, shown.length]);
 
     const lastChat = useMemo(() => messages.findLast(isChatMessage), [messages]);
+    // Keyed on id, as a full game state rebuilds every message object
+    const lastChatId = useRef(lastChat?.id);
     useEffect(() => {
-        const sender = Object.values(lastChat?.message ?? {}).find(
+        if (!lastChat || lastChat.id === lastChatId.current) {
+            return;
+        }
+        lastChatId.current = lastChat.id;
+        const sender = Object.values(lastChat.message ?? {}).find(
             (fragment) => fragment?.argType === 'player'
         );
         if (sender) {
