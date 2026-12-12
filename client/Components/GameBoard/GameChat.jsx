@@ -1,4 +1,4 @@
-import { faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faClock, faCopy } from '@fortawesome/free-solid-svg-icons';
 import { Tabs, toast } from '@heroui/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -9,8 +9,11 @@ import Button from '../Site/Button';
 import ChatArea from '../Site/ChatArea';
 import { isChatMessage } from './chatMessages';
 import Messages from './Messages';
+import TypingNote from './TypingNote';
+import { typingStore } from './typingStore';
 
 const filterKey = 'gameChatFilter';
+const timesKey = 'gameChatTimes';
 const swipeDistance = 60;
 
 const closesUpwards = () =>
@@ -117,6 +120,28 @@ const savedFilter = () => {
     }
 };
 
+const savedTimes = () => {
+    try {
+        return localStorage.getItem(timesKey) === 'on';
+    } catch {
+        return false;
+    }
+};
+
+const logText = (panel) =>
+    [...panel.querySelectorAll('[data-log-row]')]
+        .map((row) => {
+            const lines = (row.querySelector('[data-log-text]') ?? row).innerText
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean);
+            const text = row.hasAttribute('data-log-sender')
+                ? `${lines[0]}: ${lines.slice(1).join(' ')}`
+                : lines.join(' ');
+            return row.dataset.time ? `${row.dataset.time} ${text}` : text;
+        })
+        .join('\n');
+
 const tabClass = 'whitespace-nowrap px-3 text-sm';
 
 const GameChat = ({
@@ -124,6 +149,7 @@ const GameChat = ({
     onToggle,
     messages,
     onSendChat,
+    onTyping,
     muted,
     className,
     inputRef,
@@ -153,6 +179,15 @@ const GameChat = ({
             // Remembering the choice is a nicety
         }
     };
+    const [showTimes, setShowTimes] = useState(savedTimes);
+    const toggleTimes = () => {
+        setShowTimes(!showTimes);
+        try {
+            localStorage.setItem(timesKey, showTimes ? 'off' : 'on');
+        } catch {
+            // Remembering the choice is a nicety
+        }
+    };
 
     const chatCount = useMemo(() => messages.filter(isChatMessage).length, [messages]);
     const shown = useMemo(
@@ -165,6 +200,22 @@ const GameChat = ({
     useEffect(() => {
         shownBefore.current = { filter, count: shown.length };
     }, [filter, shown.length]);
+
+    const lastChat = useMemo(() => messages.findLast(isChatMessage), [messages]);
+    // Keyed on id, as a full game state rebuilds every message object
+    const lastChatId = useRef(lastChat?.id);
+    useEffect(() => {
+        if (!lastChat || lastChat.id === lastChatId.current) {
+            return;
+        }
+        lastChatId.current = lastChat.id;
+        const sender = Object.values(lastChat.message ?? {}).find(
+            (fragment) => fragment?.argType === 'player'
+        );
+        if (sender) {
+            typingStore.stop(sender.name);
+        }
+    }, [lastChat]);
 
     const [seen, setSeen] = useState(chatCount);
     useEffect(() => {
@@ -180,7 +231,7 @@ const GameChat = ({
     const writeChatToClipboard = useCallback(() => {
         if (messagePanel.current && navigator.clipboard?.writeText) {
             navigator.clipboard
-                .writeText(messagePanel.current.innerText)
+                .writeText(logText(messagePanel.current))
                 .then(() => toast.success(t('Game log copied')))
                 .catch(() => toast.danger(t('The game log could not be copied')));
         } else {
@@ -228,6 +279,18 @@ const GameChat = ({
                             >
                                 <Icon icon={faCopy} />
                             </Button>
+                            <Button
+                                aria-label={t('Show times')}
+                                aria-pressed={showTimes}
+                                title={t('Show times')}
+                                isIconOnly
+                                size='sm'
+                                variant='ghost'
+                                className={showTimes ? 'text-gold' : 'text-ink-dim'}
+                                onPress={toggleTimes}
+                            >
+                                <Icon icon={faClock} />
+                            </Button>
                             <Tabs
                                 selectedKey={filter}
                                 onSelectionChange={(key) => chooseFilter(String(key))}
@@ -261,6 +324,8 @@ const GameChat = ({
                             isOpen={isOpen}
                             messageCount={shown.length}
                             onSendMessage={onSendChat}
+                            onTyping={muted ? undefined : onTyping}
+                            status={<TypingNote className='px-3 pb-1 text-ink-faint' />}
                             isInputDisabled={muted}
                             placeholder={placeholder}
                             inputRef={inputRef}
@@ -268,6 +333,7 @@ const GameChat = ({
                         >
                             <Messages
                                 messages={shown}
+                                showTimes={showTimes}
                                 arriveFrom={arriveFrom}
                                 onCardMouseOver={onCardMouseOver}
                                 onCardMouseOut={onCardMouseOut}

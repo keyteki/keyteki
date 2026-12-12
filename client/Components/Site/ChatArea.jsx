@@ -28,6 +28,8 @@ const ChatArea = forwardRef(function ChatArea(
         maxInputLength,
         mentionNames,
         onUnreadMessagesChange = () => {},
+        onTyping,
+        status,
         inputRef: inputRefProp,
         glide = false
     },
@@ -170,6 +172,9 @@ const ChatArea = forwardRef(function ChatArea(
     };
 
     const onValueChange = (value) => {
+        if (value.trim()) {
+            onTyping?.();
+        }
         setMessage(value);
         setCaret(inputRef.current?.selectionStart ?? value.length);
     };
@@ -225,6 +230,7 @@ const ChatArea = forwardRef(function ChatArea(
                         </button>
                     )
                 )}
+                {status}
                 <TextAreaField
                     className={
                         typeof classNamesProp?.input === 'string' ? classNamesProp.input : undefined

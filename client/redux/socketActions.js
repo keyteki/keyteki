@@ -17,6 +17,7 @@ export const gameConnectRequested = createAction('game/connectRequested', (url, 
     payload: { url, name }
 }));
 export const gameCloseRequested = createAction('game/closeRequested');
+export const gameTyping = createAction('game/typing');
 export const gameSendMessage = createAction('game/sendMessage', (message, ...args) => ({
     payload: { message, args }
 }));

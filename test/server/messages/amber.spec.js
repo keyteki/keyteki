@@ -206,7 +206,7 @@ describe('Amber Messages', function () {
             expect(this.player1).isReadyToTakeAction();
             expect(this).toHaveAllChatMessagesBe([
                 'player1 uses Dextre to reap with Dextre',
-                'player1 uses Dextre to transfer 1 amber from player1'
+                'player1 uses Dextre to transfer 1 amber from player1 (gained from Cap Reigns)'
             ]);
         });
     });

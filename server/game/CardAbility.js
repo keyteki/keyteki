@@ -84,6 +84,11 @@ class CardAbility extends ThenAbility {
             message += `{${i}}`;
         }
 
+        if (this.grantedBy) {
+            message += ` (gained from {${messageArgs.length}})`;
+            messageArgs = [...messageArgs, this.grantedBy];
+        }
+
         if (this.properties.effectAlert) {
             this.game.addAlert('bell', message, ...messageArgs);
         } else {

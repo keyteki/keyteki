@@ -1,6 +1,7 @@
 import { Button } from '@heroui/react';
 import { Formik } from 'formik';
-import React from 'react';
+import classNames from 'classnames';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import * as yup from 'yup';
@@ -19,6 +20,37 @@ import GameTypes from './GameTypes';
 
 const GameNameMaxLength = 64;
 const AllowBotsKey = 'allowBotOpponents';
+const RecentNamesKey = 'recentGameNames';
+const RecentNamesCount = 5;
+
+const recentNames = () => {
+    try {
+        const names = JSON.parse(localStorage.getItem(RecentNamesKey) || '[]');
+        return Array.isArray(names) ? names.filter((name) => typeof name === 'string') : [];
+    } catch {
+        return [];
+    }
+};
+
+const rememberName = (name, defaultName) => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === defaultName) {
+        return;
+    }
+    try {
+        localStorage.setItem(
+            RecentNamesKey,
+            JSON.stringify(
+                [trimmed, ...recentNames().filter((other) => other !== trimmed)].slice(
+                    0,
+                    RecentNamesCount
+                )
+            )
+        );
+    } catch {
+        // Remembering names is a nicety
+    }
+};
 
 /**
  * @typedef NewGameProps
@@ -50,6 +82,8 @@ const NewGame = ({
     const username = useSelector((state) => state.account.user?.username);
     const { t } = useTranslation();
     const dispatch = useDispatch();
+    const [recent] = useState(recentNames);
+    const defaultName = `${username}'s game`;
 
     const schema = yup.object({
         name: yup
@@ -69,7 +103,7 @@ const NewGame = ({
     });
 
     const initialValues = {
-        name: `${username}'s game`,
+        name: quickJoin ? defaultName : (recent[0] ?? defaultName),
         password: '',
         requirePassword: false,
         allowBots: !quickJoin || localStorage.getItem(AllowBotsKey) !== 'false',
@@ -132,6 +166,8 @@ const NewGame = ({
                     } else {
                         if (quickJoin) {
                             localStorage.setItem(AllowBotsKey, String(values.allowBots));
+                        } else {
+                            rememberName(values.name, defaultName);
                         }
 
                         dispatch(
@@ -176,19 +212,50 @@ const NewGame = ({
                             </p>
                         )}
                         {!quickJoin && !tournament && (
-                            <Field
-                                label={t('Name')}
-                                className='max-w-xl'
-                                maxLength={GameNameMaxLength}
-                                endContent={
-                                    <span className='text-xs tabular-nums text-ink-faint'>
-                                        {GameNameMaxLength - formProps.values.name.length}
-                                    </span>
-                                }
-                                {...formProps.getFieldProps('name')}
-                                isInvalid={!!(formProps.touched.name && formProps.errors.name)}
-                                errorMessage={formProps.errors.name}
-                            />
+                            <div className='flex max-w-xl flex-col gap-2'>
+                                <Field
+                                    label={t('Name')}
+                                    className='max-w-xl'
+                                    maxLength={GameNameMaxLength}
+                                    endContent={
+                                        <span className='text-xs tabular-nums text-ink-faint'>
+                                            {GameNameMaxLength - formProps.values.name.length}
+                                        </span>
+                                    }
+                                    {...formProps.getFieldProps('name')}
+                                    isInvalid={!!(formProps.touched.name && formProps.errors.name)}
+                                    errorMessage={formProps.errors.name}
+                                />
+                                {recent.length > 0 && (
+                                    <div className='flex flex-wrap items-center gap-1.5'>
+                                        <span className='text-xs text-ink-faint'>
+                                            {t('Recent')}
+                                        </span>
+                                        {[...recent, defaultName]
+                                            .filter(
+                                                (name, index, all) => all.indexOf(name) === index
+                                            )
+                                            .map((name) => (
+                                                <button
+                                                    key={name}
+                                                    type='button'
+                                                    aria-pressed={formProps.values.name === name}
+                                                    onClick={() =>
+                                                        formProps.setFieldValue('name', name)
+                                                    }
+                                                    className={classNames(
+                                                        'max-w-full truncate rounded-full border px-3 py-0.5 text-sm transition-colors duration-150',
+                                                        formProps.values.name === name
+                                                            ? 'border-gold-line bg-action-wash text-ink'
+                                                            : 'border-edge text-ink-faint hover:text-ink-dim'
+                                                    )}
+                                                >
+                                                    {name}
+                                                </button>
+                                            ))}
+                                    </div>
+                                )}
+                            </div>
                         )}
                         <GameFormats formProps={formProps} />
                         {!tournament && <GameTypes formProps={formProps} />}

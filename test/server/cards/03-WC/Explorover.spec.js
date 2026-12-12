@@ -136,4 +136,30 @@ describe('Explo-rover', function () {
             expect(this.exploRover.parent).toBe(this.dustPixie);
         });
     });
+
+    describe('Explo-rover with no creatures in play', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'staralliance',
+                    hand: ['explo-rover']
+                },
+                player2: {}
+            });
+        });
+
+        it('keeps the disabled upgrade play in its usual place', function () {
+            this.player1.clickCard(this.exploRover);
+            expect(this.player1.currentPrompt().buttons.map((button) => button.text)).toEqual([
+                'Play this creature',
+                'Play this upgrade',
+                'Discard this card',
+                'Cancel'
+            ]);
+            expect(this.player1.currentPrompt().buttons[1].disabled).toBe(true);
+            this.player1.clickPrompt('Play this creature');
+            expect(this.exploRover.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
 });

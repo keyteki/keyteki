@@ -582,6 +582,7 @@ class GameServer {
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
         socket.registerEvent('resync', this.onResync.bind(this));
+        socket.registerEvent('typing', this.onTyping.bind(this));
         ioSocket.on('clock', (reply) => typeof reply === 'function' && reply(Date.now()));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
@@ -620,6 +621,26 @@ class GameServer {
         }
 
         this.sendGameState(game);
+    }
+
+    onTyping(socket) {
+        const game = this.findGameForUser(socket.user.username);
+        const typist = game?.playersAndSpectators[socket.user.username];
+        if (!typist || (game.isSpectator(typist) && game.muteSpectators)) {
+            return;
+        }
+
+        const now = Date.now();
+        if (now - (typist.typingSentAt ?? 0) < 1000) {
+            return;
+        }
+        typist.typingSentAt = now;
+
+        for (const other of Object.values(game.getPlayersAndSpectators())) {
+            if (other !== typist && other.socket && !other.left && !other.disconnectedAt) {
+                other.socket.send('typing', typist.name);
+            }
+        }
     }
 
     // A full state is costly to build, so a socket gets one a second at most, the rest put off rather than lost

@@ -233,10 +233,36 @@ const MessageText = ({ message, compact, onCardMouseOver, onCardMouseOut }) => {
     return format(message);
 };
 
+const timeOf = (message) => {
+    const date = message.date ? new Date(message.date) : null;
+    if (!date || Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return {
+        iso: date.toISOString(),
+        text: date.toLocaleTimeString(undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        })
+    };
+};
+
+const LogTime = ({ time }) => (
+    <time
+        dateTime={time?.iso}
+        className='shrink-0 whitespace-nowrap pt-px text-xs leading-[1.2rem] text-ink-faint tabular-nums'
+    >
+        {time?.text}
+    </time>
+);
+
 const Message = memo(function Message({
     message,
     username,
     compact,
+    showTimes,
     arrive,
     onCardMouseOver,
     onCardMouseOut
@@ -255,24 +281,30 @@ const Message = memo(function Message({
         );
     }
 
+    const time = timeOf(message);
+    const row = { 'data-log-row': '', 'data-time': time?.text };
+
     if (sender) {
         const text = fragments.slice(fragments.indexOf(sender) + 1);
 
         return (
             <div
+                {...row}
+                data-log-sender=''
                 className={classNames('flex gap-2 py-1 leading-[1.2rem]', {
                     '-mx-2 bg-quiet px-2': sender.name === username,
                     'opacity-60': message.pending,
                     'chat-arrive': arriving
                 })}
             >
+                {showTimes && <LogTime time={time} />}
                 <UserAvatar
                     username={sender.name}
                     avatar={sender.avatar}
                     size='sm'
                     className='mt-0.5 shrink-0'
                 />
-                <div className='min-w-0 flex-1 wrap-break-word'>
+                <div data-log-text='' className='min-w-0 flex-1 wrap-break-word'>
                     <span
                         className={classNames(
                             'block text-sm font-semibold',
@@ -290,14 +322,25 @@ const Message = memo(function Message({
         );
     }
 
+    const rowClass = classNames('wrap-break-word leading-[1.2rem] text-ink-dim', {
+        'opacity-60': message.pending,
+        'chat-arrive': arriving
+    });
+
+    if (!showTimes) {
+        return (
+            <div {...row} data-log-text='' className={rowClass}>
+                <MessageText message={message.message} {...hover} />
+            </div>
+        );
+    }
+
     return (
-        <div
-            className={classNames('wrap-break-word leading-[1.2rem] text-ink-dim', {
-                'opacity-60': message.pending,
-                'chat-arrive': arriving
-            })}
-        >
-            <MessageText message={message.message} {...hover} />
+        <div {...row} className={classNames('flex gap-2', rowClass)}>
+            <LogTime time={time} />
+            <div data-log-text='' className='min-w-0 flex-1'>
+                <MessageText message={message.message} {...hover} />
+            </div>
         </div>
     );
 });
@@ -305,6 +348,7 @@ const Message = memo(function Message({
 const Messages = ({
     messages,
     compact = false,
+    showTimes = false,
     arriveFrom = Infinity,
     onCardMouseOver,
     onCardMouseOut
@@ -319,6 +363,7 @@ const Messages = ({
                     message={message}
                     username={username}
                     compact={compact}
+                    showTimes={showTimes}
                     arrive={index >= arriveFrom}
                     onCardMouseOver={onCardMouseOver}
                     onCardMouseOut={onCardMouseOut}

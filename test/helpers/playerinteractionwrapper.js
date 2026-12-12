@@ -297,7 +297,7 @@ class PlayerInteractionWrapper {
     }
 
     get currentButtons() {
-        const buttons = this.currentPrompt().buttons;
+        const buttons = this.currentPrompt().buttons.filter((button) => !button.disabled);
         return buttons.map((button) => this.replaceLocalizedValues(button));
     }
 
