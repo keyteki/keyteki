@@ -188,7 +188,6 @@ const ChatArea = forwardRef(function ChatArea(
             >
                 {messageCount > 0 ? children : noMessagesLabel}
             </div>
-            {status}
             <div className='relative'>
                 {suggestions.length > 0 ? (
                     <ul
@@ -231,6 +230,7 @@ const ChatArea = forwardRef(function ChatArea(
                         </button>
                     )
                 )}
+                {status}
                 <TextAreaField
                     className={
                         typeof classNamesProp?.input === 'string' ? classNamesProp.input : undefined
