@@ -32,6 +32,18 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         // Snapshot of choices after each resolution. addChoice rejects
         // any (ability, event) pair not in this set.
         this.lockedInChoices = [];
+        // Recorded when tagged, as a replacement (e.g. Necromorph) can change an event's card.
+        // Includes replaced destructions, so a card still at 0 power is destroyed again only
+        // once this window has closed.
+        this.taggedCards = new Set(window.event.getSimultaneousEvents().map((event) => event.card));
+    }
+
+    isDestroying(card) {
+        return this.taggedCards.has(card);
+    }
+
+    deferGameStateCheck() {
+        this.eventWindow.forceGameStateCheck = true;
     }
 
     addChoice(context) {
@@ -82,7 +94,9 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         this.newlyTaggedLeavesPlayEvents.clear();
         if (result) {
             this.game.currentDestructionWindow = null;
+            this.game.closingDestructionWindow = this;
             this.discardAllTaggedCards();
+            this.game.closingDestructionWindow = null;
         }
         return result;
     }
@@ -110,6 +124,7 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
     // window. The card stays in play (tagged for destruction) until discardAllTaggedCards.
     addBatchedDestroyEvent(destroyEvent) {
         this.batchedDestroyEvents.add(destroyEvent);
+        this.taggedCards.add(destroyEvent.card);
     }
 
     // Promote each batched destroy event's leavesPlay sub-event into the
