@@ -42,6 +42,33 @@ describe('Infinite loops', function () {
         });
     });
 
+    describe('cancelling the loop prompt in manual mode', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'mars',
+                    hand: ['plague-wind']
+                },
+                player2: {
+                    inPlay: ['reassembling-automaton', 'troll']
+                }
+            });
+            this.game.manualMode = true;
+            this.player1.play(this.plagueWind);
+            for (let i = 0; i < 25; i++) {
+                this.player1.clickPrompt(i % 2 ? 'Left' : 'Right');
+            }
+        });
+
+        it('asks again on the next resolution', function () {
+            this.player1.clickPrompt('Cancel Prompt');
+            this.player1.clickPrompt('Left');
+            expect(this.player1).toHavePrompt(
+                'Infinite loop: how many more times should it resolve?'
+            );
+        });
+    });
+
     describe("Closed-Door Negotiation with Po's Pixies and Ether Spider", function () {
         beforeEach(function () {
             this.setupTest({

@@ -94,7 +94,9 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         this.newlyTaggedLeavesPlayEvents.clear();
         if (result) {
             this.game.currentDestructionWindow = null;
+            this.game.closingDestructionWindow = this;
             this.discardAllTaggedCards();
+            this.game.closingDestructionWindow = null;
         }
         return result;
     }

@@ -58,6 +58,7 @@ class Game extends EventEmitter {
         this.createdAt = new Date();
         this.currentAbilityWindow = null;
         this.currentActionWindow = null;
+        this.closingDestructionWindow = null;
         this.currentDestructionWindow = null;
         this.currentEventWindow = null;
         this.currentPhase = '';
@@ -1453,7 +1454,8 @@ class Game extends EventEmitter {
             }
 
             // destroy any creatures who have damage greater than equal to their power
-            const destructionWindow = this.currentDestructionWindow;
+            const destructionWindow =
+                this.currentDestructionWindow ?? this.closingDestructionWindow;
             const creaturesToDestroy = this.creaturesInPlay.filter((card) => {
                 if (
                     card.type !== 'creature' ||

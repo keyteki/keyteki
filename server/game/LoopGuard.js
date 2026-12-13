@@ -84,7 +84,10 @@ class LoopGuard {
             })
         });
         this.game.queueSimpleStep(() => {
-            if (entry.count > entry.limit) {
+            if (entry.limit === undefined) {
+                // Prompt cancelled in manual mode: ask again next time round
+                this.loop = null;
+            } else if (entry.count > entry.limit) {
                 this.stopLoop(context, cancel);
             }
         });
