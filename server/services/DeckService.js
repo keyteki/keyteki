@@ -150,7 +150,7 @@ class DeckService {
                     'JOIN "Expansions" e on e."Id" = d."ExpansionId" ' +
                     'LEFT JOIN "DeckStats" ds ON ds."Uuid" = d."Uuid" ' +
                     'WHERE d."Id" = $1 ',
-                [id]
+                [deckId]
             );
         } catch (err) {
             logger.error(`Failed to retrieve deck: ${id}`, err);
