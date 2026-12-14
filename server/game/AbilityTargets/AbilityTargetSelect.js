@@ -20,7 +20,7 @@ class AbilityTargetSelect extends AbilityTarget {
         const keys = Object.keys(this.properties.choices);
         const key = keys.find((key) => target.name.startsWith(key));
         if (key) {
-            return (context) => context.selects[this.name].choice === key;
+            return (context) => context.selects[this.name]?.choice === key;
         }
         return super.getDependsOnCondition(target);
     }

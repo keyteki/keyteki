@@ -37,5 +37,14 @@ describe('Inspiring Oration', function () {
             expect(this.player1.player.creaturesInPlay[2].name).toBe('Grumpus');
             expect(this.player1).isReadyToTakeAction();
         });
+
+        it('makes no token creatures without a friendly creature to exalt', function () {
+            this.player1.moveCard(this.questorJarta, 'discard');
+            this.player1.play(this.inspiringOration);
+            expect(this.inspiringOration.location).toBe('discard');
+            expect(this.player1.player.creaturesInPlay.length).toBe(0);
+            expect(this.umbra.amber).toBe(0);
+            expect(this.player1).isReadyToTakeAction();
+        });
     });
 });

@@ -1,3 +1,4 @@
+const db = require('../../server/db');
 const DeckService = require('../../server/services/DeckService');
 
 describe('DeckService alliance restricted list', function () {
@@ -105,5 +106,29 @@ describe('DeckService alliance restricted list', function () {
                 600
             )
         ).not.toThrow();
+    });
+});
+
+describe('DeckService getById', function () {
+    afterEach(function () {
+        vi.restoreAllMocks();
+    });
+
+    for (const id of ['import', '1.5', '99999999999', undefined]) {
+        it(`should find no deck for the id ${id}`, async function () {
+            const query = vi
+                .spyOn(db, 'query')
+                .mockRejectedValue(new Error('invalid input syntax'));
+
+            expect(await new DeckService({}, {}).getById(id)).toBeUndefined();
+            expect(query).not.toHaveBeenCalled();
+        });
+    }
+
+    it('should look up a numeric id from a url', async function () {
+        const query = vi.spyOn(db, 'query').mockResolvedValue([]);
+
+        expect(await new DeckService({}, {}).getById('12')).toBeUndefined();
+        expect(query.mock.calls[0][1]).toEqual(['12']);
     });
 });

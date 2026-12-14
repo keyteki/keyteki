@@ -25,7 +25,7 @@ class SiphonMaw extends Card {
             then: () => {
                 const amberLoss = (context) =>
                     Math.min(
-                        context.player.opponent.amber,
+                        context.player.opponent?.amber || 0,
                         context.preThenEvents
                             .filter((event) => !event.cancelled && event.card)
                             .reduce(

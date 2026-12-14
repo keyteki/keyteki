@@ -56,7 +56,7 @@ const PasswordGame = () => {
                     </Button>
                     <Button variant='primary' isPending={isPending} onPress={onJoin}>
                         {isPending && <Spinner color='current' size='sm' />}
-                        {t(passwordJoinType)}
+                        <span className='contents'>{t(passwordJoinType)}</span>
                     </Button>
                 </div>
             }

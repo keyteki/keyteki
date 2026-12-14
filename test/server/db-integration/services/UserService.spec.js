@@ -60,6 +60,26 @@ describe('UserService', function () {
         expect(count).toBeGreaterThan(0);
     });
 
+    it('should activate an unverified user and clear the activation token', async function () {
+        const { id } = await userService.addUser({
+            username: 'Unverified',
+            password: 'hash',
+            email: 'unverified@example.com',
+            registered: new Date(),
+            registerIp: '127.0.0.1',
+            verified: false,
+            activationToken: 'token',
+            activationTokenExpiry: new Date()
+        });
+
+        await userService.activateUser({ id });
+
+        const user = /** @type {any} */ (await userService.getUserById(id));
+        expect(user.verified).toBe(true);
+        expect(user.activationToken).toBeNull();
+        expect(user.activationTokenExpiry).toBeNull();
+    });
+
     describe('custom backgrounds', function () {
         const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 

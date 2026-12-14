@@ -74,6 +74,16 @@ describe('Special Delivery', function () {
         });
     });
 
+    it('should be sacrificed when there are no creatures', function () {
+        this.setupTest({
+            player1: { house: 'shadows', inPlay: ['special-delivery'] },
+            player2: {}
+        });
+        this.player1.useOmni(this.specialDelivery);
+        expect(this.specialDelivery.location).toBe('discard');
+        expect(this.player1).isReadyToTakeAction();
+    });
+
     describe("Special Delivery's ability", function () {
         beforeEach(function () {
             this.setupTest({

@@ -19,7 +19,12 @@ class AllocateCaptureAction extends GameAction {
         const selector = this.getSelector();
 
         const numSteps = this.numSteps || this.numAmber;
-        if (numSteps > 0 && this.amberStep > 0 && selector.getAllLegalTargets(context).length > 0) {
+        if (
+            this.hasPlayerToCaptureFrom(context) &&
+            numSteps > 0 &&
+            this.amberStep > 0 &&
+            selector.getAllLegalTargets(context).length > 0
+        ) {
             context.game.queueStep(
                 new AllocateAmberPrompt(context.game, {
                     amberStep: this.amberStep,
@@ -70,7 +75,15 @@ class AllocateCaptureAction extends GameAction {
 
     hasLegalTarget(context) {
         this.update(context);
-        return (this.numSteps || this.numAmber) > 0 && this.getSelector().hasEnoughTargets(context);
+        return (
+            this.hasPlayerToCaptureFrom(context) &&
+            (this.numSteps || this.numAmber) > 0 &&
+            this.getSelector().hasEnoughTargets(context)
+        );
+    }
+
+    hasPlayerToCaptureFrom(context) {
+        return !!(this.player || context.player.opponent);
     }
 
     getEventArray() {

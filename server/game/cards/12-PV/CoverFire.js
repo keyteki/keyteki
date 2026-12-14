@@ -4,6 +4,7 @@ class CoverFire extends Card {
     // Play: Your opponent loses half of their A (rounding down). Steal 1A.
     setupCardAbilities(ability) {
         this.play({
+            condition: (context) => !!context.player.opponent,
             effect: 'make {1} lose half their amber and steal 1 amber',
             effectArgs: (context) => context.player.opponent,
             gameAction: ability.actions.sequential([

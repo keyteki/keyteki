@@ -128,6 +128,11 @@ class ThenAbility extends BaseAbility {
         const thenContext = thenAbility.createContext(context.player);
         thenContext.preThenEvents = events;
         thenContext.preThenEvent = events[0];
+        // Checked first, as the game actions may rely on what the condition guards against
+        if (!thenAbility.condition(thenContext)) {
+            return;
+        }
+
         const requirementResult = thenAbility.meetsRequirements(thenContext, []);
         if (
             then.alwaysTriggers &&
@@ -142,7 +147,7 @@ class ThenAbility extends BaseAbility {
                     `See docs/card-abilities.md "Pitfall: alwaysTriggers does not bypass legal-target checks".`
             );
         }
-        if (!requirementResult && thenAbility.condition(thenContext)) {
+        if (!requirementResult) {
             this.game.resolveAbility(thenContext);
         }
     }

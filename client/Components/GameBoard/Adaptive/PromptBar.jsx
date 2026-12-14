@@ -59,7 +59,8 @@ const PhaseTrack = ({ phase }) => {
                         title={label}
                     >
                         {index === current && <Gem size={9} />}
-                        {label}
+                        {/* Browser translation moves bare text, and inserting the gem before it then throws */}
+                        <span className='contents'>{label}</span>
                     </li>
                 );
             })}

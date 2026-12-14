@@ -36,6 +36,15 @@ describe('Symposium', function () {
             expect(this.player1).isReadyToTakeAction();
         });
 
+        it('should do nothing when only the opponent has creatures', function () {
+            this.player1.moveCard(this.pelf, 'discard');
+            this.player1.moveCard(this.grumpus, 'discard');
+            this.player1.play(this.symposium);
+            expect(this.symposium.location).toBe('discard');
+            expect(this.troll.amber).toBe(0);
+            expect(this.player1).isReadyToTakeAction();
+        });
+
         it('optionally do nothing after using a token', function () {
             this.player1.play(this.symposium);
             this.player1.clickCard(this.grumpus);

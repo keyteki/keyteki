@@ -8,8 +8,9 @@ class SpareArmCarmine extends Card {
             gameAction: ability.actions.steal((context) => ({
                 amount:
                     context.player.creaturesInPlay.filter((c) => c.hasTrait('mutant')).length >
-                    context.player.opponent.creaturesInPlay.filter((c) => c.hasTrait('mutant'))
-                        .length
+                    (context.player.opponent?.creaturesInPlay || []).filter((c) =>
+                        c.hasTrait('mutant')
+                    ).length
                         ? 2
                         : 1
             }))

@@ -60,5 +60,15 @@ describe('Scooped', function () {
             expect(this.lamindra.location).toBe('play area');
             expect(this.lamindra.amber).toBe(1);
         });
+
+        it('should do nothing when there are no creatures in play', function () {
+            for (const card of [...this.game.creaturesInPlay]) {
+                card.owner.moveCard(card, 'discard');
+            }
+            this.player1.play(this.scooped);
+            expect(this.scooped.location).toBe('discard');
+            expect(this.player2.amber).toBe(2);
+            expect(this.player1).isReadyToTakeAction();
+        });
     });
 });

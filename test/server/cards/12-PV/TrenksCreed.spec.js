@@ -42,5 +42,14 @@ describe("Trenk's Creed", function () {
             expect(this.player2.amber).toBe(3);
             expect(this.player1).isReadyToTakeAction();
         });
+
+        it('should do nothing when the choice is cancelled in manual mode', function () {
+            this.game.manualMode = true;
+            this.player1.play(this.trenkSCreed);
+            this.player1.clickPrompt('Cancel Prompt');
+            expect(this.trenkSCreed.location).toBe('discard');
+            expect(this.player2.amber).toBe(3);
+            expect(this.player1).isReadyToTakeAction();
+        });
     });
 });
