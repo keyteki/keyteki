@@ -751,7 +751,8 @@ export const buildCard = async (
             const artTop = 30;
             const artBottom = 200;
             const artLeft = 30;
-            const artRight = 270;
+            // Accolades run down the right of the art, except on an upgrade, where they are below it
+            const artRight = accolades.length > 0 && card.type !== 'upgrade' ? 230 : 270;
             const artWidth = artRight - artLeft;
             const artHeight = artBottom - artTop;
             const centerX = (artLeft + artRight) / 2;
