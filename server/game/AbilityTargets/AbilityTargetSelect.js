@@ -137,7 +137,8 @@ class AbilityTargetSelect extends AbilityTarget {
                 context: context,
                 source: this.properties.source || context.source,
                 choices: choices,
-                handlers: handlers
+                handlers: handlers,
+                onCancel: () => (targetResults.cancelled = true)
             });
         }
     }

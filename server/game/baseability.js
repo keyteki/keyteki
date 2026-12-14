@@ -110,10 +110,13 @@ class BaseAbility {
 
         if (!this.canPayCosts(context, ignoredRequirements)) {
             return 'cost';
-        } else if (
-            this.checkThenAbilities() ||
-            (this.printedAbility && this.abilityType === 'action')
-        ) {
+        }
+
+        return this.checkCanChangeGameState(context);
+    }
+
+    checkCanChangeGameState(context) {
+        if (this.checkThenAbilities() || (this.printedAbility && this.abilityType === 'action')) {
             return '';
         } else if (
             this.gameAction.length > 0 &&
@@ -190,7 +193,7 @@ class BaseAbility {
         };
         for (const target of this.targets) {
             context.game.queueSimpleStep(() => {
-                if (target.hasLegalTarget(context)) {
+                if (!targetResults.cancelled && target.hasLegalTarget(context)) {
                     target.resolve(context, targetResults);
                 }
             });

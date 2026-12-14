@@ -332,8 +332,7 @@ class SelectCardPrompt extends UiPrompt {
                 Optional.EvalOptional(this.context, this.properties.optional) &&
                 (this.selectedCards.length === 0 || !this.hasEnoughSelected()))
         ) {
-            this.properties.onCancel(player);
-            this.complete();
+            this.cancelStep();
             return true;
         } else if (arg === 'done' && this.hasEnoughSelected()) {
             return this.fireOnSelect();
@@ -343,6 +342,11 @@ class SelectCardPrompt extends UiPrompt {
         }
 
         return false;
+    }
+
+    cancelStep() {
+        this.properties.onCancel(this.choosingPlayer);
+        this.complete();
     }
 
     complete() {

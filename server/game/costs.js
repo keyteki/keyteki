@@ -10,6 +10,20 @@ const NonHouseCreatureUseEffects = ['canPlayOrUseNonHouseCreature', 'canUseNonHo
 const HousePlayEffects = ['canPlayHouse', 'canPlayOrUseHouse'];
 const NonHousePlayEffects = ['canPlayNonHouse', 'canPlayOrUseNonHouse'];
 
+function allowsPlayingHouse(effect, context) {
+    const value = effect.getValue(context.player);
+    // Effects based on the active house have no value until a house has been chosen
+    if (!value || (value.condition && !value.condition(context.source))) {
+        return false;
+    }
+
+    const hasHouse = context.source.hasHouse(value.house || value);
+    return (
+        (HousePlayEffects.includes(effect.type) && hasHouse) ||
+        (NonHousePlayEffects.includes(effect.type) && !hasHouse)
+    );
+}
+
 const Costs = {
     exhaust: () => ({
         type: 'exhaust',
@@ -117,23 +131,7 @@ const Costs = {
                     !context.game.effectsUsed.includes(effect)
             );
 
-            if (
-                effects.some((effect) => {
-                    let value = effect.getValue(context.player);
-                    if (value.condition && !value.condition(context.source)) {
-                        return false;
-                    } else if (value.house) {
-                        value = value.house;
-                    }
-
-                    return (
-                        (HousePlayEffects.includes(effect.type) &&
-                            context.source.hasHouse(value)) ||
-                        (NonHousePlayEffects.includes(effect.type) &&
-                            !context.source.hasHouse(value))
-                    );
-                })
-            ) {
+            if (effects.some((effect) => allowsPlayingHouse(effect, context))) {
                 return true;
             } else if (
                 context.player
@@ -163,19 +161,7 @@ const Costs = {
                     if (context.game.effectsUsed.includes(effect)) {
                         return false;
                     }
-                    let value = effect.getValue(context.player);
-                    if (value.condition && !value.condition(context.source)) {
-                        return false;
-                    } else if (value.house) {
-                        value = value.house;
-                    }
-
-                    return (
-                        (HousePlayEffects.includes(effect.type) &&
-                            context.source.hasHouse(value)) ||
-                        (NonHousePlayEffects.includes(effect.type) &&
-                            !context.source.hasHouse(value))
-                    );
+                    return allowsPlayingHouse(effect, context);
                 });
 
                 playAllowanceEffects = playAllowanceEffects.concat(

@@ -12,6 +12,7 @@ const UiPrompt = require('./uiprompt.js');
  * handlers           - an array of handlers corresponding to the menu buttons
  * activePromptTitle  - the title that should be used in the prompt for the
  *                      choosing player.
+ * onCancel           - a callback for when the prompt is cancelled in manual mode
  * waitingPromptTitle - the title to display for opponents.
  * source             - what is at the origin of the user prompt, usually a card;
  *                      used to provide a default waitingPromptTitle, if missing
@@ -141,9 +142,14 @@ class HandlerMenuPrompt extends UiPrompt {
         return false;
     }
 
+    cancelStep() {
+        this.properties.onCancel?.();
+        this.complete();
+    }
+
     menuCommand(player, arg) {
         if (arg === 'cancel') {
-            this.complete();
+            this.cancelStep();
             return true;
         }
 
