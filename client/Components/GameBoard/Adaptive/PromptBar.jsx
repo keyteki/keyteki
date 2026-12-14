@@ -330,7 +330,8 @@ const DockBar = ({
                             className={classNames('prompt-text', { waiting })}
                             text={prompt.lines.join(' ')}
                         >
-                            {prompt.lines.join(' ')}
+                            {/* Browser translation replaces bare text, and the old prompt then stays on screen */}
+                            <span>{prompt.lines.join(' ')}</span>
                             {heading.selected}
                         </OneLine>
                     </div>
