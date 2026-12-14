@@ -54,6 +54,13 @@ const resources = {
     }
 };
 
+const languageTags = { zhhans: 'zh-Hans', zhhant: 'zh-Hant' };
+
+i18n.on('languageChanged', () => {
+    const language = i18n.resolvedLanguage;
+    document.documentElement.lang = languageTags[language] ?? language ?? 'en';
+});
+
 i18n
     // detect user language
     // learn more: https://github.com/i18next/i18next-browser-languageDetector

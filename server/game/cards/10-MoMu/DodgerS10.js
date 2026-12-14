@@ -15,7 +15,7 @@ class DodgerS10 extends GiganticCard {
             fight: true,
             reap: true,
             gameAction: ability.actions.steal((context) => ({
-                amount: Math.floor(context.player.opponent.amber / 2)
+                amount: Math.floor((context.player.opponent?.amber || 0) / 2)
             }))
         });
     }

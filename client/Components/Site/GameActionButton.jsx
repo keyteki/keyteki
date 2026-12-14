@@ -24,7 +24,8 @@ const GameActionButton = forwardRef(function GameActionButton(
             className={classNames(gameActionClass(quiet), className)}
         >
             {isPending && <Spinner color='current' size='sm' />}
-            {children}
+            {/* Browser translation moves bare text, and inserting the spinner before it then throws */}
+            <span className='contents'>{children}</span>
         </Button>
     );
 });

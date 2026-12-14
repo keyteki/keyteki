@@ -130,7 +130,7 @@ const ConnectionLost = () => {
                 {lost.trying && (
                     <Spinner size='sm' color='current' className='size-3.5 text-warning' />
                 )}
-                {status(t, lost, online, now)}
+                <span className='contents'>{status(t, lost, online, now)}</span>
             </p>
             <p className='text-xs text-ink-faint'>
                 {t('Disconnected for {{time}}', { time: duration(now - lost.at) })}

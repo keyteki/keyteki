@@ -36,6 +36,12 @@ if (isProd && sentryDsn) {
             /metrics\.itunes\.apple\.com\.edgesuite\.net\//i,
             /YoukuAntiAds\.eval/i
         ],
+        // Browsers reject a page transition when the tab is hidden or resized, and the page still changes
+        ignoreErrors: [
+            /Transition was (aborted|skipped)/i,
+            /Skipped ViewTransition/i,
+            /Skipping view transition/i
+        ],
         beforeSend(event, hint) {
             if (
                 event.message &&

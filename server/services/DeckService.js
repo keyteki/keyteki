@@ -34,6 +34,9 @@ function getPrintingIndex() {
     return printingIndex;
 }
 
+// The largest value a Postgres integer column holds
+const MaxDeckId = 2147483647;
+
 class DeckService {
     constructor(configService, cardService) {
         this.configService = configService;
@@ -129,6 +132,11 @@ class DeckService {
     }
 
     async getById(id) {
+        const deckId = Number(id);
+        if (!Number.isInteger(deckId) || Math.abs(deckId) > MaxDeckId) {
+            return undefined;
+        }
+
         let deck;
 
         try {
@@ -142,7 +150,7 @@ class DeckService {
                     'JOIN "Expansions" e on e."Id" = d."ExpansionId" ' +
                     'LEFT JOIN "DeckStats" ds ON ds."Uuid" = d."Uuid" ' +
                     'WHERE d."Id" = $1 ',
-                [id]
+                [deckId]
             );
         } catch (err) {
             logger.error(`Failed to retrieve deck: ${id}`, err);

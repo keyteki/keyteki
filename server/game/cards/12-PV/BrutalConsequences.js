@@ -15,7 +15,7 @@ class BrutalConsequences extends Card {
                         (event) => event.card === preThenContext.target
                     );
                     return (
-                        dealDamageEvent.destroyEvent &&
+                        dealDamageEvent?.destroyEvent &&
                         dealDamageEvent.destroyEvent.destroyedByDamageDealt &&
                         dealDamageEvent.destroyEvent.resolved &&
                         dealDamageEvent.card.location === 'discard'

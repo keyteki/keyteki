@@ -51,7 +51,7 @@ const Login = ({ onSubmit, isPending }) => {
                         variant='primary'
                     >
                         {isPending && <Spinner color='current' size='sm' />}
-                        {t('Login')}
+                        <span className='contents'>{t('Login')}</span>
                     </Button>
                     <p className='border-t border-gold-hair pt-4 text-center text-sm text-ink-dim'>
                         {t('New to the site?')}{' '}

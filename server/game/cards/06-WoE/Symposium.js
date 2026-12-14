@@ -12,7 +12,9 @@ class Symposium extends Card {
                 cardType: 'creature',
                 gameAction: ability.actions.sequential([
                     ability.actions.exalt((context) => {
-                        context.event.targetClone = context.target.getBottomCard().createSnapshot();
+                        context.event.targetClone = context.target
+                            ?.getBottomCard()
+                            .createSnapshot();
                         return {
                             context: context.target
                         };

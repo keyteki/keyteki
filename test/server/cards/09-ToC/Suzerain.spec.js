@@ -43,5 +43,14 @@ describe('Suzerain', function () {
             expect(this.player2.player.purged.length).toBe(0);
             expect(this.player1).isReadyToTakeAction();
         });
+
+        it('should only purge when its controller has no token card', function () {
+            this.player1.player.tokenCard = undefined;
+            this.player1.reap(this.suzerain);
+            this.player1.clickPrompt('Mine');
+            expect(this.p1deck1.location).toBe('purged');
+            expect(this.player1.player.creaturesInPlay).toEqual([this.suzerain]);
+            expect(this.player1).isReadyToTakeAction();
+        });
     });
 });

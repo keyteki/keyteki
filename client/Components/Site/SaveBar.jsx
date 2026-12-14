@@ -34,7 +34,7 @@ const SaveBar = ({ status, tone = 'quiet', isDirty, isSaving, onDiscard, form })
                 variant='primary'
             >
                 {isSaving && <Spinner color='current' size='sm' />}
-                {t('Save changes')}
+                <span className='contents'>{t('Save changes')}</span>
             </Button>
         </div>
     );

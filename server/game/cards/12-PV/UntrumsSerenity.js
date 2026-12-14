@@ -10,13 +10,9 @@ class UntrumsSerenity extends Card {
                 context.player,
                 context.player.creaturesInPlay ? context.player.creaturesInPlay : 'none',
                 context.player.artifactsInPlay ? context.player.artifactsInPlay : 'none',
-                context.player.opponent,
-                context.player.opponent.creaturesInPlay
-                    ? context.player.opponent.creaturesInPlay
-                    : 'none',
-                context.player.opponent.artifactsInPlay
-                    ? context.player.opponent.artifactsInPlay
-                    : 'none'
+                context.player.opponent || 'their opponent',
+                context.player.opponent?.creaturesInPlay || 'none',
+                context.player.opponent?.artifactsInPlay || 'none'
             ],
             gameAction: ability.actions.sequential([
                 ability.actions.destroy((context) => ({
