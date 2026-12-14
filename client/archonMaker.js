@@ -708,7 +708,7 @@ export const buildCard = async (
         }
     }
 
-    if (card.location === 'play area') {
+    if (card.location === 'play area' || card.inPlay) {
         if (card.type === 'creature') {
             const statTop = halfSize
                 ? 195

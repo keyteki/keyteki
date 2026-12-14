@@ -40,6 +40,19 @@ const cardMenuCoordinator = (() => {
     };
 })();
 
+// A token creature zooms to the card underneath, with the token's counters but not its power and armor
+const zoomedCard = (card) =>
+    card.versusCard
+        ? {
+              ...card.versusCard,
+              armorPrinted: undefined,
+              tokens: { ...card.tokens, armor: undefined },
+              upgrades: card.upgrades,
+              pseudoDamage: card.pseudoDamage,
+              wardBroken: card.wardBroken
+          }
+        : card;
+
 const CardView = ({
     canDrag,
     card,
@@ -359,8 +372,9 @@ const CardView = ({
                                       image: (
                                           <CardImage
                                               card={{
-                                                  ...(card.versusCard || card),
+                                                  ...zoomedCard(card),
                                                   facedown: false,
+                                                  inPlay: card.location === 'play area',
                                                   location: 'zoom'
                                               }}
                                               cardBack={cardBack}
