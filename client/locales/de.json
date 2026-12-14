@@ -1274,5 +1274,6 @@
     "AI bots can join this game.": "KI-Bots können diesem Spiel beitreten.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Spiele mit Menschen werden immer zuerst gewählt. Schalte dies aus, um nur mit Menschen zusammengebracht zu werden.",
     "Games with bots": "Spiele mit Bots",
-    "Choose the order of your discard pile, starting with the top card": "Wähle die Reihenfolge deines Ablagestapels, beginnend mit der obersten Karte"
+    "Choose the order of your discard pile, starting with the top card": "Wähle die Reihenfolge deines Ablagestapels, beginnend mit der obersten Karte",
+    "Choose the order of your opponent's discard pile, starting with the top card": "Wähle die Reihenfolge des Ablagestapels deines Gegners, beginnend mit der obersten Karte"
 }

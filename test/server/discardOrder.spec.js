@@ -14,7 +14,7 @@ describe('Discard order', function () {
             this.game.discardOrder.enabled = true;
         });
 
-        it('asks the active player first, then their opponent, to order their own cards', function () {
+        it("asks the active player to order their own cards, then their opponent's", function () {
             this.player1.play(this.gatewayToDis);
             expect(this.player1).toHavePrompt(
                 'Choose the order of your discard pile, starting with the top card'
@@ -27,13 +27,16 @@ describe('Discard order', function () {
             this.player1.clickCard(this.emberImp);
             this.player1.clickPrompt('Done');
 
-            expect(this.player2).toHavePrompt(
-                'Choose the order of your discard pile, starting with the top card'
+            expect(this.player1).toHavePrompt(
+                "Choose the order of your opponent's discard pile, starting with the top card"
             );
-            this.player2.clickCard(this.krump);
-            this.player2.clickCard(this.bumpsy);
-            this.player2.clickCard(this.troll);
-            this.player2.clickPrompt('Done');
+            expect(this.player2).toHavePrompt('Waiting for opponent');
+            expect(this.player1).toBeAbleToSelect(this.troll);
+            expect(this.player1).not.toBeAbleToSelect(this.dustPixie);
+            this.player1.clickCard(this.krump);
+            this.player1.clickCard(this.bumpsy);
+            this.player1.clickCard(this.troll);
+            this.player1.clickPrompt('Done');
 
             expect(this.player1.player.discard).toEqual([
                 this.gatewayToDis,
@@ -43,7 +46,7 @@ describe('Discard order', function () {
             expect(this.player2.player.discard).toEqual([this.krump, this.bumpsy, this.troll]);
             expect(this.getChatLogs(2)).toEqual([
                 'player1 chooses the order of their discard pile, from the top: Dust Pixie and Ember Imp',
-                'player2 chooses the order of their discard pile, from the top: Krump, Bumpsy, and Troll'
+                "player1 chooses the order of player2's discard pile, from the top: Krump, Bumpsy, and Troll"
             ]);
             expect(this.player1).isReadyToTakeAction();
         });
@@ -62,7 +65,7 @@ describe('Discard order', function () {
             const player1Order = this.player1.player.discard.slice(0, 2);
             this.player1.clickPrompt('Done');
             const player2Order = this.player2.player.discard.slice();
-            this.player2.clickPrompt('Done');
+            this.player1.clickPrompt('Done');
             expect(this.player1.player.discard.slice(1)).toEqual(player1Order);
             expect(this.player2.player.discard).toEqual(player2Order);
             expect(this.player1).isReadyToTakeAction();
@@ -82,9 +85,10 @@ describe('Discard order', function () {
             this.player1.clickCard(this.dustPixie);
             this.player1.clickPrompt('Done');
             expect(this.player1.player.discard).toEqual([this.emberImp, this.dustPixie]);
-            expect(this.player2).toHavePrompt(
-                'Choose the order of your discard pile, starting with the top card'
+            expect(this.player1).toHavePrompt(
+                "Choose the order of your opponent's discard pile, starting with the top card"
             );
+            expect(this.player2).toHavePrompt('Waiting for opponent');
         });
 
         it('orders an upgrade with the creature it was attached to', function () {
@@ -95,7 +99,7 @@ describe('Discard order', function () {
             this.player1.clickCard(this.emberImp);
             this.player1.clickCard(this.dustPixie);
             this.player1.clickPrompt('Done');
-            this.player2.clickPrompt('Done');
+            this.player1.clickPrompt('Done');
             expect(this.player1.player.discard).toEqual([
                 this.gatewayToDis,
                 this.flameWreathed,
