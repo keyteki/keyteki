@@ -16,6 +16,14 @@ function sentryReportUri(dsn) {
     }
 }
 
+function sentryReportDialogUrl(dsn) {
+    try {
+        return `${new URL(dsn).origin}/api/embed/error-page/`;
+    } catch {
+        return undefined;
+    }
+}
+
 function securityHeaders({ isDeveloping, sentryDsn }) {
     // The browser default, rather than helmet's no-referrer, so third parties such as hCaptcha still see our origin
     const referrerPolicy = { policy: 'strict-origin-when-cross-origin' };
@@ -46,6 +54,11 @@ function securityHeaders({ isDeveloping, sentryDsn }) {
         workerSrc: ["'self'", 'blob:'],
         manifestSrc: ["'self'"]
     };
+
+    const reportDialogUrl = sentryDsn && sentryReportDialogUrl(sentryDsn);
+    if (reportDialogUrl) {
+        directives.scriptSrc.push(reportDialogUrl);
+    }
 
     const reportUri = sentryDsn && sentryReportUri(sentryDsn);
     if (reportUri) {
