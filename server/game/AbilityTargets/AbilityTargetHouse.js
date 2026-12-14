@@ -86,6 +86,7 @@ class AbilityTargetHouse extends AbilityTarget {
                 source: this.properties.source || context.source,
                 choices: choices,
                 handlers: handlers,
+                onCancel: () => (targetResults.cancelled = true),
                 controls: [{ type: 'house-select', houses: houses }]
             });
         }

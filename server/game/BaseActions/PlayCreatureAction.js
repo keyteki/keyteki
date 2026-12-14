@@ -34,9 +34,9 @@ class PlayCreatureAction extends BasePlayAction {
 
     executeHandler(context) {
         if (context.source.giganticBottom && !context.source.composedPart) {
-            const parts = context.source.controller
-                .getSourceList(context.source.location)
-                .filter((part) => context.source.compositeId === part.id);
+            // A card played from under another card isn't in any of the player's lists
+            const list = context.source.controller.getSourceList(context.source.location) || [];
+            const parts = list.filter((part) => context.source.compositeId === part.id);
 
             if (parts.length > 1) {
                 // if there are two gigantic top parts, it could be relevant to choose among them

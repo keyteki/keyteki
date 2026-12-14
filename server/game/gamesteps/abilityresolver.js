@@ -103,6 +103,12 @@ class AbilityResolver extends BaseStepWithPipeline {
             return;
         }
 
+        // Another ability in the same window can leave this one without a legal target
+        if (this.context.ability.checkCanChangeGameState(this.context) === 'target') {
+            this.cancelled = true;
+            return;
+        }
+
         this.targetResults = this.context.ability.resolveTargets(this.context);
     }
 
