@@ -170,6 +170,7 @@ const DeckList = ({
         (nextTagIds) => {
             setSelectedTagIds(nextTagIds);
             updateFilters(nameFilterValue.current, selectedExpansions, nextTagIds);
+            updateFilters.flush();
         },
         [selectedExpansions, updateFilters]
     );
