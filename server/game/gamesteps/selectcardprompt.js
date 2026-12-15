@@ -116,9 +116,7 @@ class SelectCardPrompt extends UiPrompt {
         let targets = this.context.targets ? Object.values(this.context.targets) : [];
         targets = targets.reduce((array, target) => array.concat(target), []);
         if (targets.length === 0) {
-            if (this.context.subject) {
-                targets = [this.context.subject];
-            } else if (this.context.event && this.context.event.card) {
+            if (this.context.event && this.context.event.card) {
                 targets = [this.context.event.card];
             }
         }

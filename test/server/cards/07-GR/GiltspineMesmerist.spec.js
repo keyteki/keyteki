@@ -22,6 +22,9 @@ describe('Giltspine Mesmerist', function () {
             const p2Discard = this.player2.player.discard.length;
 
             this.player1.endTurn();
+            expect(this.player1).toHavePrompt('Choose a card to ready');
+            this.player1.clickCard(this.frigorificRod);
+            this.player1.clickCard(this.kaupe);
             expect(this.player1.player.discard.length).toBe(p1Discard + 3); // giltspine, kaupe, frigorific rod
             this.player2.clickPrompt('staralliance');
             this.player2.reap(this.awayTeam);
@@ -89,6 +92,9 @@ describe('Giltspine Mesmerist', function () {
             const p1Discard = this.player1.player.discard.length;
             const p2Discard = this.player2.player.discard.length;
             this.player1.play(this.niceToGreetYou);
+            expect(this.player1).toHavePrompt('Choose a card to ready');
+            this.player1.clickCard(this.mindwarper);
+            expect(this.mindwarper.exhausted).toBe(false);
             expect(this.myxTheTallminded.exhausted).toBe(false);
             expect(this.mindwarper.exhausted).toBe(false);
             expect(this.player1.player.discard.length).toBe(p1Discard + 3); // nice to greet you + one per readied creature

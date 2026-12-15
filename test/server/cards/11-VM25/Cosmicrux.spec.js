@@ -34,12 +34,18 @@ describe('Cosmicrux', function () {
             expect(this.player1).isReadyToTakeAction();
         });
 
-        it('prompts for trigger order when multiple creatures ready', function () {
+        it('lets the player choose the ready order and damages each creature as it readies', function () {
             this.troll.exhaust();
             this.cosmicrux.exhaust();
             this.player1.endTurn();
-            this.player1.clickCard(this.cosmicrux);
+            expect(this.player1).toHavePrompt('Choose a card to ready');
+            expect(this.player1).toBeAbleToSelect(this.cosmicrux);
+            expect(this.player1).toBeAbleToSelect(this.troll);
+            expect(this.player1).not.toBeAbleToSelect(this.charette);
+            this.player1.clickCard(this.troll);
+            expect(this.troll.exhausted).toBe(false);
             expect(this.troll.damage).toBe(1);
+            expect(this.cosmicrux.exhausted).toBe(false);
             expect(this.cosmicrux.damage).toBe(1);
             expect(this.charette.damage).toBe(0);
             this.player2.clickPrompt('dis');
@@ -120,20 +126,36 @@ describe('Cosmicrux', function () {
                 player2: {}
             });
             this.oldEgad.armorUsed = this.oldEgad.armor;
-        });
-
-        it("orders triggers so Old Egad's destroyed effect wards Umbra after damage", function () {
             this.urchin.exhaust();
             this.oldEgad.exhaust();
             this.umbra.exhaust();
+        });
+
+        it('wards Umbra after its damage when Umbra readies before Old Egad', function () {
             this.player1.endTurn();
             this.player1.clickCard(this.urchin);
-            this.player1.clickCard(this.umbra);
             expect(this.urchin.location).toBe('discard');
-            expect(this.oldEgad.location).toBe('discard');
-            expect(this.umbra.location).toBe('play area');
+            expect(this.oldEgad.exhausted).toBe(true);
+            expect(this.umbra.exhausted).toBe(true);
+            this.player1.clickCard(this.umbra);
+            expect(this.umbra.exhausted).toBe(false);
             expect(this.umbra.damage).toBe(1);
+            expect(this.oldEgad.location).toBe('discard');
             expect(this.umbra.warded).toBe(true);
+            expect(this.cosmicrux.damage).toBe(0);
+            this.player2.clickPrompt('shadows');
+            expect(this.player2).isReadyToTakeAction();
+        });
+
+        it('wards Umbra before its damage when Old Egad readies first', function () {
+            this.player1.endTurn();
+            this.player1.clickCard(this.urchin);
+            this.player1.clickCard(this.oldEgad);
+            expect(this.oldEgad.location).toBe('discard');
+            expect(this.umbra.exhausted).toBe(false);
+            expect(this.umbra.damage).toBe(0);
+            expect(this.umbra.warded).toBe(false);
+            expect(this.cosmicrux.damage).toBe(0);
             this.player2.clickPrompt('shadows');
             expect(this.player2).isReadyToTakeAction();
         });
@@ -156,30 +178,28 @@ describe('Cosmicrux', function () {
                 this.undamagedCosmicrux = this.player2.inPlay[1];
             });
 
-            it('destroying the damaged Cosmicrux via Clay More cancels its remaining triggers', function () {
+            it('only the surviving Cosmicrux damages creatures readied after Clay More destroys the other', function () {
                 this.troll.exhaust();
                 this.clayMore.exhaust();
                 this.umbra.exhaust();
                 this.player1.endTurn();
 
-                // Pick the undamaged Cosmicrux as the source for the first trigger
-                this.player1.clickCard(this.undamagedCosmicrux);
                 this.player1.clickCard(this.clayMore);
+                expect(this.player1).toHavePrompt('Any reactions?');
+                this.player1.clickCard(this.undamagedCosmicrux);
                 expect(this.clayMore.location).toBe('discard');
                 expect(this.damagedCosmicrux.location).toBe('discard');
                 expect(this.undamagedCosmicrux.damage).toBe(2);
-                // Damaged Cosmicrux's pending triggers are cancelled.
+                expect(this.troll.exhausted).toBe(true);
+                expect(this.umbra.exhausted).toBe(true);
 
-                // Resolve undamaged Cosmicrux's remaining triggers.
                 this.player1.clickCard(this.troll);
-                // Last trigger auto-resolves on Umbra
-                expect(this.troll.location).toBe('play area');
-                expect(this.troll.damage).toBe(1);
-                expect(this.umbra.location).toBe('play area');
-                expect(this.umbra.damage).toBe(1);
                 expect(this.troll.exhausted).toBe(false);
+                expect(this.troll.damage).toBe(1);
                 expect(this.umbra.exhausted).toBe(false);
+                expect(this.umbra.damage).toBe(1);
                 expect(this.undamagedCosmicrux.location).toBe('play area');
+                expect(this.undamagedCosmicrux.damage).toBe(2);
 
                 this.player2.clickPrompt('brobnar');
                 expect(this.player2).isReadyToTakeAction();
@@ -200,13 +220,14 @@ describe('Cosmicrux', function () {
                 this.cosmicrux.damage = 4;
             });
 
-            it("cancels Cosmicrux's pending triggers when Cosmicrux is destroyed mid-window", function () {
+            it('does not damage creatures readied after Cosmicrux is destroyed', function () {
                 this.clayMore.exhaust();
                 this.troll.exhaust();
                 this.player1.endTurn();
                 this.player1.clickCard(this.clayMore);
                 expect(this.clayMore.location).toBe('discard');
                 expect(this.cosmicrux.location).toBe('discard');
+                expect(this.troll.exhausted).toBe(false);
                 expect(this.troll.damage).toBe(0);
                 expect(this.troll.location).toBe('play area');
                 this.player2.clickPrompt('brobnar');
@@ -226,76 +247,46 @@ describe('Cosmicrux', function () {
                     inPlay: ['cosmicrux', 'giltspine-mesmerist']
                 }
             });
-        });
-
-        it('resolves all Cosmicrux triggers first, then Giltspine Mesmerist', function () {
             this.troll.exhaust();
             this.urchin.exhaust();
-            const initialDiscard = this.player1.player.discard.length;
-            this.player1.endTurn();
-            // Resolve both Cosmicrux triggers first (urchin dies to 1 damage)
-            this.player1.clickCard(this.cosmicrux);
-            this.player1.clickCard(this.urchin);
-            this.player1.clickCard(this.cosmicrux); // only one Cosmicrux event left, auto-targets troll
-            // Giltspine auto-resolves with no other abilities triggering
+            this.initialDiscard = this.player1.player.discard.length;
+        });
 
-            expect(this.troll.damage).toBe(1);
+        it('resolves both triggers for a creature before readying the next', function () {
+            this.player1.endTurn();
+            this.player1.clickCard(this.urchin);
+            this.player1.clickCard(this.cosmicrux);
             expect(this.urchin.location).toBe('discard');
-            expect(this.player1.player.discard.length).toBe(initialDiscard + 3); // urchin + 2 deck discards
+            expect(this.player1.player.discard.length).toBe(this.initialDiscard + 2);
+            expect(this.troll.exhausted).toBe(false);
+            expect(this.troll.damage).toBe(0);
+
+            this.player1.clickCard(this.giltspineMesmerist);
+            expect(this.troll.damage).toBe(1);
+            expect(this.player1.player.discard.length).toBe(this.initialDiscard + 3);
             this.player2.clickPrompt('brobnar');
             expect(this.player2).isReadyToTakeAction();
         });
 
-        it('resolves all Giltspine Mesmerist triggers first, then Cosmicrux', function () {
-            this.troll.exhaust();
-            this.urchin.exhaust();
-            const initialDiscard = this.player1.player.discard.length;
+        it('can autoresolve the triggers for each creature', function () {
             this.player1.endTurn();
-            // Resolve Giltspine triggers
-            this.player1.clickCard(this.giltspineMesmerist);
-            this.player1.clickCard(this.urchin);
-            this.player1.clickCard(this.giltspineMesmerist);
-
-            // Resolve Cosmicrux triggers
             this.player1.clickCard(this.troll);
-            // auto-resolve last Cosmicrux trigger on urchin
-
-            expect(this.troll.damage).toBe(1);
-            expect(this.urchin.location).toBe('discard');
-            expect(this.player1.player.discard.length).toBe(initialDiscard + 3); // 2 deck discards + urchin
-            this.player2.clickPrompt('brobnar');
-            expect(this.player2).isReadyToTakeAction();
-        });
-
-        it('interleaves Cosmicrux and Giltspine Mesmerist triggers', function () {
-            this.troll.exhaust();
-            this.urchin.exhaust();
-            const initialDiscard = this.player1.player.discard.length;
-            this.player1.endTurn();
-            this.player1.clickCard(this.cosmicrux);
-            this.player1.clickCard(this.urchin);
-            this.player1.clickCard(this.giltspineMesmerist);
-            this.player1.clickCard(this.urchin); // from discard
-            this.player1.clickCard(this.giltspineMesmerist);
-            // Giltspine auto-resolves troll discard
-            // Last Cosmicrux trigger auto-resolves on urchin
-
-            expect(this.troll.damage).toBe(1);
-            expect(this.urchin.location).toBe('discard');
-            expect(this.player1.player.discard.length).toBe(initialDiscard + 3); // 2 deck discards + urchin
-            this.player2.clickPrompt('brobnar');
-            expect(this.player2).isReadyToTakeAction();
-        });
-
-        it('has the option to autoresolve Cosmicrux and Giltspine Mesmerist triggers', function () {
-            this.troll.exhaust();
-            this.urchin.exhaust();
-            const initialDiscard = this.player1.player.discard.length;
-            this.player1.endTurn();
             this.player1.clickPrompt('Autoresolve');
             expect(this.troll.damage).toBe(1);
+            this.player1.clickPrompt('Autoresolve');
             expect(this.urchin.location).toBe('discard');
-            expect(this.player1.player.discard.length).toBe(initialDiscard + 3);
+            expect(this.player1.player.discard.length).toBe(this.initialDiscard + 3);
+            this.player2.clickPrompt('brobnar');
+            expect(this.player2).isReadyToTakeAction();
+        });
+
+        it('auto-resolves the ready order and triggers when orderForcedAbilities is disabled', function () {
+            this.player1.player.optionSettings.orderForcedAbilities = false;
+            this.player1.endTurn();
+            expect(this.troll.exhausted).toBe(false);
+            expect(this.troll.damage).toBe(1);
+            expect(this.urchin.location).toBe('discard');
+            expect(this.player1.player.discard.length).toBe(this.initialDiscard + 3);
             this.player2.clickPrompt('brobnar');
             expect(this.player2).isReadyToTakeAction();
         });
@@ -315,30 +306,25 @@ describe('Cosmicrux', function () {
             });
         });
 
-        it('interleaves Cosmicrux, Giltspine Mesmerist, and Poised Strike triggers', function () {
+        it('resolves every trigger for one creature before the next creature readies', function () {
             this.player1.playUpgrade(this.poisedStrike, this.emberImp);
             this.player1.reap(this.emberImp);
             this.troll.exhaust();
             const initialDiscard = this.player1.player.discard.length;
             this.player1.endTurn();
 
-            this.player1.clickCard(this.cosmicrux);
             this.player1.clickCard(this.troll);
+            this.player1.clickCard(this.cosmicrux);
             expect(this.troll.damage).toBe(1);
-
-            this.player1.clickCard(this.giltspineMesmerist);
-            this.player1.clickCard(this.troll);
             expect(this.player1.player.discard.length).toBe(initialDiscard + 1);
+            expect(this.emberImp.exhausted).toBe(false);
+            expect(this.emberImp.damage).toBe(0);
 
             this.player1.clickCard(this.cosmicrux);
-            // Auto-resolve ember-imp damage
             expect(this.emberImp.damage).toBe(1);
             expect(this.emberImp.location).toBe('play area');
 
             this.player1.clickCard(this.giltspineMesmerist);
-            // Auto-resolve ember-imp discard
-
-            // Poised Strike auto-resolves
             expect(this.emberImp.location).toBe('discard');
             expect(this.poisedStrike.location).toBe('discard');
             expect(this.player1.player.discard.length).toBe(initialDiscard + 4);

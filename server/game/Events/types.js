@@ -346,25 +346,29 @@ const EVENTS = /** @type {const} */ ({
     onCardPurged: 'onCardPurged',
 
     /**
-     * Triggered any time one or more cards are being readied. Fires as a
-     * single bulk event covering every card that readies in that operation:
-     * once from the “ready cards” step of the ready phase (every card the
-     * active player would ready that turn), and once per {@link ReadyAction}
-     * call.
-     *
-     * Only cards that are actually transitioning from exhausted to ready
-     * appear in `cards`; already-ready cards are pre-filtered out, so
-     * listeners do not need to check exhausted state. Cards in `cards` may
-     * belong to either player, so there is intentionally no `event.player`.
-     *
-     * Listeners that want a per-card effect should iterate `event.cards`
-     * inside their `gameAction`.
+     * Triggered when an exhausted card is readied. When several cards ready
+     * together they are readied one at a time, each in its own event window,
+     * inside an {@link EVENTS.onCardsReadied} event.
      *
      * Params:
-     * * `cards` — Array of cards being readied.
+     * * `card` — The {@link Card} being readied.
+     * * `batched` — `true` when the card is one of several readied by
+     *   {@link EVENTS.onCardsReadied}.
      *
      * @see ReadyAction
-     * @see ReadyPhase
+     */
+    onCardReadied: 'onCardReadied',
+
+    /**
+     * Triggered when one effect, or the “ready cards” step, readies several
+     * cards. Its handler readies `cards` one at a time, raising
+     * {@link EVENTS.onCardReadied} for each, so an interrupt can change
+     * `cards` to replace the readying (The Chosen One).
+     *
+     * Params:
+     * * `cards` — The exhausted cards that will be readied.
+     *
+     * @see ReadyAction
      */
     onCardsReadied: 'onCardsReadied',
 
