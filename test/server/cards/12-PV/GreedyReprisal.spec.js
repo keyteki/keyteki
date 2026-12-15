@@ -102,4 +102,36 @@ describe('Greedy Reprisal', function () {
             expect(this.player1).isReadyToTakeAction();
         });
     });
+
+    describe('Greedy Reprisal played by a destroyed Jargogle', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'logos',
+                    hand: ['jargogle', 'greedy-reprisal']
+                },
+                player2: {
+                    amber: 2,
+                    inPlay: ['shorty', 'troll', 'krump']
+                }
+            });
+            this.player1.play(this.jargogle);
+            this.player1.clickCard(this.greedyReprisal);
+            this.jargogle.ready();
+        });
+
+        it('does not let a creature already being destroyed be chosen again', function () {
+            this.player1.fightWith(this.jargogle, this.shorty);
+            expect(this.player1).toHavePrompt('Choose a creature to destroy');
+            this.player1.clickCard(this.troll);
+            expect(this.player1).toHavePrompt('Choose a creature to destroy');
+            expect(this.player1).not.toBeAbleToSelect(this.troll);
+            expect(this.player1).not.toBeAbleToSelect(this.jargogle);
+            this.player1.clickCard(this.krump);
+            expect(this.troll.location).toBe('discard');
+            expect(this.krump.location).toBe('discard');
+            expect(this.shorty.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
 });

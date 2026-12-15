@@ -13,6 +13,7 @@ class GreedyReprisal extends Card {
                 action: ability.actions.destroy({
                     promptForSelect: {
                         activePromptTitle: 'Choose a creature to destroy',
+                        cardCondition: (card) => !card.moribund,
                         cardType: 'creature',
                         message: '{0} uses {1} to destroy {2}',
                         messageArgs: (cards) => [context.player, context.source, cards]
