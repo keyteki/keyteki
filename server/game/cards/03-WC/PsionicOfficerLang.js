@@ -7,7 +7,7 @@ class PsionicOfficerLang extends Card {
             when: {
                 onReap: (event, context) =>
                     event.card.type === 'creature' &&
-                    event.card.controller !== context.source.controller
+                    event.clone.controller !== context.source.controller
             },
             gameAction: ability.actions.archive((context) => ({
                 target:

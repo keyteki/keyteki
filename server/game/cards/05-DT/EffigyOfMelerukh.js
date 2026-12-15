@@ -7,7 +7,7 @@ class EffigyOfMelerukh extends Card {
         this.reaction({
             when: {
                 onReap: (event, context) =>
-                    event.card.controller !== context.player &&
+                    event.clone.controller !== context.player &&
                     event.card.type === 'creature' &&
                     context.source.type === 'artifact'
             },
