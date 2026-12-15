@@ -33,7 +33,7 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         // any (ability, event) pair not in this set.
         this.lockedInChoices = [];
         this.heldReplacementChoices = [];
-        this.declinedOptionalChoices = false;
+        this.declinedChoices = [];
         // Recorded when tagged, as a replacement (e.g. Necromorph) can change an event's card.
         // Includes replaced destructions, so a card still at 0 power is destroyed again only
         // once this window has closed.
@@ -87,18 +87,27 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
             this.deferredChoices = [];
         }
 
-        // Done declines the optional abilities, never a replacement still waiting.
+        const isReplacement = (context) => !!context.ability.properties.replacement;
+        // Done declines only the abilities it was offered, never a replacement still waiting
+        // or an ability of a card destroyed afterwards.
         if (this.pressedDone) {
             this.pressedDone = false;
-            this.declinedOptionalChoices = true;
+            const offered = this.choices.filter((context) => !isReplacement(context));
+            this.declinedChoices = this.declinedChoices.concat(
+                offered.length > 0 ? offered : this.choices
+            );
         }
+        this.choices = this.choices.filter(
+            (context) =>
+                !this.declinedChoices.some(
+                    (declined) =>
+                        declined.ability === context.ability && declined.event === context.event
+                )
+        );
 
-        const isReplacement = (context) => !!context.ability.properties.replacement;
         const others = this.choices.filter((context) => !isReplacement(context));
         this.heldReplacementChoices = [];
-        if (this.declinedOptionalChoices) {
-            this.choices = this.choices.filter(isReplacement);
-        } else if (others.length > 0) {
+        if (others.length > 0) {
             this.heldReplacementChoices = this.choices.filter(isReplacement);
             this.choices = others;
         }
