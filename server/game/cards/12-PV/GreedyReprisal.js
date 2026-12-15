@@ -6,13 +6,20 @@ class GreedyReprisal extends Card {
     setupCardAbilities(ability) {
         this.play({
             condition: (context) => context.player.opponent && context.player.opponent.amber > 0,
-            target: {
-                mode: 'exactly',
-                numCards: (context) =>
-                    context.player.opponent ? context.player.opponent.amber : 0,
-                cardType: 'creature',
-                gameAction: ability.actions.destroy()
-            }
+            effect: "destroy a creature for each amber in {1}'s pool",
+            effectArgs: (context) => [context.player.opponent],
+            gameAction: ability.actions.sequentialForEach((context) => ({
+                num: context.player.opponent.amber,
+                action: ability.actions.destroy({
+                    promptForSelect: {
+                        activePromptTitle: 'Choose a creature to destroy',
+                        cardCondition: (card) => !card.moribund,
+                        cardType: 'creature',
+                        message: '{0} uses {1} to destroy {2}',
+                        messageArgs: (cards) => [context.player, context.source, cards]
+                    }
+                })
+            }))
         });
 
         this.fate({
