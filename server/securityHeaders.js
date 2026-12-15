@@ -1,6 +1,8 @@
 const helmet = require('helmet');
 
 const hcaptcha = ['https://hcaptcha.com', 'https://*.hcaptcha.com'];
+// The DSN's ingest host redirects the report dialog's script here, and the dialog posts the report back here
+const sentryReportDialog = 'https://sentry.io/api/embed/error-page/';
 
 function sentryReportUri(dsn) {
     try {
@@ -11,6 +13,14 @@ function sentryReportUri(dsn) {
         }
 
         return `${url.protocol}//${url.host}/api/${projectId}/security/?sentry_key=${url.username}`;
+    } catch {
+        return undefined;
+    }
+}
+
+function sentryReportDialogUrl(dsn) {
+    try {
+        return `${new URL(dsn).origin}/api/embed/error-page/`;
     } catch {
         return undefined;
     }
@@ -46,6 +56,12 @@ function securityHeaders({ isDeveloping, sentryDsn }) {
         workerSrc: ["'self'", 'blob:'],
         manifestSrc: ["'self'"]
     };
+
+    const reportDialogUrl = sentryDsn && sentryReportDialogUrl(sentryDsn);
+    if (reportDialogUrl) {
+        directives.scriptSrc.push(reportDialogUrl, sentryReportDialog);
+        directives.connectSrc.push(sentryReportDialog);
+    }
 
     const reportUri = sentryDsn && sentryReportUri(sentryDsn);
     if (reportUri) {
