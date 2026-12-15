@@ -2,6 +2,12 @@ const { EVENTS } = require('../Events/types');
 const CardGameAction = require('./CardGameAction');
 
 class ReadyAction extends CardGameAction {
+    setDefaultProperties() {
+        this.message = null;
+        this.messageArgs = [];
+        this.readyCondition = null;
+    }
+
     setup() {
         this.name = 'ready';
         this.targetType = ['creature', 'artifact'];
@@ -19,15 +25,22 @@ class ReadyAction extends CardGameAction {
     // Already-ready cards stay targetable so prompts like "Ready a creature"
     // can pick them, but only exhausted cards raise onCardReadied.
     willActuallyReady(card, context) {
-        return card.exhausted && this.canAffect(card, context);
+        return (
+            card.exhausted &&
+            this.canAffect(card, context) &&
+            (!this.readyCondition || this.readyCondition(card, context))
+        );
     }
 
-    getEvent(card, context) {
-        return super.createEvent(EVENTS.onCardReadied, { card, context }, () => card.ready());
+    getEvent(card, context, announce = () => {}) {
+        return super.createEvent(EVENTS.onCardReadied, { card, context }, () => {
+            announce();
+            card.ready();
+        });
     }
 
-    getBatchedEvent(card, context) {
-        const event = this.getEvent(card, context);
+    getBatchedEvent(card, context, announce) {
+        const event = this.getEvent(card, context, announce);
         event.batched = true;
         return event;
     }
@@ -37,25 +50,38 @@ class ReadyAction extends CardGameAction {
             return true;
         }
 
-        return event.card.exhausted && super.checkEventCondition(event);
+        return (
+            this.willActuallyReady(event.card, event.context) && super.checkEventCondition(event)
+        );
     }
 
     getEventArray(context) {
         const cards = this.target.filter((card) => this.willActuallyReady(card, context));
+
+        // The message waits for the first card that readies, so nothing is
+        // logged when a replacement effect (The Chosen One) stops every ready.
+        let announced = !this.message;
+        const announce = () => {
+            if (!announced) {
+                announced = true;
+                context.game.addMessage(this.message, ...this.messageArgs);
+            }
+        };
+
         if (cards.length === 1) {
-            return [this.getEvent(cards[0], context)];
+            return [this.getEvent(cards[0], context, announce)];
         }
 
         // An event is still needed when nothing readies so that `then`
         // continuations run (e.g. Smite readies a possibly-ready creature).
         return [
             super.createEvent(EVENTS.onCardsReadied, { cards, context }, (event) =>
-                this.readyOneAtATime(event.cards, context)
+                this.readyOneAtATime(event.cards, context, announce)
             )
         ];
     }
 
-    readyOneAtATime(cards, context) {
+    readyOneAtATime(cards, context, announce) {
         const game = context.game;
         const handled = new Set();
 
@@ -69,7 +95,7 @@ class ReadyAction extends CardGameAction {
 
             if (remaining.length === 1 || !this.orderMatters(remaining, context)) {
                 handled.add(remaining[0]);
-                this.readyCard(remaining[0], context, readyNext);
+                this.readyCard(remaining[0], context, announce, readyNext);
                 return;
             }
 
@@ -82,7 +108,7 @@ class ReadyAction extends CardGameAction {
                 cardCondition: (card) => remaining.includes(card),
                 onSelect: (_player, card) => {
                     handled.add(card);
-                    this.readyCard(card, context, readyNext);
+                    this.readyCard(card, context, announce, readyNext);
                     return true;
                 }
             });
@@ -91,10 +117,10 @@ class ReadyAction extends CardGameAction {
         readyNext();
     }
 
-    readyCard(card, context, readyNext) {
+    readyCard(card, context, announce, readyNext) {
         const game = context.game;
         game.queueSimpleStep(() => {
-            game.openEventWindow([this.getBatchedEvent(card, context)]);
+            game.openEventWindow([this.getBatchedEvent(card, context, announce)]);
         });
         game.queueSimpleStep(readyNext);
     }

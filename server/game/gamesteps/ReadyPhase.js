@@ -72,8 +72,14 @@ class ReadyPhase extends Phase {
             return;
         }
 
-        this.game.addMessage('{0} readies their cards', player);
-        this.game.actions.ready().resolve(cards, context);
+        this.game.actions
+            .ready({
+                message: '{0} readies their cards',
+                messageArgs: [player],
+                readyCondition: (card) =>
+                    card.controller === player && this.wouldReadyThisPhase(card, context)
+            })
+            .resolve(cards, context);
     }
 }
 

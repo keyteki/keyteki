@@ -103,4 +103,34 @@ describe('Ready Messages', function () {
             ]);
         });
     });
+
+    describe('ready phase replaced by The Chosen One', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'brobnar',
+                    inPlay: ['troll', 'krump']
+                },
+                player2: {
+                    inPlay: ['the-chosen-one']
+                }
+            });
+            this.troll.exhaust();
+            this.krump.exhaust();
+            this.player1.endTurn();
+        });
+
+        it('should not log that the player readies their cards', function () {
+            this.player2.clickPrompt('untamed');
+            expect(this.player2).isReadyToTakeAction();
+            expect(this.troll.exhausted).toBe(true);
+            expect(this).toHaveAllChatMessagesBe([
+                'player2 uses The Chosen One to prevent player1 from readying their creatures and deal 2 damage to The Chosen One',
+                'player1 draws 6 cards to refill their hand to 6 cards',
+                'player1: 0 amber (0 keys) player2: 0 amber (0 keys)',
+                'player2 does not forge a key. They have 0 amber. The current cost is 6 amber',
+                'player2 chooses untamed as their active house this turn'
+            ]);
+        });
+    });
 });
