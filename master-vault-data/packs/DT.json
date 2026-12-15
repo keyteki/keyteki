@@ -10519,7 +10519,7 @@
             "expansion": 496,
             "house": "shadows",
             "keywords": ["skirmish"],
-            "traits": ["elf ", "thief"],
+            "traits": ["elf", "thief"],
             "type": "creature",
             "rarity": "Rare",
             "amber": 0,
