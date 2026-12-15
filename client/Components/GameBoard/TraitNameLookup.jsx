@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import TypeaheadLookup from './TypeaheadLookup';
 
@@ -12,13 +13,18 @@ import TypeaheadLookup from './TypeaheadLookup';
  * @param {TraitNameLookupProps} props
  */
 const TraitNameLookup = (props) => {
-    const cards = Object.values(props.cards);
-    const allTraits = cards.reduce((traits, card) => traits.concat(card.traits || []), []);
-    let uniqueTraits = [...new Set(allTraits)];
+    const { t, i18n } = useTranslation();
+    const traits = new Set(
+        Object.values(props.cards).flatMap((card) =>
+            (card.traits || []).map((trait) => trait.trim())
+        )
+    );
 
-    uniqueTraits = [...uniqueTraits].sort();
+    const options = [...traits]
+        .map((trait) => ({ label: t(`trait.${trait}`, { defaultValue: trait }), value: trait }))
+        .sort((a, b) => a.label.localeCompare(b.label, i18n.language));
 
-    return <TypeaheadLookup values={uniqueTraits} onValueSelected={props.onValueSelected} />;
+    return <TypeaheadLookup values={options} onValueSelected={props.onValueSelected} />;
 };
 
 TraitNameLookup.displayName = 'TraitNameLookup';
