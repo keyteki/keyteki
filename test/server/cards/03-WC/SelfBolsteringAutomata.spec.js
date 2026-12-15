@@ -147,17 +147,50 @@ describe('Self-Bolstering Automata', function () {
             expect(this.player1).isReadyToTakeAction();
         });
 
-        // TODO: This creates a true infinite loop that needs to be handled
-        // https://github.com/keyteki/keyteki/issues/2778
-        it.skip('should be destroyed when already exhausted and cannot gain counters', function () {
+        it('should loop when already exhausted, and be discarded when the loop is stopped', function () {
             this.selfBolsteringAutomata.exhaust();
             this.selfBolsteringAutomata.powerCounters = 1;
             this.selfBolsteringAutomata.damage = 1;
             this.player1.play(this.plagueWind);
-            expect(this.player1).toHavePrompt('Self-Bolstering Automata');
-            this.player1.clickPrompt('Right');
+            for (let i = 0; i < 25; i++) {
+                this.player1.clickPrompt(i % 2 ? 'Left' : 'Right');
+            }
 
+            expect(this.player1).toHavePrompt(
+                'Infinite loop: how many more times should it resolve?'
+            );
+            this.player1.clickPrompt('Stop now');
             expect(this.selfBolsteringAutomata.location).toBe('discard');
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
+
+    describe('with Shield-U-Later (Evil Twin) taking its power to 0 or less', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'staralliance',
+                    inPlay: ['self-bolstering-automata', 'dodger'],
+                    hand: ['shield-u-later-evil-twin']
+                }
+            });
+            this.player1.playUpgrade(this.shieldULaterEvilTwin, this.selfBolsteringAutomata);
+            for (let i = 0; i < 25; i++) {
+                this.player1.clickPrompt(i % 2 ? 'Left' : 'Right');
+            }
+        });
+
+        it('asks the active player how many more times to resolve the loop', function () {
+            expect(this.player1).toHavePrompt(
+                'Infinite loop: how many more times should it resolve?'
+            );
+        });
+
+        it('removes it from play without destroying it when the loop is stopped', function () {
+            this.player1.clickPrompt('Stop now');
+            expect(this.selfBolsteringAutomata.location).toBe('discard');
+            expect(this.shieldULaterEvilTwin.location).toBe('discard');
+            expect(this.dodger.location).toBe('play area');
             expect(this.player1).isReadyToTakeAction();
         });
     });
