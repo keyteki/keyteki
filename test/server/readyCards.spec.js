@@ -67,4 +67,30 @@ describe('readying cards', function () {
             expect(this.player1).isReadyToTakeAction();
         });
     });
+
+    describe('with a card that exhausts itself after it readies', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'ouboros',
+                    inPlay: ['seda-the-sleeper', 'troll']
+                },
+                player2: {}
+            });
+            this.sedaTheSleeper.exhaust();
+            this.troll.exhaust();
+        });
+
+        it('does not ready it again', function () {
+            this.player1.endTurn();
+            expect(this.player1).toHavePrompt('Choose a card to ready');
+            this.player1.clickCard(this.sedaTheSleeper);
+            this.player1.clickCard(this.sedaTheSleeper);
+            expect(this.sedaTheSleeper.damage).toBe(2);
+            expect(this.sedaTheSleeper.exhausted).toBe(true);
+            expect(this.troll.exhausted).toBe(false);
+            this.player2.clickPrompt('untamed');
+            expect(this.player2).isReadyToTakeAction();
+        });
+    });
 });

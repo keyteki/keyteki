@@ -6,21 +6,22 @@ class TheChosenOne extends Card {
     setupCardAbilities(ability) {
         this.interrupt({
             when: {
-                onReadyCardsStep: (event, context) =>
-                    event.player === context.player.opponent &&
-                    event.cards.some((card) => card.type === 'creature'),
+                onCardsReadied: (event, context) =>
+                    this.isOpponentReadyPhase(context) &&
+                    event.cards.some((card) => this.isOpponentCreature(card, context)),
                 onCardReadied: (event, context) =>
-                    context.game.currentPhase === 'ready' &&
-                    context.game.activePlayer === context.player.opponent &&
-                    event.card.type === 'creature' &&
-                    event.card.controller === context.player.opponent
+                    !event.batched &&
+                    this.isOpponentReadyPhase(context) &&
+                    this.isOpponentCreature(event.card, context)
             },
             gameAction: [
                 ability.actions.changeEvent((context) =>
-                    context.event.name === EVENTS.onReadyCardsStep
+                    context.event.name === EVENTS.onCardsReadied
                         ? {
                               event: context.event,
-                              cards: context.event.cards.filter((card) => card.type !== 'creature')
+                              cards: context.event.cards.filter(
+                                  (card) => !this.isOpponentCreature(card, context)
+                              )
                           }
                         : { event: context.event, cancel: true }
                 ),
@@ -35,6 +36,17 @@ class TheChosenOne extends Card {
                 context.player.opponent.creaturesInPlay.filter((card) => card.exhausted).length
             ]
         });
+    }
+
+    isOpponentReadyPhase(context) {
+        return (
+            context.game.currentPhase === 'ready' &&
+            context.game.activePlayer === context.player.opponent
+        );
+    }
+
+    isOpponentCreature(card, context) {
+        return card.type === 'creature' && card.controller === context.player.opponent;
     }
 }
 

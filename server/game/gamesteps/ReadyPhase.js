@@ -1,4 +1,3 @@
-const { EVENTS } = require('../Events/types.js');
 const Phase = require('./phase.js');
 const SimpleStep = require('./simplestep.js');
 
@@ -73,14 +72,8 @@ class ReadyPhase extends Phase {
             return;
         }
 
-        this.game.raiseEvent(EVENTS.onReadyCardsStep, { player, cards, context }, (event) => {
-            if (event.cards.length === 0) {
-                return;
-            }
-
-            this.game.addMessage('{0} readies their cards', player);
-            this.game.actions.ready().resolve(event.cards, context);
-        });
+        this.game.addMessage('{0} readies their cards', player);
+        this.game.actions.ready().resolve(cards, context);
     }
 }
 

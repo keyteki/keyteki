@@ -26,8 +26,14 @@ class ReadyAction extends CardGameAction {
         return super.createEvent(EVENTS.onCardReadied, { card, context }, () => card.ready());
     }
 
+    getBatchedEvent(card, context) {
+        const event = this.getEvent(card, context);
+        event.batched = true;
+        return event;
+    }
+
     checkEventCondition(event) {
-        if (event.name !== EVENTS.onCardReadied) {
+        if (event.name === EVENTS.onCardsReadied) {
             return true;
         }
 
@@ -43,21 +49,26 @@ class ReadyAction extends CardGameAction {
         // An event is still needed when nothing readies so that `then`
         // continuations run (e.g. Smite readies a possibly-ready creature).
         return [
-            super.createEvent(EVENTS.unnamedEvent, {}, () => this.readyOneAtATime(cards, context))
+            super.createEvent(EVENTS.onCardsReadied, { cards, context }, (event) =>
+                this.readyOneAtATime(event.cards, context)
+            )
         ];
     }
 
     readyOneAtATime(cards, context) {
         const game = context.game;
-        let remaining = cards;
+        const handled = new Set();
 
         const readyNext = () => {
-            remaining = remaining.filter((card) => this.willActuallyReady(card, context));
+            const remaining = cards.filter(
+                (card) => !handled.has(card) && this.willActuallyReady(card, context)
+            );
             if (remaining.length === 0) {
                 return;
             }
 
             if (remaining.length === 1 || !this.orderMatters(remaining, context)) {
+                handled.add(remaining[0]);
                 this.readyCard(remaining[0], context, readyNext);
                 return;
             }
@@ -70,6 +81,7 @@ class ReadyAction extends CardGameAction {
                 controller: 'any',
                 cardCondition: (card) => remaining.includes(card),
                 onSelect: (_player, card) => {
+                    handled.add(card);
                     this.readyCard(card, context, readyNext);
                     return true;
                 }
@@ -82,7 +94,7 @@ class ReadyAction extends CardGameAction {
     readyCard(card, context, readyNext) {
         const game = context.game;
         game.queueSimpleStep(() => {
-            game.openEventWindow([this.getEvent(card, context)]);
+            game.openEventWindow([this.getBatchedEvent(card, context)]);
         });
         game.queueSimpleStep(readyNext);
     }
@@ -101,7 +113,7 @@ class ReadyAction extends CardGameAction {
             .filter((ability) => ability.events && ability.when[EVENTS.onCardReadied]);
 
         return cards.some((card) => {
-            const event = this.getEvent(card, context);
+            const event = this.getBatchedEvent(card, context);
             return abilities.some((ability) =>
                 ability.isTriggeredByEvent(event, ability.createContext(undefined, event))
             );

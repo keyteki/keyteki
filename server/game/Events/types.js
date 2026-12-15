@@ -347,14 +347,30 @@ const EVENTS = /** @type {const} */ ({
 
     /**
      * Triggered when an exhausted card is readied. When several cards ready
-     * together they are readied one at a time, each in its own event window.
+     * together they are readied one at a time, each in its own event window,
+     * inside an {@link EVENTS.onCardsReadied} event.
      *
      * Params:
      * * `card` — The {@link Card} being readied.
+     * * `batched` — `true` when the card is one of several readied by
+     *   {@link EVENTS.onCardsReadied}.
      *
      * @see ReadyAction
      */
     onCardReadied: 'onCardReadied',
+
+    /**
+     * Triggered when one effect, or the “ready cards” step, readies several
+     * cards. Its handler readies `cards` one at a time, raising
+     * {@link EVENTS.onCardReadied} for each, so an interrupt can change
+     * `cards` to replace the readying (The Chosen One).
+     *
+     * Params:
+     * * `cards` — The exhausted cards that will be readied.
+     *
+     * @see ReadyAction
+     */
+    onCardsReadied: 'onCardsReadied',
 
     /**
      * Triggered after the active player has chosen their house at the start of
@@ -876,19 +892,6 @@ const EVENTS = /** @type {const} */ ({
      * @see ResolveReapAction
      */
     onReap: 'onReap',
-
-    /**
-     * Triggered at the start of the “ready cards” step, before any card
-     * readies, so that the step can be replaced (The Chosen One). Only raised
-     * when at least one card would ready.
-     *
-     * Params:
-     * * `player` — The active {@link Player}.
-     * * `cards` — The cards that will be readied.
-     *
-     * @see ReadyPhase
-     */
-    onReadyCardsStep: 'onReadyCardsStep',
 
     /**
      * Triggered when a Creature’s armor is being reduced without explicitly
