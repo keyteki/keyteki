@@ -9,6 +9,7 @@ class SequentialPutIntoPlayAction extends GameAction {
         this.forEach = [];
         this.controller = null;
         this.numPlayAllowances = 1;
+        this.onePlayerAtATime = false;
     }
 
     setup() {
@@ -46,10 +47,17 @@ class SequentialPutIntoPlayAction extends GameAction {
         );
     }
 
-    filterAndApplyAction(context, forEach) {
-        const filteredForEach = forEach.filter(
+    filterAndApplyAction(context, forEach, currentPlayer = null) {
+        let filteredForEach = forEach.filter(
             (card) => !card.gigantic || forEach.some((part) => part.id === card.compositeId)
         );
+        if (
+            this.onePlayerAtATime &&
+            filteredForEach.some((card) => card.controller === currentPlayer)
+        ) {
+            filteredForEach = filteredForEach.filter((card) => card.controller === currentPlayer);
+        }
+        const remaining = (card) => forEach.filter((c) => c !== card && c !== card.composedPart);
 
         if (filteredForEach.length > 1) {
             context.game.promptForSelect(context.game.activePlayer, {
@@ -59,19 +67,20 @@ class SequentialPutIntoPlayAction extends GameAction {
                 revealTargets: this.revealList.length > 0,
                 onSelect: (player, card) => {
                     this.queueActionSteps(context, card);
-                    context.game.queueSimpleStep(() => {
-                        this.filterAndApplyAction(
-                            context,
-                            filteredForEach.filter((c) => {
-                                return c !== card && c !== card.composedPart;
-                            })
-                        );
-                    });
+                    context.game.queueSimpleStep(() =>
+                        this.filterAndApplyAction(context, remaining(card), card.controller)
+                    );
                     return true;
                 }
             });
         } else if (filteredForEach.length === 1) {
-            this.queueActionSteps(context, filteredForEach[0]);
+            const card = filteredForEach[0];
+            this.queueActionSteps(context, card);
+            if (this.onePlayerAtATime) {
+                context.game.queueSimpleStep(() =>
+                    this.filterAndApplyAction(context, remaining(card), card.controller)
+                );
+            }
         }
     }
 

@@ -5,6 +5,7 @@ class Necromorph extends Card {
     // fully heal Necromorph and destroy that neighbor instead.
     setupCardAbilities(ability) {
         this.destroyed({
+            replacement: true,
             condition: (context) =>
                 context.source.neighbors.some((card) => !card.hasHouse('staralliance')),
             target: {

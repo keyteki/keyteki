@@ -313,12 +313,11 @@ describe('The Chosen One', function () {
             expect(this.gangerChieftain.location).toBe('play area');
             expect(this.gangerChieftain.exhausted).toBe(true);
 
-            // Almsmaster Evil Twin and Armageddon Cloak prompt here, allowing The Chosen One's damage to be checked
-            expect(this.player2).toHavePrompt('Which ability would you like to use?');
-            expect(this.theChosenOne.damage).toBe(13);
+            // The Chosen One is destroyed, and Armageddon Cloak replaces its destruction last
+            expect(this.theChosenOne.location).toBe('play area');
+            expect(this.theChosenOne.damage).toBe(0);
+            expect(this.armageddonCloak.location).toBe('discard');
 
-            // Turn finishes
-            this.player2.clickPrompt(this.almsmasterEvilTwin.name);
             this.player1.clickPrompt('dis');
             expect(this.player1).isReadyToTakeAction();
         });

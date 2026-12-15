@@ -33,7 +33,8 @@ class Amberlution extends Card {
                         ),
                         forEach: creatures,
                         ready: true,
-                        numPlayAllowances: creatures.length
+                        numPlayAllowances: creatures.length,
+                        onePlayerAtATime: true
                     };
                 })
             }

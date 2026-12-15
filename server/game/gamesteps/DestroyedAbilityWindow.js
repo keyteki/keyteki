@@ -32,6 +32,8 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         // Snapshot of choices after each resolution. addChoice rejects
         // any (ability, event) pair not in this set.
         this.lockedInChoices = [];
+        this.heldReplacementChoices = [];
+        this.declinedChoices = [];
         // Recorded when tagged, as a replacement (e.g. Necromorph) can change an event's card.
         // Includes replaced destructions, so a card still at 0 power is destroyed again only
         // once this window has closed.
@@ -77,12 +79,48 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         return false;
     }
 
+    // A replacement ("instead") only resolves when its card would be put into the discard
+    // pile, so it waits until every other Destroyed: ability, cascades included, has resolved.
+    filterChoices() {
+        if (this.choices.length > 0 && this.deferredChoices.length > 0) {
+            this.choices = this.choices.concat(this.deferredChoices);
+            this.deferredChoices = [];
+        }
+
+        const isReplacement = (context) => !!context.ability.properties.replacement;
+        // Done declines only the abilities it was offered, never a replacement still waiting
+        // or an ability of a card destroyed afterwards.
+        if (this.pressedDone) {
+            this.pressedDone = false;
+            const offered = this.choices.filter((context) => !isReplacement(context));
+            this.declinedChoices = this.declinedChoices.concat(
+                offered.length > 0 ? offered : this.choices
+            );
+        }
+        this.choices = this.choices.filter(
+            (context) =>
+                !this.declinedChoices.some(
+                    (declined) =>
+                        declined.ability === context.ability && declined.event === context.event
+                )
+        );
+
+        const others = this.choices.filter((context) => !isReplacement(context));
+        this.heldReplacementChoices = [];
+        if (others.length > 0) {
+            this.heldReplacementChoices = this.choices.filter(isReplacement);
+            this.choices = others;
+        }
+
+        return super.filterChoices();
+    }
+
     resolveAbility(context) {
         // Flag so DestroyAction batches cascaded destructions into us.
         this.game.currentDestructionWindow = this;
         super.resolveAbility(context);
         // Lock in choices — future emits reject anything not in this set.
-        this.lockedInChoices = this.choices;
+        this.lockedInChoices = this.choices.concat(this.heldReplacementChoices);
     }
 
     continue() {
