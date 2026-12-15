@@ -1,9 +1,12 @@
 import {
+    card,
     classifyLayout,
     computeScales,
+    halfCard,
     promptRoomOf,
     settleScale,
     showsTide,
+    stackPeek,
     stackPeeks,
     stripExtraUnits,
     widestRowUnits
@@ -152,6 +155,18 @@ describe('computeScales', function () {
         const normal = computeScales({ ...phone, widestRow: 3 });
         const large = computeScales({ ...phone, widestRow: 3, cardScale: 1.2 });
         expect(large.card).toBeGreaterThan(normal.card);
+    });
+
+    it('fits half size cards in play with a full size hand and piles', function () {
+        const full = computeScales({ ...phone, widestRow: 3 });
+        const half = computeScales({ ...phone, widestRow: 3, halfSize: true });
+        expect(half.card).toBeGreaterThan(full.card);
+        expect(half.overflows).toBe(false);
+
+        const freeHeight = phone.height - 64;
+        const heightAtScaleOne = 4 * halfCard.height + 2 * stackPeek + (2 * 0.7 + 1) * card.height;
+        expect(half.card * heightAtScaleOne).toBeLessThanOrEqual(freeHeight);
+        expect((half.card + 0.05) * heightAtScaleOne).toBeGreaterThan(freeHeight);
     });
 
     it('draws a hand in the strip at the size of the piles beside it', function () {

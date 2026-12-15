@@ -153,30 +153,33 @@ export const computeScales = ({
     stacks = { rows: 0, line: 0 }
 }) => {
     const budget = budgets[mode] || budgets.wide;
-    const unit = halfSize ? halfCard : card;
+    // Only cards in play are drawn half size; the hand and piles stay full cards
+    const playCard = halfSize ? halfCard : card;
     const size = cardScale;
     const freeWidth = width - 16;
     // The tide is a pill across the midline in portrait, and a card beside the rows elsewhere
     const tidePill = tide && mode === 'narrow';
-    const tideUnits = tide && !tidePill ? (card.height / card.width) * budget.pileRatio : 0;
+    const tideWidth = tide && !tidePill ? card.height * budget.pileRatio : 0;
     const freeHeight = height - budget.fixed - (tidePill ? tidePillHeight : 0);
     const strip = budget.strip > 0 ? budget.strip + stripExtra : 0;
 
     const peeks = Math.max(budget.inline ? stacks.line : stacks.rows, minStackPeeks);
-    const stackUnits = (peeks * stackPeek) / unit.height;
-    const heightUnits =
-        budget.rows.play +
-        stackUnits +
-        budget.rows.pile * budget.pileRatio +
-        budget.rows.hand * budget.handRatio;
-    const heightFit = freeHeight / (heightUnits * unit.height);
+    const heightAtScaleOne =
+        budget.rows.play * playCard.height +
+        peeks * stackPeek +
+        (budget.rows.pile * budget.pileRatio + budget.rows.hand * budget.handRatio) * card.height;
+    const heightFit = freeHeight / heightAtScaleOne;
     const stripFit =
-        strip > 0 ? (freeWidth - strip * gap) / (strip * budget.pileRatio * unit.width) : Infinity;
+        strip > 0 ? (freeWidth - strip * gap) / (strip * budget.pileRatio * card.width) : Infinity;
     // Creatures and artifacts share one line in phone landscape
-    const rowUnits =
-        (budget.inline ? widestRow * 1.6 : widestRow) + (widestRow > 0 ? tideUnits : 0);
+    const rowCards = budget.inline ? widestRow * 1.6 : widestRow;
+    const rowTide = widestRow > 0 ? tideWidth : 0;
+    const rowItems = rowCards + (rowTide > 0 ? tideWidth / card.width : 0);
     const rowWidth = freeWidth - promptRoom;
-    const rowFit = rowUnits > 0 ? (rowWidth - rowUnits * gap) / (rowUnits * unit.width) : Infinity;
+    const rowFit =
+        rowCards > 0
+            ? (rowWidth - rowItems * gap) / (rowCards * playCard.width + rowTide)
+            : Infinity;
 
     const stripLimit = budget.pilesAtCardSize ? stripFit : Infinity;
     const fitted = Math.min(budget.max, heightFit, stripLimit, Math.max(rowFit, budget.min)) * size;
