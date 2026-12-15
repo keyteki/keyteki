@@ -81,7 +81,7 @@ const DeckList = ({
     );
     const [selectedTagIds, setSelectedTagIds] = useState([]);
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const nameFilterValue = useRef('');
+    const filterInputs = useRef({ name: '', expansions: initialExpansions, tagIds: [] });
     const refetchRef = useRef(null);
 
     const decks = useSelector((state) =>
@@ -141,13 +141,21 @@ const DeckList = ({
         [deckFilter, expansions, normalizeFilterEntry]
     );
 
+    const buildFiltersRef = useRef(buildFilters);
+    buildFiltersRef.current = buildFilters;
+
+    // One debounce for the component's life that reads the latest inputs when it fires, as a
+    // parent can pass a new deckFilter each render and a replaced debounce would still fire
     const updateFilters = useMemo(
         () =>
-            debounce((nextName, nextExpansions, nextTagIds) => {
-                setActiveFilters(buildFilters(nextName, nextExpansions, nextTagIds));
+            debounce(() => {
+                const { name, expansions: nextExpansions, tagIds } = filterInputs.current;
+                setActiveFilters(buildFiltersRef.current(name, nextExpansions, tagIds));
             }, 500),
-        [buildFilters]
+        []
     );
+
+    useEffect(() => () => updateFilters.cancel(), [updateFilters]);
 
     useGetStandaloneDecksQuery(undefined, { skip: !standaloneDecks });
 
@@ -161,18 +169,20 @@ const DeckList = ({
     const onSetsChange = useCallback(
         (nextValues) => {
             setSelectedExpansions(nextValues);
-            updateFilters(nameFilterValue.current, nextValues, selectedTagIds);
+            filterInputs.current.expansions = nextValues;
+            updateFilters();
         },
-        [selectedTagIds, updateFilters]
+        [updateFilters]
     );
 
     const onTagsChange = useCallback(
         (nextTagIds) => {
             setSelectedTagIds(nextTagIds);
-            updateFilters(nameFilterValue.current, selectedExpansions, nextTagIds);
+            filterInputs.current.tagIds = nextTagIds;
+            updateFilters();
             updateFilters.flush();
         },
-        [selectedExpansions, updateFilters]
+        [updateFilters]
     );
 
     useEffect(() => {
@@ -432,8 +442,8 @@ const DeckList = ({
                     placeholder={t('Filter by name')}
                     startContent={<Icon icon={faSearch} className='text-ink-faint' />}
                     onChange={(event) => {
-                        nameFilterValue.current = event.target.value.toLowerCase();
-                        updateFilters(nameFilterValue.current, selectedExpansions, selectedTagIds);
+                        filterInputs.current.name = event.target.value.toLowerCase();
+                        updateFilters();
                     }}
                 />
                 <div className='min-w-[min(100%,12rem)] flex-1'>
