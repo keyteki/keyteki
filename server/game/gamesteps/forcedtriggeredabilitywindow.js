@@ -47,9 +47,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         if (
             !this.resolvedAbilities.some(
                 (resolved) =>
-                    resolved.ability === context.ability &&
-                    resolved.event === context.event &&
-                    resolved.subject === context.subject
+                    resolved.ability === context.ability && resolved.event === context.event
             )
         ) {
             this.choices.push(context);
@@ -63,15 +61,11 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         if (
             !this.resolvedAbilities.some(
                 (resolved) =>
-                    resolved.ability === context.ability &&
-                    resolved.event === context.event &&
-                    resolved.subject === context.subject
+                    resolved.ability === context.ability && resolved.event === context.event
             ) &&
             !this.deferredChoices.some(
                 (deferred) =>
-                    deferred.ability === context.ability &&
-                    deferred.event === context.event &&
-                    deferred.subject === context.subject
+                    deferred.ability === context.ability && deferred.event === context.event
             )
         ) {
             this.deferredChoices.push(context);
@@ -251,8 +245,6 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
                 const event = context.event;
                 if (context.target) {
                     targets = targets.concat(context.target);
-                } else if (context.subject) {
-                    targets = targets.concat(context.subject);
                 } else if (event.card && event.card !== context.source) {
                     targets = targets.concat(event.card);
                 } else if (event.card) {
@@ -379,12 +371,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     promptBetweenEventCards(choices, addBackButton = true) {
-        // When an ability uses multiTriggerEvent (one trigger per readied
-        // card, per dealt-damage target, etc.) the choices share the same
-        // event but each has its own subject. Disambiguate by subject so
-        // the player can pick which one to resolve next.
-        const choiceCard = (context) => context.subject || context.event.card;
-        if (_.uniq(choices, choiceCard).length === 1) {
+        if (_.uniq(choices, (context) => context.event.card).length === 1) {
             // The events which this ability can respond to only affect a single card
             this.promptBetweenEvents(choices, addBackButton);
             return;
@@ -395,13 +382,13 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
             this.currentPlayer,
             Object.assign(this.getPromptForSelectProperties(), {
                 activePromptTitle: 'Select a card to affect',
-                cardCondition: (card) => choices.some((context) => choiceCard(context) === card),
+                cardCondition: (card) => choices.some((context) => context.event.card === card),
                 buttons: addBackButton
                     ? [{ text: 'Back', arg: 'back' }]
                     : [{ text: 'Autoresolve', arg: 'autoresolve' }],
                 onSelect: (player, card) => {
                     this.promptBetweenEvents(
-                        choices.filter((context) => choiceCard(context) === card)
+                        choices.filter((context) => context.event.card === card)
                     );
                     return true;
                 },
@@ -420,12 +407,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
     }
 
     promptBetweenEvents(choices, addBackButton = true) {
-        // For multiTriggerEvent choices the underlying event is identical
-        // but the subject differs — dedup by (event, subject) so per-subject
-        // resolutions aren't collapsed into a single choice.
-        choices = _.uniq(choices, (context) =>
-            context.subject ? context.subject.uuid : context.event
-        );
+        choices = _.uniq(choices, (context) => context.event);
         if (choices.length === 1) {
             // This card is only being affected by a single event which the chosen ability can respond to
             this.resolveAbility(choices[0]);
@@ -457,11 +439,7 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         if (context.ability.isLastingAbilityTrigger && !context.ability.multipleTrigger) {
             context.ability.unregisterEvents();
         }
-        this.resolvedAbilities.push({
-            ability: context.ability,
-            event: context.event,
-            subject: context.subject
-        });
+        this.resolvedAbilities.push({ ability: context.ability, event: context.event });
     }
 
     emitEvents() {

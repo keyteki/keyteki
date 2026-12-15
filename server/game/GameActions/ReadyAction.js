@@ -16,41 +16,96 @@ class ReadyAction extends CardGameAction {
         );
     }
 
-    // Note: we intentionally do NOT reject already-ready cards in
-    // canAffect, so that targeting prompts (e.g. "Ready a creature")
-    // still allow picking a ready creature — the effect is just a
-    // no-op on it. The exhausted filter only applies at event creation
-    // time so onCardsReadied covers only cards that actually transition
-    // exhausted -> ready.
+    // Already-ready cards stay targetable so prompts like "Ready a creature"
+    // can pick them, but only exhausted cards raise onCardReadied.
     willActuallyReady(card, context) {
         return card.exhausted && this.canAffect(card, context);
     }
 
+    getEvent(card, context) {
+        return super.createEvent(EVENTS.onCardReadied, { card, context }, () => card.ready());
+    }
+
+    checkEventCondition(event) {
+        if (event.name !== EVENTS.onCardReadied) {
+            return true;
+        }
+
+        return event.card.exhausted && super.checkEventCondition(event);
+    }
+
     getEventArray(context) {
         const cards = this.target.filter((card) => this.willActuallyReady(card, context));
-        // Always emit a single onCardsReadied event, even when `cards` is
-        // empty, so the ability's `then` continuation still runs (e.g.
-        // Smite uses ready().then(fight) on a possibly-already-ready
-        // creature). Listeners (Cosmicrux, Giltspine, etc.) should guard
-        // on `event.cards.length` so they don't fire spuriously.
+        if (cards.length === 1) {
+            return [this.getEvent(cards[0], context)];
+        }
+
+        // An event is still needed when nothing readies so that `then`
+        // continuations run (e.g. Smite readies a possibly-ready creature).
         return [
-            this.createEvent(
-                EVENTS.onCardsReadied,
-                {
-                    cards,
-                    context: context
-                },
-                (event) => {
-                    for (const card of event.cards) {
-                        card.ready();
-                    }
-                }
-            )
+            super.createEvent(EVENTS.unnamedEvent, {}, () => this.readyOneAtATime(cards, context))
         ];
     }
 
-    checkEventCondition() {
-        return true;
+    readyOneAtATime(cards, context) {
+        const game = context.game;
+        let remaining = cards;
+
+        const readyNext = () => {
+            remaining = remaining.filter((card) => this.willActuallyReady(card, context));
+            if (remaining.length === 0) {
+                return;
+            }
+
+            if (remaining.length === 1 || !this.orderMatters(remaining, context)) {
+                this.readyCard(remaining[0], context, readyNext);
+                return;
+            }
+
+            game.promptForSelect(game.activePlayer, {
+                activePromptTitle: 'Choose a card to ready',
+                context: context,
+                source: context.source.type ? context.source : 'Ready cards',
+                cardType: ['creature', 'artifact'],
+                controller: 'any',
+                cardCondition: (card) => remaining.includes(card),
+                onSelect: (_player, card) => {
+                    this.readyCard(card, context, readyNext);
+                    return true;
+                }
+            });
+        };
+
+        readyNext();
+    }
+
+    readyCard(card, context, readyNext) {
+        const game = context.game;
+        game.queueSimpleStep(() => {
+            game.openEventWindow([this.getEvent(card, context)]);
+        });
+        game.queueSimpleStep(readyNext);
+    }
+
+    orderMatters(cards, context) {
+        const game = context.game;
+        if (!game.activePlayer.optionSettings.orderForcedAbilities) {
+            return false;
+        }
+
+        const abilities = game
+            .getPlayers()
+            .flatMap((player) => player.cardsInPlay)
+            .flatMap((card) => [card, ...card.upgrades])
+            .flatMap((card) => card.reactions)
+            .filter((ability) => ability.events && ability.when[EVENTS.onCardReadied]);
+
+        return cards.some((card) => {
+            const event = this.getEvent(card, context);
+            return abilities.some((ability) =>
+                ability.isTriggeredByEvent(event, ability.createContext(undefined, event))
+            );
+        });
     }
 }
 

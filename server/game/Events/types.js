@@ -346,27 +346,15 @@ const EVENTS = /** @type {const} */ ({
     onCardPurged: 'onCardPurged',
 
     /**
-     * Triggered any time one or more cards are being readied. Fires as a
-     * single bulk event covering every card that readies in that operation:
-     * once from the “ready cards” step of the ready phase (every card the
-     * active player would ready that turn), and once per {@link ReadyAction}
-     * call.
-     *
-     * Only cards that are actually transitioning from exhausted to ready
-     * appear in `cards`; already-ready cards are pre-filtered out, so
-     * listeners do not need to check exhausted state. Cards in `cards` may
-     * belong to either player, so there is intentionally no `event.player`.
-     *
-     * Listeners that want a per-card effect should iterate `event.cards`
-     * inside their `gameAction`.
+     * Triggered when an exhausted card is readied. When several cards ready
+     * together they are readied one at a time, each in its own event window.
      *
      * Params:
-     * * `cards` — Array of cards being readied.
+     * * `card` — The {@link Card} being readied.
      *
      * @see ReadyAction
-     * @see ReadyPhase
      */
-    onCardsReadied: 'onCardsReadied',
+    onCardReadied: 'onCardReadied',
 
     /**
      * Triggered after the active player has chosen their house at the start of
@@ -888,6 +876,19 @@ const EVENTS = /** @type {const} */ ({
      * @see ResolveReapAction
      */
     onReap: 'onReap',
+
+    /**
+     * Triggered at the start of the “ready cards” step, before any card
+     * readies, so that the step can be replaced (The Chosen One). Only raised
+     * when at least one card would ready.
+     *
+     * Params:
+     * * `player` — The active {@link Player}.
+     * * `cards` — The cards that will be readied.
+     *
+     * @see ReadyPhase
+     */
+    onReadyCardsStep: 'onReadyCardsStep',
 
     /**
      * Triggered when a Creature’s armor is being reduced without explicitly

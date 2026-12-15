@@ -35,6 +35,8 @@ describe('Poised Strike', function () {
             expect(this.emberImp.location).toBe('play area');
             this.player1.reap(this.searine);
             this.player1.endTurn();
+            expect(this.player1).toHavePrompt('Choose a card to ready');
+            this.player1.clickCard(this.emberImp);
             expect(this.emberImp.location).toBe('discard');
             expect(this.searine.location).toBe('play area');
             expect(this.poisedStrike.location).toBe('discard');

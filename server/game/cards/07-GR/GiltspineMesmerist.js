@@ -7,9 +7,8 @@ class GiltspineMesmerist extends Card {
     setupCardAbilities(ability) {
         this.reaction({
             when: {
-                onCardsReadied: () => true
+                onCardReadied: () => true
             },
-            multiTriggerEvent: (event) => event.cards,
             autoResolve: true,
             gameAction: ability.actions.discard((context) => ({
                 target: context.game.activePlayer.deck[0]
