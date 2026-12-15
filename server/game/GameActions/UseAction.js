@@ -13,7 +13,11 @@ class UseAction extends CardGameAction {
     }
 
     canAffect(card, context) {
-        return card.location === 'play area' && super.canAffect(card, context);
+        return (
+            card.location === 'play area' &&
+            card.checkRestrictions('use', context, { card }) &&
+            super.canAffect(card, context)
+        );
     }
 
     getEvent(card, context) {

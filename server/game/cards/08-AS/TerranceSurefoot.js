@@ -9,7 +9,7 @@ class TerranceSurefoot extends Card {
             when: {
                 onReap: (event, context) =>
                     event.card.type === 'creature' &&
-                    event.card.controller !== context.source.controller
+                    event.clone.controller !== context.source.controller
             },
             effect: 'move 1 amber from {0} to the pool',
             gameAction: ability.actions.removeAmber({
