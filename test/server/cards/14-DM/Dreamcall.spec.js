@@ -156,4 +156,39 @@ describe('Dreamcall', function () {
             expect(this.player1).isReadyToTakeAction();
         });
     });
+
+    describe('Dreamcall with an empty deck', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'unfathomable',
+                    hand: ['dreamcall'],
+                    discard: ['dreamcall', 'dreamcall', 'dreamcall']
+                },
+                player2: {
+                    inPlay: ['troll', 'bumpsy', 'krump']
+                }
+            });
+            this.player1.player.deck = [];
+        });
+
+        it('keeps the number of draws set before the discard pile is shuffled into the deck', function () {
+            this.player1.play(this.dreamcall);
+            this.player1.clickCard(this.troll);
+            this.player1.clickCard(this.bumpsy);
+            expect(this.player1.hand.length).toBe(1);
+            expect(this.player1.deck.length).toBe(2);
+            expect(this.player1.discard.length).toBe(0);
+            this.player1.clickCard(this.krump);
+            this.player1.clickCard(this.bumpsy);
+            expect(this.troll.exhausted).toBe(true);
+            expect(this.bumpsy.exhausted).toBe(true);
+            expect(this.krump.exhausted).toBe(true);
+            expect(this.player1.hand.length).toBe(3);
+            expect(this.player1.deck.length).toBe(0);
+            expect(this.dreamcall.location).toBe('discard');
+            expect(this.player1.discard.length).toBe(1);
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
 });

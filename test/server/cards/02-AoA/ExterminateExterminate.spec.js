@@ -30,6 +30,7 @@ describe('Exterminate!Exterminate!', function () {
             expect(this.player1).toBeAbleToSelect(this.sequis);
             expect(this.player1).not.toBeAbleToSelect(this.troll);
             this.player1.clickCard(this.sequis);
+            expect(this.sequis.location).toBe('discard');
 
             // Select next Mars creature
             expect(this.player1).toHavePrompt('Choose a friendly Mars creature');
@@ -46,6 +47,7 @@ describe('Exterminate!Exterminate!', function () {
             expect(this.player1).not.toBeAbleToSelect(this.sequis);
             expect(this.player1).toBeAbleToSelect(this.troll);
             this.player1.clickCard(this.troll);
+            expect(this.troll.location).toBe('discard');
 
             // Select last Mars creature - only blypyp remains
             expect(this.player1).toHavePrompt('Choose a friendly Mars creature');
@@ -56,9 +58,6 @@ describe('Exterminate!Exterminate!', function () {
 
             // blypyp has power 2, so only creatures with power < 2 would be valid
             // commander-remiel has power 3, so no valid targets - skip to end
-            // All creatures are destroyed simultaneously at the end
-            expect(this.sequis.location).toBe('discard');
-            expect(this.troll.location).toBe('discard');
             expect(this.commanderRemiel.location).toBe('play area'); // not destroyed
             expect(this.player1).isReadyToTakeAction();
         });
@@ -79,6 +78,27 @@ describe('Exterminate!Exterminate!', function () {
             expect(this.troll.location).toBe('discard');
             expect(this.sequis.location).toBe('discard');
             expect(this.commanderRemiel.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
+        });
+
+        it('can choose a warded creature again after its ward is removed', function () {
+            this.commanderRemiel.ward();
+            this.player1.play(this.exterminateExterminate);
+            this.player1.clickCard(this.zorg);
+            this.player1.clickCard(this.commanderRemiel);
+            expect(this.commanderRemiel.location).toBe('play area');
+            expect(this.commanderRemiel.warded).toBe(false);
+
+            this.player1.clickCard(this.yxilxDominator);
+            expect(this.player1).toBeAbleToSelect(this.commanderRemiel);
+            expect(this.player1).toBeAbleToSelect(this.troll);
+            expect(this.player1).toBeAbleToSelect(this.sequis);
+            this.player1.clickCard(this.commanderRemiel);
+            expect(this.commanderRemiel.location).toBe('discard');
+
+            this.player1.clickCard(this.blypyp);
+            expect(this.troll.location).toBe('play area');
+            expect(this.sequis.location).toBe('play area');
             expect(this.player1).isReadyToTakeAction();
         });
     });
