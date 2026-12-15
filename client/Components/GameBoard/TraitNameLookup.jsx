@@ -14,11 +14,7 @@ import TypeaheadLookup from './TypeaheadLookup';
  */
 const TraitNameLookup = (props) => {
     const { t, i18n } = useTranslation();
-    const traits = new Set(
-        Object.values(props.cards).flatMap((card) =>
-            (card.traits || []).map((trait) => trait.trim())
-        )
-    );
+    const traits = new Set(Object.values(props.cards).flatMap((card) => card.traits || []));
 
     const options = [...traits]
         .map((trait) => ({ label: t(`trait.${trait}`, { defaultValue: trait }), value: trait }))

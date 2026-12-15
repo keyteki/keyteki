@@ -38,5 +38,10 @@
         "match": { "expansion": 700, "number": "370", "id": "werewolf-curse" },
         "set": { "keywords": [] },
         "reason": "The keyword parser picks up the keyword this upgrade grants as one of its own"
+    },
+    {
+        "match": { "expansion": 496, "number": "206", "id": "scowly-caper" },
+        "set": { "traits": ["elf", "thief"] },
+        "reason": "Master Vault lists the Elf trait with a trailing space"
     }
 ]
