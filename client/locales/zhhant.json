@@ -1356,5 +1356,21 @@
     "trait.tree": "樹木",
     "trait.vehicle": "載具",
     "trait.weapon": "武器",
-    "trait.witch": "森巫"
+    "trait.witch": "森巫",
+    "Your tags were not saved": "你的標籤未儲存",
+    "Edit tag {{name}}": "編輯標籤 {{name}}",
+    "Tag colour": "標籤顏色",
+    "Orange": "橙色",
+    "Green": "綠色",
+    "Teal": "青色",
+    "Purple": "紫色",
+    "Pink": "粉紅色",
+    "Remove from deck": "從套牌移除",
+    "Tag": "標籤",
+    "Tag name": "標籤名稱",
+    "Find or create a tag": "尋找或建立標籤",
+    "Create \"{{name}}\"": "建立「{{name}}」",
+    "All tags": "所有標籤",
+    "Any of {{count}} tags": "{{count}} 個標籤中的任一個",
+    "Tags": "標籤"
 }

@@ -1320,5 +1320,21 @@
     "trait.tree": "Drzewo",
     "trait.vehicle": "Pojazd",
     "trait.weapon": "Broń",
-    "trait.witch": "Wiedźma"
+    "trait.witch": "Wiedźma",
+    "Your tags were not saved": "Nie zapisano tagów",
+    "Edit tag {{name}}": "Edytuj tag {{name}}",
+    "Tag colour": "Kolor tagu",
+    "Orange": "Pomarańczowy",
+    "Green": "Zielony",
+    "Teal": "Turkusowy",
+    "Purple": "Fioletowy",
+    "Pink": "Różowy",
+    "Remove from deck": "Usuń z talii",
+    "Tag": "Tag",
+    "Tag name": "Nazwa tagu",
+    "Find or create a tag": "Znajdź lub utwórz tag",
+    "Create \"{{name}}\"": "Utwórz „{{name}}”",
+    "All tags": "Wszystkie tagi",
+    "Any of {{count}} tags": "Dowolny z tagów: {{count}}",
+    "Tags": "Tagi"
 }

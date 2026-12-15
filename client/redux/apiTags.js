@@ -3,6 +3,7 @@ export const TAG_TYPES = {
     CARDS: 'Cards',
     FACTIONS: 'Factions',
     DECKS: 'Decks',
+    DECK_TAGS: 'DeckTags',
     USER: 'User',
     SESSIONS: 'Sessions',
     BLOCKLIST: 'Blocklist',

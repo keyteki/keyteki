@@ -1304,5 +1304,21 @@
     "trait.tree": "พฤกษา",
     "trait.vehicle": "พาหนะ",
     "trait.weapon": "อาวุธ",
-    "trait.witch": "แม่มด"
+    "trait.witch": "แม่มด",
+    "Your tags were not saved": "ไม่ได้บันทึกแท็กของคุณ",
+    "Edit tag {{name}}": "แก้ไขแท็ก {{name}}",
+    "Tag colour": "สีของแท็ก",
+    "Orange": "ส้ม",
+    "Green": "เขียว",
+    "Teal": "เขียวอมฟ้า",
+    "Purple": "ม่วง",
+    "Pink": "ชมพู",
+    "Remove from deck": "นำออกจากเด็ค",
+    "Tag": "แท็ก",
+    "Tag name": "ชื่อแท็ก",
+    "Find or create a tag": "ค้นหาหรือสร้างแท็ก",
+    "Create \"{{name}}\"": "สร้าง \"{{name}}\"",
+    "All tags": "แท็กทั้งหมด",
+    "Any of {{count}} tags": "แท็กใดก็ได้จาก {{count}} แท็ก",
+    "Tags": "แท็ก"
 }

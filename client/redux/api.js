@@ -341,7 +341,10 @@ export const api = createApi({
                 url: `/decks/${deckId}`,
                 method: 'DELETE'
             }),
-            invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+            invalidatesTags: [
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID }
+            ]
         }),
         deleteDecks: builder.mutation({
             query: (deckIds) => ({
@@ -349,7 +352,10 @@ export const api = createApi({
                 method: 'POST',
                 body: { deckIds }
             }),
-            invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+            invalidatesTags: [
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID }
+            ]
         }),
         saveDeck: builder.mutation({
             query: ({ uuid }) => ({
@@ -366,6 +372,42 @@ export const api = createApi({
                 body: deck
             }),
             invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+        }),
+        getDeckTags: builder.query({
+            query: () => '/tags',
+            providesTags: [{ type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID }]
+        }),
+        addDeckTag: builder.mutation({
+            query: ({ deckId, name }) => ({
+                url: `/decks/${deckId}/tags`,
+                method: 'POST',
+                body: { name }
+            }),
+            invalidatesTags: [
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
+            ]
+        }),
+        removeDeckTag: builder.mutation({
+            query: ({ deckId, tagId }) => ({
+                url: `/decks/${deckId}/tags/${tagId}`,
+                method: 'DELETE'
+            }),
+            invalidatesTags: [
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
+            ]
+        }),
+        setDeckTagColour: builder.mutation({
+            query: ({ tagId, colour }) => ({
+                url: `/tags/${tagId}`,
+                method: 'PUT',
+                body: { colour }
+            }),
+            invalidatesTags: [
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
+            ]
         }),
         getStandaloneDecks: builder.query({
             query: () => '/standalone-decks',
@@ -588,6 +630,10 @@ export const {
     useDeleteDecksMutation,
     useSaveDeckMutation,
     useSaveAllianceDeckMutation,
+    useGetDeckTagsQuery,
+    useAddDeckTagMutation,
+    useRemoveDeckTagMutation,
+    useSetDeckTagColourMutation,
     useGetStandaloneDecksQuery,
     useRefreshAccoladesMutation,
     useUpdateAccoladeShownMutation,

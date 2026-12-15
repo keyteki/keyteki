@@ -388,6 +388,15 @@ class DeckService {
                     )
                 );
                 index += filterObject.value.length;
+            } else if (filterObject.name === 'tags') {
+                const tagIds = Array.isArray(filterObject.value)
+                    ? filterObject.value.map((v) => parseInt(v, 10)).filter((v) => !isNaN(v))
+                    : [];
+                if (tagIds.length === 0) {
+                    continue;
+                }
+                filter += `AND d."Id" IN (SELECT "DeckId" FROM "DeckTags" WHERE "TagId" = ANY($${index++})) `;
+                params.push(tagIds);
             } else if (filterObject.name === 'isAlliance') {
                 filter += `AND ${this.mapColumn(filterObject.name)} = $${index++} `;
                 params.push(filterObject.value);
@@ -437,6 +446,8 @@ class DeckService {
             );
         } catch (err) {
             logger.error('Failed to retrieve decks', err);
+
+            throw new Error('Failed to retrieve decks');
         }
 
         for (const deck of decks) {

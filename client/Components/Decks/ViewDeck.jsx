@@ -6,6 +6,7 @@ import { faSync, faTrash } from '@fortawesome/free-solid-svg-icons';
 
 import Icon from '../Icon';
 import DeckSummary from './DeckSummary';
+import DeckTagEditor from './DeckTagEditor';
 import ConfirmDialog from '../Site/ConfirmDialog';
 import { useDeleteDeckMutation, useRefreshAccoladesMutation } from '../../redux/api';
 
@@ -68,6 +69,17 @@ export const ViewDeckActions = ({ deck, onDeleted }) => {
     );
 };
 
-const ViewDeck = ({ deck }) => <DeckSummary deck={deck} />;
+const ViewDeck = ({ deck }) => {
+    const username = useSelector((state) => state.account.user?.username);
+
+    return (
+        <>
+            {deck.username && deck.username === username && (
+                <DeckTagEditor key={deck.id} deck={deck} />
+            )}
+            <DeckSummary deck={deck} />
+        </>
+    );
+};
 
 export default ViewDeck;

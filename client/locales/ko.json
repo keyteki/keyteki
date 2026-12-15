@@ -1309,5 +1309,21 @@
     "trait.soldier": "병사",
     "trait.sylicate": "실리케이트",
     "trait.vehicle": "차량",
-    "trait.weapon": "무기"
+    "trait.weapon": "무기",
+    "Your tags were not saved": "태그를 저장하지 못했습니다",
+    "Edit tag {{name}}": "{{name}} 태그 편집",
+    "Tag colour": "태그 색상",
+    "Orange": "주황",
+    "Green": "초록",
+    "Teal": "청록",
+    "Purple": "보라",
+    "Pink": "분홍",
+    "Remove from deck": "덱에서 제거",
+    "Tag": "태그",
+    "Tag name": "태그 이름",
+    "Find or create a tag": "태그 찾기 또는 만들기",
+    "Create \"{{name}}\"": "\"{{name}}\" 만들기",
+    "All tags": "모든 태그",
+    "Any of {{count}} tags": "태그 {{count}}개 중 하나",
+    "Tags": "태그"
 }

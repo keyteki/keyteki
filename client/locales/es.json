@@ -1329,5 +1329,21 @@
     "trait.tree": "Árbol",
     "trait.vehicle": "Vehículo",
     "trait.weapon": "Arma",
-    "trait.witch": "Bruja"
+    "trait.witch": "Bruja",
+    "Your tags were not saved": "No se guardaron tus etiquetas",
+    "Edit tag {{name}}": "Editar etiqueta {{name}}",
+    "Tag colour": "Color de la etiqueta",
+    "Orange": "Naranja",
+    "Green": "Verde",
+    "Teal": "Turquesa",
+    "Purple": "Morado",
+    "Pink": "Rosa",
+    "Remove from deck": "Quitar del mazo",
+    "Tag": "Etiqueta",
+    "Tag name": "Nombre de la etiqueta",
+    "Find or create a tag": "Busca o crea una etiqueta",
+    "Create \"{{name}}\"": "Crear «{{name}}»",
+    "All tags": "Todas las etiquetas",
+    "Any of {{count}} tags": "Cualquiera de {{count}} etiquetas",
+    "Tags": "Etiquetas"
 }

@@ -1381,5 +1381,21 @@
     "trait.vehicle": "Vehicle",
     "trait.weapon": "Weapon",
     "trait.witch": "Witch",
-    "trait.wolf": "Wolf"
+    "trait.wolf": "Wolf",
+    "Your tags were not saved": "Your tags were not saved",
+    "Edit tag {{name}}": "Edit tag {{name}}",
+    "Tag colour": "Tag colour",
+    "Orange": "Orange",
+    "Green": "Green",
+    "Teal": "Teal",
+    "Purple": "Purple",
+    "Pink": "Pink",
+    "Remove from deck": "Remove from deck",
+    "Tag": "Tag",
+    "Tag name": "Tag name",
+    "Find or create a tag": "Find or create a tag",
+    "Create \"{{name}}\"": "Create \"{{name}}\"",
+    "All tags": "All tags",
+    "Any of {{count}} tags": "Any of {{count}} tags",
+    "Tags": "Tags"
 }

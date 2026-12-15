@@ -1337,5 +1337,21 @@
     "trait.vehicle": "Véhicule",
     "trait.weapon": "Arme",
     "trait.witch": "Sorcière",
-    "trait.wolf": "Loup"
+    "trait.wolf": "Loup",
+    "Your tags were not saved": "Vos étiquettes n'ont pas été enregistrées",
+    "Edit tag {{name}}": "Modifier l'étiquette {{name}}",
+    "Tag colour": "Couleur de l'étiquette",
+    "Orange": "Orange",
+    "Green": "Vert",
+    "Teal": "Turquoise",
+    "Purple": "Violet",
+    "Pink": "Rose",
+    "Remove from deck": "Retirer du deck",
+    "Tag": "Étiquette",
+    "Tag name": "Nom de l'étiquette",
+    "Find or create a tag": "Chercher ou créer une étiquette",
+    "Create \"{{name}}\"": "Créer « {{name}} »",
+    "All tags": "Toutes les étiquettes",
+    "Any of {{count}} tags": "L'une des {{count}} étiquettes",
+    "Tags": "Étiquettes"
 }

@@ -1332,5 +1332,21 @@
     "trait.tree": "Albero",
     "trait.vehicle": "Veicolo",
     "trait.weapon": "Arma",
-    "trait.witch": "Stregone"
+    "trait.witch": "Stregone",
+    "Your tags were not saved": "I tuoi tag non sono stati salvati",
+    "Edit tag {{name}}": "Modifica tag {{name}}",
+    "Tag colour": "Colore del tag",
+    "Orange": "Arancione",
+    "Green": "Verde",
+    "Teal": "Turchese",
+    "Purple": "Viola",
+    "Pink": "Rosa",
+    "Remove from deck": "Rimuovi dal mazzo",
+    "Tag": "Tag",
+    "Tag name": "Nome del tag",
+    "Find or create a tag": "Cerca o crea un tag",
+    "Create \"{{name}}\"": "Crea \"{{name}}\"",
+    "All tags": "Tutti i tag",
+    "Any of {{count}} tags": "Uno qualsiasi di {{count}} tag",
+    "Tags": "Tag"
 }

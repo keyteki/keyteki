@@ -1343,5 +1343,21 @@
     "trait.tree": "Baum",
     "trait.vehicle": "Fahrzeug",
     "trait.weapon": "Waffe",
-    "trait.witch": "Hexe"
+    "trait.witch": "Hexe",
+    "Your tags were not saved": "Deine Tags wurden nicht gespeichert",
+    "Edit tag {{name}}": "Tag {{name}} bearbeiten",
+    "Tag colour": "Tag-Farbe",
+    "Orange": "Orange",
+    "Green": "Grün",
+    "Teal": "Türkis",
+    "Purple": "Lila",
+    "Pink": "Rosa",
+    "Remove from deck": "Vom Deck entfernen",
+    "Tag": "Tag",
+    "Tag name": "Tag-Name",
+    "Find or create a tag": "Tag suchen oder erstellen",
+    "Create \"{{name}}\"": "„{{name}}“ erstellen",
+    "All tags": "Alle Tags",
+    "Any of {{count}} tags": "Eines von {{count}} Tags",
+    "Tags": "Tags"
 }

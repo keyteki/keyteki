@@ -1334,5 +1334,21 @@
     "trait.tree": "Cây",
     "trait.vehicle": "Phương Tiện",
     "trait.weapon": "Vũ Khí",
-    "trait.witch": "Phù Thủy"
+    "trait.witch": "Phù Thủy",
+    "Your tags were not saved": "Không lưu được thẻ của bạn",
+    "Edit tag {{name}}": "Sửa thẻ {{name}}",
+    "Tag colour": "Màu thẻ",
+    "Orange": "Cam",
+    "Green": "Xanh lá",
+    "Teal": "Xanh mòng két",
+    "Purple": "Tím",
+    "Pink": "Hồng",
+    "Remove from deck": "Gỡ khỏi bộ bài",
+    "Tag": "Thẻ",
+    "Tag name": "Tên thẻ",
+    "Find or create a tag": "Tìm hoặc tạo thẻ",
+    "Create \"{{name}}\"": "Tạo \"{{name}}\"",
+    "All tags": "Tất cả thẻ",
+    "Any of {{count}} tags": "Bất kỳ thẻ nào trong {{count}} thẻ",
+    "Tags": "Thẻ"
 }
