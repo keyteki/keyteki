@@ -235,6 +235,14 @@ function ReactTable({
         setColumnFilters(nextFilters);
     }, [columnFilters, defaultColumnFilters]);
 
+    // Reset during render rather than in an effect, so the old page isn't requested with new filters
+    const dataLoadArgKey = JSON.stringify(dataLoadArg ?? null);
+    const [pagedDataLoadArgKey, setPagedDataLoadArgKey] = useState(dataLoadArgKey);
+    if (dataLoadArgKey !== pagedDataLoadArgKey) {
+        setPagedDataLoadArgKey(dataLoadArgKey);
+        setPage(0);
+    }
+
     const queryArgs = useMemo(() => {
         const payload = {
             columnFilters: Object.entries(columnFilters).map(([id, value]) => ({ id, value })),

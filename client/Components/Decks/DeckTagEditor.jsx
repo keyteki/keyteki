@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Input, Popover, toast } from '@heroui/react';
 import classNames from 'classnames';
@@ -27,21 +27,11 @@ const ColourNames = {
     pink: 'Pink'
 };
 
-const showError = (error, t) => toast.danger(error?.data?.message || t('Your tags were not saved'));
-
-const DeckTagMenu = ({ deck, tag }) => {
+const DeckTagMenu = ({ deck, tag, isBusy, run }) => {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [removeDeckTag] = useRemoveDeckTagMutation();
     const [setDeckTagColour] = useSetDeckTagColourMutation();
-
-    const run = async (mutation) => {
-        try {
-            await mutation.unwrap();
-        } catch (error) {
-            showError(error, t);
-        }
-    };
 
     return (
         <Popover isOpen={isOpen} onOpenChange={setIsOpen} placement='bottom start'>
@@ -62,14 +52,17 @@ const DeckTagMenu = ({ deck, tag }) => {
                             <button
                                 key={colour}
                                 type='button'
+                                disabled={isBusy}
                                 aria-label={t(ColourNames[colour])}
                                 aria-pressed={tag.colour === colour}
                                 title={t(ColourNames[colour])}
                                 className={classNames(
-                                    'flex size-8 items-center justify-center rounded-sm hover:bg-quiet',
+                                    'flex size-8 items-center justify-center rounded-sm hover:bg-quiet disabled:opacity-60',
                                     { 'ring-1 ring-gold': tag.colour === colour }
                                 )}
-                                onClick={() => run(setDeckTagColour({ tagId: tag.id, colour }))}
+                                onClick={() =>
+                                    run(() => setDeckTagColour({ tagId: tag.id, colour }))
+                                }
                             >
                                 <TagDot colour={colour} className='size-4' />
                             </button>
@@ -79,9 +72,10 @@ const DeckTagMenu = ({ deck, tag }) => {
                         size='sm'
                         variant='ghost'
                         className='text-danger'
+                        isDisabled={isBusy}
                         onPress={() => {
                             setIsOpen(false);
-                            run(removeDeckTag({ deckId: deck.id, tagId: tag.id }));
+                            run(() => removeDeckTag({ deckId: deck.id, tagId: tag.id }));
                         }}
                     >
                         <Icon icon={faXmark} />
@@ -93,12 +87,12 @@ const DeckTagMenu = ({ deck, tag }) => {
     );
 };
 
-const AddDeckTag = ({ deck }) => {
+const AddDeckTag = ({ deck, isBusy, run }) => {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [name, setName] = useState('');
     const { data } = useGetDeckTagsQuery();
-    const [addDeckTag, { isLoading }] = useAddDeckTagMutation();
+    const [addDeckTag] = useAddDeckTagMutation();
 
     const trimmed = name.trim();
     const query = trimmed.toLowerCase();
@@ -114,12 +108,9 @@ const AddDeckTag = ({ deck }) => {
             return;
         }
 
-        try {
-            await addDeckTag({ deckId: deck.id, name: tagName.trim() }).unwrap();
+        if (await run(() => addDeckTag({ deckId: deck.id, name: tagName.trim() }))) {
             setName('');
             setIsOpen(false);
-        } catch (error) {
-            showError(error, t);
         }
     };
 
@@ -156,7 +147,7 @@ const AddDeckTag = ({ deck }) => {
                             <button
                                 key={tag.id}
                                 type='button'
-                                disabled={isLoading}
+                                disabled={isBusy}
                                 className='flex items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-ink-dim hover:bg-quiet'
                                 onClick={() => add(tag.name)}
                             >
@@ -167,7 +158,7 @@ const AddDeckTag = ({ deck }) => {
                         {trimmed && !exists && (
                             <button
                                 type='button'
-                                disabled={isLoading}
+                                disabled={isBusy}
                                 className='flex items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-quiet'
                                 onClick={() => add(trimmed)}
                             >
@@ -185,14 +176,40 @@ const AddDeckTag = ({ deck }) => {
 };
 
 const DeckTagEditor = ({ deck }) => {
+    const { t } = useTranslation();
     const tags = deck.tags ?? [];
+    const [isBusy, setIsBusy] = useState(false);
+    const busyRef = useRef(false);
+
+    // One change at a time, so a response can't land after a later change's and undo it
+    const run = async (startMutation) => {
+        if (busyRef.current) {
+            return false;
+        }
+
+        busyRef.current = true;
+        setIsBusy(true);
+
+        try {
+            await startMutation().unwrap();
+
+            return true;
+        } catch (error) {
+            toast.danger(error?.data?.message || t('Your tags were not saved'));
+
+            return false;
+        } finally {
+            busyRef.current = false;
+            setIsBusy(false);
+        }
+    };
 
     return (
         <div className='flex flex-wrap items-center gap-1.5'>
             {tags.map((tag) => (
-                <DeckTagMenu key={tag.id} deck={deck} tag={tag} />
+                <DeckTagMenu key={tag.id} deck={deck} tag={tag} isBusy={isBusy} run={run} />
             ))}
-            {tags.length < MaxTagsPerDeck && <AddDeckTag deck={deck} />}
+            {tags.length < MaxTagsPerDeck && <AddDeckTag deck={deck} isBusy={isBusy} run={run} />}
         </div>
     );
 };
