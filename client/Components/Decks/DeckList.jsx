@@ -160,7 +160,9 @@ const DeckList = ({
     useGetStandaloneDecksQuery(undefined, { skip: !standaloneDecks });
 
     const onRowClick = (deck) => {
-        dispatch(cardsActions.selectDeck(deck));
+        if (!standaloneDecks) {
+            dispatch(cardsActions.selectDeck(deck));
+        }
         if (onDeckSelected) {
             onDeckSelected(deck);
         }

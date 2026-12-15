@@ -14,24 +14,40 @@ const cardService = ServiceFactory.cardService(configService);
 const deckService = new DeckService(configService, cardService);
 const deckTagService = new DeckTagService();
 
-async function getOwnDeck(req, res) {
-    const deck = await deckService.getById(req.params.id);
+function parseId(value) {
+    return /^\d+$/.test(value) ? parseInt(value, 10) : undefined;
+}
 
-    if (!deck) {
+/**
+ * @returns {Promise<number | undefined>} the deck's id, or undefined once the response is sent
+ */
+async function getOwnDeckId(req, res) {
+    const deckId = parseId(req.params.id);
+    const ownership =
+        deckId === undefined
+            ? { allExist: false }
+            : await deckService.checkDeckOwnershipForUser(req.user.id, [deckId]);
+
+    if (!ownership.allExist) {
         res.status(404).send({ success: false, message: 'No such deck' });
         return undefined;
     }
 
-    if (deck.username !== req.user.username) {
+    if (!ownership.allOwned) {
         res.status(401).send({ message: 'Unauthorized' });
         return undefined;
     }
 
-    return deck;
+    return deckId;
 }
 
-function parseTagId(value) {
-    return /^\d+$/.test(value) ? parseInt(value, 10) : undefined;
+// The deck is already gone, so failing to tidy its tags mustn't fail the delete
+async function deleteUnusedTags(userId) {
+    try {
+        await deckTagService.deleteUnusedTags(userId);
+    } catch (error) {
+        logger.error('Failed to delete unused tags', error);
+    }
 }
 
 function sendTagError(res, error) {
@@ -229,7 +245,7 @@ module.exports.init = function (server) {
         '/api/tags/:id',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
-            const tagId = parseTagId(req.params.id);
+            const tagId = parseId(req.params.id);
             if (tagId === undefined) {
                 return res.status(404).send({ success: false, message: 'No such tag' });
             }
@@ -254,8 +270,8 @@ module.exports.init = function (server) {
         '/api/decks/:id/tags',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
-            const deck = await getOwnDeck(req, res);
-            if (!deck) {
+            const deckId = await getOwnDeckId(req, res);
+            if (deckId === undefined) {
                 return;
             }
 
@@ -264,7 +280,7 @@ module.exports.init = function (server) {
             try {
                 tags = await deckTagService.addTagToDeck(
                     req.user.id,
-                    deck.id,
+                    deckId,
                     req.body.name,
                     req.body.colour
                 );
@@ -272,7 +288,7 @@ module.exports.init = function (server) {
                 return sendTagError(res, error);
             }
 
-            res.send({ success: true, deckId: deck.id, tags });
+            res.send({ success: true, deckId, tags });
         })
     );
 
@@ -280,19 +296,19 @@ module.exports.init = function (server) {
         '/api/decks/:id/tags/:tagId',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
-            const tagId = parseTagId(req.params.tagId);
+            const tagId = parseId(req.params.tagId);
             if (tagId === undefined) {
                 return res.status(404).send({ success: false, message: 'No such tag' });
             }
 
-            const deck = await getOwnDeck(req, res);
-            if (!deck) {
+            const deckId = await getOwnDeckId(req, res);
+            if (deckId === undefined) {
                 return;
             }
 
-            const tags = await deckTagService.removeTagFromDeck(req.user.id, deck.id, tagId);
+            const tags = await deckTagService.removeTagFromDeck(req.user.id, deckId, tagId);
 
-            res.send({ success: true, deckId: deck.id, tags });
+            res.send({ success: true, deckId, tags });
         })
     );
 
@@ -313,7 +329,7 @@ module.exports.init = function (server) {
             }
 
             await deckService.delete(id);
-            await deckTagService.deleteUnusedTags(req.user.id);
+            await deleteUnusedTags(req.user.id);
             res.send({ success: true, message: 'Deck deleted successfully', deckId: id });
         })
     );
@@ -346,7 +362,7 @@ module.exports.init = function (server) {
             }
 
             await deckService.deleteMany(deckIds);
-            await deckTagService.deleteUnusedTags(req.user.id);
+            await deleteUnusedTags(req.user.id);
 
             res.send({
                 success: true,

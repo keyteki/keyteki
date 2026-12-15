@@ -154,6 +154,20 @@ describe('DeckTagService', function () {
         expect(await service.getTagsForUser(player)).toEqual([]);
     });
 
+    it('should neither list nor count a tag that a failed tidy-up left without decks', async function () {
+        await db.query(
+            'INSERT INTO "Tags" ("UserId", "Name", "Colour") ' +
+                "SELECT $1, 'Left ' || n, 'red' FROM generate_series(1, 100) n",
+            [player]
+        );
+
+        expect(await service.getTagsForUser(player)).toEqual([]);
+        expect(
+            tagNames(await service.addTagToDeck(player, await addDeck(player, 'Deck'), 'New'))
+        ).toEqual(['New']);
+        expect(tagNames(await service.getTagsForUser(player))).toEqual(['New']);
+    });
+
     it('should only change the colour of your own tags', async function () {
         const [tag] = await service.addTagToDeck(player, await addDeck(player, 'Deck'), 'Aggro');
 

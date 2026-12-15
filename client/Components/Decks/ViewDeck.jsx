@@ -69,11 +69,17 @@ export const ViewDeckActions = ({ deck, onDeleted }) => {
     );
 };
 
-const ViewDeck = ({ deck }) => (
-    <>
-        <DeckTagEditor deck={deck} />
-        <DeckSummary deck={deck} />
-    </>
-);
+const ViewDeck = ({ deck }) => {
+    const username = useSelector((state) => state.account.user?.username);
+
+    return (
+        <>
+            {deck.username && deck.username === username && (
+                <DeckTagEditor key={deck.id} deck={deck} />
+            )}
+            <DeckSummary deck={deck} />
+        </>
+    );
+};
 
 export default ViewDeck;

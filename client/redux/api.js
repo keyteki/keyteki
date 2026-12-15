@@ -404,33 +404,10 @@ export const api = createApi({
                 method: 'PUT',
                 body: { colour }
             }),
-            invalidatesTags: [{ type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID }],
-            async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
-                let data;
-                try {
-                    ({ data } = await queryFulfilled);
-                } catch {
-                    return;
-                }
-
-                const { id, colour } = data.tag;
-                const deckLists = api.util.selectInvalidatedBy(getState(), [
-                    { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
-                ]);
-
-                for (const { endpointName, originalArgs } of deckLists) {
-                    dispatch(
-                        api.util.updateQueryData(endpointName, originalArgs, (draft) => {
-                            for (const tag of draft.decks?.flatMap((deck) => deck.tags ?? []) ??
-                                []) {
-                                if (tag.id === id) {
-                                    tag.colour = colour;
-                                }
-                            }
-                        })
-                    );
-                }
-            }
+            invalidatesTags: [
+                { type: TAG_TYPES.DECK_TAGS, id: DECKS_LIST_ID },
+                { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
+            ]
         }),
         getStandaloneDecks: builder.query({
             query: () => '/standalone-decks',

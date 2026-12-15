@@ -16,7 +16,9 @@ class DeckTagService {
 
     async getTagsForUser(userId) {
         return this.db.query(
-            `SELECT ${TagColumns} FROM "Tags" t WHERE t."UserId" = $1 ORDER BY lower(t."Name")`,
+            `SELECT ${TagColumns} FROM "Tags" t WHERE t."UserId" = $1 ` +
+                'AND EXISTS (SELECT 1 FROM "DeckTags" dt WHERE dt."TagId" = t."Id") ' +
+                'ORDER BY lower(t."Name")',
             [userId]
         );
     }
@@ -67,6 +69,7 @@ class DeckTagService {
 
         await this.db.transaction(async (client) => {
             await this.lockUserTags(client, userId);
+            await this.deleteUnusedUserTags(client, userId);
 
             const [deck] = await this.db.queryTran(
                 client,
