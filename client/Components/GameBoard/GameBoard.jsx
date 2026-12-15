@@ -363,7 +363,8 @@ const Board = ({ cards, currentGame, user }) => {
         (event) => {
             const data = event.active.data.current;
             const { source: target, at } = event.over?.data.current ?? {};
-            if (!data) {
+            // The card can leave its pile while it is being dragged, which empties the drag's data
+            if (!data?.card) {
                 finishCarrying();
                 return;
             }
@@ -394,7 +395,7 @@ const Board = ({ cards, currentGame, user }) => {
     const onDragCancel = useCallback(
         (event) => {
             const data = event.active.data.current;
-            if (data) {
+            if (data?.card) {
                 waitWhereDropped(data.card.uuid, data.source);
             }
             putBack();
@@ -558,7 +559,6 @@ const Board = ({ cards, currentGame, user }) => {
                 source='hand'
                 title={t('Hand')}
                 cardSize={cardSize}
-                halfSize={halfSize}
                 hasActiveHouse={Boolean(thisPlayer.activeHouse)}
                 isMe
                 isSpectating={spectating}

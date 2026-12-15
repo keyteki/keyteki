@@ -10,7 +10,7 @@ class RadixOfSuffering extends Card {
             })),
             then: {
                 alwaysTriggers: true,
-                condition: (context) => context.player.opponent.amber === 0,
+                condition: (context) => context.player.opponent?.amber === 0,
                 gameAction: ability.actions.draw()
             }
         });

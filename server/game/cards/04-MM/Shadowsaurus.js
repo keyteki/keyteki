@@ -6,10 +6,10 @@ class Shadowsaurus extends Card {
         this.action({
             effect: "return all amber from {1} to {2}'s pool{3}{4}",
             effectArgs: (context) => [
-                context.target,
-                context.target.controller,
-                context.target.amber ? ' and take control of ' : '',
-                context.target.amber ? context.target : null
+                context.target || 'nothing',
+                context.target?.controller || 'their opponent',
+                context.target?.amber ? ' and take control of ' : '',
+                context.target?.amber ? context.target : null
             ],
             target: {
                 cardType: 'creature',

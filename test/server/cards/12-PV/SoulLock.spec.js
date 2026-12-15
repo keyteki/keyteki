@@ -78,4 +78,52 @@ describe('Soul Lock', function () {
             expect(this.player2).isReadyToTakeAction();
         });
     });
+
+    describe('with Remote Access', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'dis',
+                    inPlay: ['soul-lock', 'searine']
+                },
+                player2: {
+                    hand: ['remote-access'],
+                    inPlay: ['dextre', 'shooler']
+                }
+            });
+        });
+
+        it('can be used by the opponent while no card under it shares its house', function () {
+            this.player1.useAction(this.soulLock);
+            this.player1.clickCard(this.dextre);
+            this.player1.endTurn();
+            this.player2.clickPrompt('logos');
+            this.player2.play(this.remoteAccess);
+            expect(this.player2).toBeAbleToSelect(this.soulLock);
+            this.player2.clickCard(this.soulLock);
+            expect(this.player2).toBeAbleToSelect(this.searine);
+            expect(this.player2).not.toBeAbleToSelect(this.shooler);
+            this.player2.clickCard(this.searine);
+            expect(this.dextre.location).toBe('discard');
+            expect(this.searine.location).toBe('under');
+            expect(this.shooler.location).toBe('play area');
+            expect(this.getChatLogs(1)).toContain(
+                'player2 uses Soul Lock to place Searine under Soul Lock and prevent player2 from using cards of the same house'
+            );
+            expect(this.player2).isReadyToTakeAction();
+        });
+
+        it('cannot be used by the opponent while a card of its house is under it', function () {
+            this.player1.useAction(this.soulLock);
+            this.player1.clickCard(this.shooler);
+            this.player1.endTurn();
+            this.player2.clickPrompt('logos');
+            this.player2.play(this.remoteAccess);
+            expect(this.soulLock.exhausted).toBe(false);
+            expect(this.shooler.location).toBe('under');
+            expect(this.searine.location).toBe('play area');
+            expect(this.dextre.location).toBe('play area');
+            expect(this.player2).isReadyToTakeAction();
+        });
+    });
 });

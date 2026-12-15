@@ -17,6 +17,7 @@ class Phase extends BaseStepWithPipeline {
     }
 
     startPhase() {
+        this.game.loopGuard.reset();
         if (
             this.game.activePlayer &&
             this.game.activePlayer.getEffects('skipStep').includes(this.name)
@@ -42,6 +43,7 @@ class Phase extends BaseStepWithPipeline {
     }
 
     endPhase() {
+        this.game.loopGuard.reset();
         this.game.raiseEvent(EVENTS.onPhaseEnd, { phase: this.name }, () => {
             this.game.resetThingsThisPhase();
         });

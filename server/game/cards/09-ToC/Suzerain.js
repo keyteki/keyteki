@@ -20,7 +20,7 @@ class Suzerain extends Card {
                         : context.player.opponent.deck.slice(0, 1)
             })),
             then: {
-                condition: (context) => context.player.tokenCard.name === 'Minion',
+                condition: (context) => context.player.tokenCard?.name === 'Minion',
                 gameAction: ability.actions.makeTokenCreature(),
                 message: '{0} uses {1} to make a Minion'
             }

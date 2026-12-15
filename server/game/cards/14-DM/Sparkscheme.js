@@ -8,7 +8,7 @@ class Sparkscheme extends Card {
             when: {
                 onReap: (event, context) =>
                     event.card.type === 'creature' &&
-                    event.card.controller !== context.source.controller &&
+                    event.clone.controller !== context.source.controller &&
                     context.source.exhausted
             },
             gameAction: ability.actions.draw()

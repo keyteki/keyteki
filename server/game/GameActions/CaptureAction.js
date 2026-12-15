@@ -35,7 +35,7 @@ class CaptureAction extends CardAction {
         context.game.queueSimpleStep(() => {
             if (this.target.length > 1) {
                 const player = this.player || context.player.opponent;
-                if (player.amber === 0) {
+                if (!player || player.amber === 0) {
                     return;
                 }
                 if (player.amber < this.target.length * this.amount) {

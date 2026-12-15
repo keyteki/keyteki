@@ -4,54 +4,32 @@ class EndlessHordes extends Card {
     // Play: For each enemy creature, make a token creature, ready it,
     // and have it fight that enemy creature, ignoring taunt. Resolve
     // these fights one at a time.
-    //
-    // Note the FAQ entry states that all the tokens are created first,
-    // then all readied, then fight targets are chosen one at a time and
-    // the fights are fully resolved.
     setupCardAbilities(ability) {
-        this.validTargets = [];
-        this.newTokens = [];
+        const makeToken = ability.actions.makeTokenCreature();
+        const newToken = () => makeToken.target.filter((card) => card.location === 'play area');
+        let unfought = [];
 
         this.play({
             condition: (context) => !!context.player.opponent,
-            gameAction: ability.actions.makeTokenCreature((context) => {
-                this.validTargets = context.player.opponent.creaturesInPlay.slice();
+            effect: 'make a token creature for each enemy creature, and ready and fight with each one',
+            gameAction: ability.actions.sequentialForEach((context) => {
+                unfought = context.player.opponent.creaturesInPlay.slice();
                 return {
-                    amount: this.validTargets.length
-                };
-            }),
-            then: {
-                gameAction: ability.actions.ready((context) => {
-                    this.newTokens = context.preThenEvents.map((event) => event.card);
-                    return {
-                        target: this.newTokens
-                    };
-                }),
-                then: {
-                    gameAction: ability.actions.sequentialForEach(() => ({
-                        forEach: this.newTokens,
-                        action: ability.actions.fight({
+                    num: unfought.length,
+                    action: ability.actions.sequential([
+                        makeToken,
+                        ability.actions.ready(() => ({ target: newToken() })),
+                        ability.actions.fight(() => ({
+                            target: newToken(),
                             ignoreTaunt: true,
-                            fightCardCondition: (card) => {
-                                return this.validTargets.includes(card);
-                            },
+                            fightCardCondition: (card) => unfought.includes(card),
                             resolveFightPostHandler: (_, action) => {
-                                if (action.target.length === 0) {
-                                    return;
-                                }
-
-                                const index = this.validTargets.findIndex(
-                                    (card) => card === action.target[0]
-                                );
-                                if (index > -1) {
-                                    this.validTargets.splice(index, 1);
-                                }
+                                unfought = unfought.filter((card) => !action.target.includes(card));
                             }
-                        })
-                    }))
-                },
-                message: '{0} uses {1} to ready and fight with all tokens'
-            }
+                        }))
+                    ])
+                };
+            })
         });
     }
 }

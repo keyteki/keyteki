@@ -34,7 +34,7 @@ class HarmonicPack extends Card {
                         const archives =
                             context.select === 'Mine'
                                 ? context.player.archives
-                                : context.player.opponent.archives;
+                                : context.player.opponent?.archives || [];
                         return {
                             target: archives.length > 0 ? _.shuffle(archives)[0] : [],
                             chatMessage: true,

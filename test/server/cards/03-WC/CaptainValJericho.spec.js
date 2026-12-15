@@ -94,4 +94,26 @@ describe('Captain Val Jericho', function () {
             expect(this.player1).toBeAbleToPlay(this.alaka);
         });
     });
+
+    describe("Captain Val Jericho's ability before a house is chosen", function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'staralliance',
+                    hand: ['chuff-ape'],
+                    inPlay: ['captain-val-jericho']
+                }
+            });
+        });
+
+        it('should not allow playing a card', function () {
+            this.player1.endTurn();
+            this.player2.clickPrompt('untamed');
+            this.player2.endTurn();
+            expect(this.player1).toHavePrompt('House Choice');
+            expect(this.chuffApe.getLegalActions(this.player1.player)).toEqual([]);
+            this.player1.clickPrompt('staralliance');
+            expect(this.player1).toBeAbleToPlay(this.chuffApe);
+        });
+    });
 });

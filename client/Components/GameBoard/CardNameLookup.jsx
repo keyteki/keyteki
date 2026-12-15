@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import Typeahead from '../Form/Typeahead';
 
 /**
@@ -12,11 +12,22 @@ import Typeahead from '../Form/Typeahead';
  * @param {CardNameLookupProps} props
  */
 const CardNameLookup = (props) => {
+    const { i18n } = useTranslation();
     const [cardName, setCardName] = useState();
     const typeheadRef = useRef(null);
 
-    let cardNames = [...new Set(Object.values(props.cards).map((card) => card.name))];
-    cardNames = [...cardNames].sort();
+    const language = i18n.language;
+    const optionsByLabel = new Map();
+    for (const card of Object.values(props.cards)) {
+        const label = (language !== 'en' && card.locale?.[language]?.name) || card.name;
+        if (!optionsByLabel.has(label)) {
+            optionsByLabel.set(label, { label, value: card.name });
+        }
+    }
+
+    const options = [...optionsByLabel.values()].sort((a, b) =>
+        a.label.localeCompare(b.label, language)
+    );
 
     const onDoneClick = () => {
         if (cardName) {
@@ -31,9 +42,9 @@ const CardNameLookup = (props) => {
                 labelKey={'label'}
                 ref={typeheadRef}
                 id={props.id || 'card-name-lookup'}
-                options={cardNames}
+                options={options}
                 dropup
-                onChange={(cards) => setCardName(cards[0])}
+                onChange={(selected) => setCardName(selected[0]?.value)}
             />
             <button
                 type='button'

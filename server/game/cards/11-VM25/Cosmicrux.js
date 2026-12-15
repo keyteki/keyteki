@@ -5,12 +5,11 @@ class Cosmicrux extends Card {
     setupCardAbilities(ability) {
         this.reaction({
             when: {
-                onCardsReadied: (event) => event.cards.some((card) => card.type === 'creature')
+                onCardReadied: (event) => event.card.type === 'creature'
             },
-            multiTriggerEvent: (event) => event.cards.filter((card) => card.type === 'creature'),
             gameAction: ability.actions.dealDamage((context) => ({
                 amount: 1,
-                target: context.subject
+                target: context.event.card
             }))
         });
     }

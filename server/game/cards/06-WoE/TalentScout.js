@@ -27,13 +27,13 @@ class TalentScout extends Card {
                         condition: (context) =>
                             !!context.player.opponent && context.preThenEvents.length === 0,
                         trueGameAction: ability.actions.reveal((context) => ({
-                            target: context.player.opponent.hand,
+                            target: context.player.opponent?.hand || [],
                             chatMessage: true
                         }))
                     }),
                     ability.actions.cardLastingEffect((context) => ({
                         duration: 'lastingEffect',
-                        target: this,
+                        target: context.player.opponent ? this : [],
                         effect: ability.effects.takeControl(context.player.opponent)
                     }))
                 ]

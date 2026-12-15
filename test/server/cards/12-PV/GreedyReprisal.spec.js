@@ -21,8 +21,9 @@ describe('Greedy Reprisal', function () {
             });
         });
 
-        it('should destroy a creature for each amber in opponent pool', function () {
+        it('should destroy a creature for each amber in opponent pool, one at a time', function () {
             this.player1.play(this.greedyReprisal);
+            expect(this.player1).toHavePrompt('Choose a creature to destroy');
             expect(this.player1).toBeAbleToSelect(this.krump);
             expect(this.player1).toBeAbleToSelect(this.flaxia);
             expect(this.player1).toBeAbleToSelect(this.searine);
@@ -30,14 +31,15 @@ describe('Greedy Reprisal', function () {
             expect(this.player1).toBeAbleToSelect(this.raidingKnight);
             expect(this.player1).toBeAbleToSelect(this.almsmaster);
             this.player1.clickCard(this.krump);
-            expect(this.player1).not.toHavePrompt('Done');
-            this.player1.clickCard(this.flaxia);
-            expect(this.player1).not.toHavePrompt('Done');
-            this.player1.clickCard(this.searine);
-            this.player1.clickPrompt('Done');
             expect(this.krump.location).toBe('discard');
-            expect(this.flaxia.location).toBe('discard');
+            expect(this.player1).not.toBeAbleToSelect(this.krump);
+            this.player1.clickCard(this.emberImp);
+            expect(this.emberImp.location).toBe('discard');
+            this.player1.clickCard(this.searine);
             expect(this.searine.location).toBe('discard');
+            expect(this.flaxia.location).toBe('play area');
+            expect(this.raidingKnight.location).toBe('play area');
+            expect(this.almsmaster.location).toBe('play area');
             expect(this.player1).isReadyToTakeAction();
         });
 
@@ -60,6 +62,76 @@ describe('Greedy Reprisal', function () {
             expect(this.searine.damage).toBe(2);
             expect(this.greedyReprisal.location).toBe('discard');
             expect(this.player2).isReadyToTakeAction();
+        });
+    });
+
+    describe("Greedy Reprisal's ability with Neffru", function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'sanctum',
+                    hand: ['greedy-reprisal']
+                },
+                player2: {
+                    amber: 2,
+                    inPlay: ['krump', 'neffru', 'troll']
+                }
+            });
+        });
+
+        it('fixes the number of destructions before Neffru gives the opponent amber', function () {
+            this.player1.play(this.greedyReprisal);
+            this.player1.clickCard(this.krump);
+            expect(this.krump.location).toBe('discard');
+            expect(this.player2.amber).toBe(3);
+            this.player1.clickCard(this.neffru);
+            expect(this.neffru.location).toBe('discard');
+            expect(this.troll.location).toBe('play area');
+            expect(this.player2.amber).toBe(3);
+            expect(this.player1).isReadyToTakeAction();
+        });
+
+        it('gives no amber for creatures destroyed after Neffru', function () {
+            this.player1.play(this.greedyReprisal);
+            this.player1.clickCard(this.neffru);
+            this.player1.clickCard(this.krump);
+            expect(this.neffru.location).toBe('discard');
+            expect(this.krump.location).toBe('discard');
+            expect(this.troll.location).toBe('play area');
+            expect(this.player2.amber).toBe(2);
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
+
+    describe('Greedy Reprisal played by a destroyed Jargogle', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'logos',
+                    hand: ['jargogle', 'greedy-reprisal']
+                },
+                player2: {
+                    amber: 2,
+                    inPlay: ['shorty', 'troll', 'krump']
+                }
+            });
+            this.player1.play(this.jargogle);
+            this.player1.clickCard(this.greedyReprisal);
+            this.jargogle.ready();
+        });
+
+        it('does not let a creature already being destroyed be chosen again', function () {
+            this.player1.fightWith(this.jargogle, this.shorty);
+            expect(this.player1).toHavePrompt('Choose a creature to destroy');
+            this.player1.clickCard(this.troll);
+            expect(this.player1).toHavePrompt('Choose a creature to destroy');
+            expect(this.player1).not.toBeAbleToSelect(this.troll);
+            expect(this.player1).not.toBeAbleToSelect(this.jargogle);
+            this.player1.clickCard(this.krump);
+            expect(this.troll.location).toBe('discard');
+            expect(this.krump.location).toBe('discard');
+            expect(this.shorty.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
         });
     });
 });

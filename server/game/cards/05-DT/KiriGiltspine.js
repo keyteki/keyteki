@@ -7,7 +7,7 @@ class KiriGiltspine extends Card {
         this.reaction({
             when: {
                 onReap: (event, context) =>
-                    event.card.controller !== context.source.controller &&
+                    event.clone.controller !== context.source.controller &&
                     event.card.type === 'creature'
             },
             gameAction: ability.actions.cardLastingEffect((context) => ({

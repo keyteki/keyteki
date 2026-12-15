@@ -158,4 +158,39 @@ describe('Masterplan', function () {
             expect(this.player2.amber).toBe(5);
         });
     });
+
+    describe('Masterplan with half of a gigantic creature underneath', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'shadows',
+                    hand: ['masterplan', 'ultra-gravitron', 'ultra-gravitron2']
+                }
+            });
+        });
+
+        it('should not play the half on its own', function () {
+            this.player1.play(this.masterplan);
+            this.player1.clickCard(this.ultraGravitron2);
+            this.masterplan.ready();
+            this.player1.useOmni(this.masterplan);
+            expect(this.masterplan.location).toBe('discard');
+            expect(this.ultraGravitron.location).toBe('hand');
+            expect(this.ultraGravitron2.location).toBe('discard');
+            expect(this.player1.player.creaturesInPlay).toEqual([]);
+            expect(this.player1).isReadyToTakeAction();
+        });
+
+        it('should not play the other half on its own', function () {
+            this.player1.play(this.masterplan);
+            this.player1.clickCard(this.ultraGravitron);
+            this.masterplan.ready();
+            this.player1.useOmni(this.masterplan);
+            expect(this.masterplan.location).toBe('discard');
+            expect(this.ultraGravitron.location).toBe('discard');
+            expect(this.ultraGravitron2.location).toBe('hand');
+            expect(this.player1.player.creaturesInPlay).toEqual([]);
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
 });

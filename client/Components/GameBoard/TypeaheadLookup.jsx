@@ -4,7 +4,7 @@ import Typeahead from '../Form/Typeahead';
 
 /**
  * @typedef TypeaheadLookupProps
- * @property {string[]} values typeahead values
+ * @property {{label: string, value: string}[]} values typeahead values
  * @property {function(Object): void} onValueSelected Called when a value is selected
  */
 
@@ -27,7 +27,7 @@ const TypeaheadLookup = (props) => {
                 id={props.id || 'typeahead-lookup'}
                 options={props.values}
                 dropup
-                onChange={(selectedValues) => setSelectedValue(selectedValues[0])}
+                onChange={(selectedValues) => setSelectedValue(selectedValues[0]?.value)}
             />
             <button
                 type='button'

@@ -11,7 +11,7 @@ class HammerSmythe extends Card {
             then: () => ({
                 alwaysTriggers: true,
                 condition: (context) =>
-                    !!context.preThenEvent.destroyEvent &&
+                    !!context.preThenEvent?.destroyEvent &&
                     context.preThenEvent.destroyEvent.destroyedByDamageDealt &&
                     context.preThenEvent.destroyEvent.resolved,
                 target: {

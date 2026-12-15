@@ -10,7 +10,7 @@ class CapReigns extends Card {
             effect: ability.effects.gainAbility('reap', {
                 gameAction: ability.actions.transferAmber((context) => ({
                     amount: 1,
-                    target: context.game.activePlayer
+                    target: context.player
                 }))
             })
         });

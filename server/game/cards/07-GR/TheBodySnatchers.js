@@ -11,6 +11,7 @@ class TheBodySnatchers extends Card {
                 targetController: 'opponent',
                 match: (card) => card.type === 'creature',
                 effect: ability.effects.gainAbility('destroyed', {
+                    replacement: true,
                     effect: 'heal all damage from {0} and give control to {1}',
                     effectArgs: (context) => context.source.controller.opponent,
                     gameAction: [

@@ -16,6 +16,7 @@ class ExterminateExterminate extends Card {
                 targetCondition: (card, sourceCard) =>
                     card.type === 'creature' &&
                     !card.hasHouse('mars') &&
+                    !card.moribund &&
                     card.power < sourceCard.power,
                 targetPromptTitle: (sourceCard) =>
                     `Choose a non-Mars creature with less than ${sourceCard.power} power to destroy`

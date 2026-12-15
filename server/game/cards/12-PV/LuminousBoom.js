@@ -19,7 +19,7 @@ class LuminousBoom extends Card {
                     cardType: 'creature',
                     controller: 'self',
                     gameAction: ability.actions.capture((context) => ({
-                        amount: context.player.opponent.amber
+                        amount: context.player.opponent?.amber || 0
                     }))
                 }
             }

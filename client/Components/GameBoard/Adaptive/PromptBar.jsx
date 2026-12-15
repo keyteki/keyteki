@@ -59,7 +59,8 @@ const PhaseTrack = ({ phase }) => {
                         title={label}
                     >
                         {index === current && <Gem size={9} />}
-                        {label}
+                        {/* Browser translation moves bare text, and inserting the gem before it then throws */}
+                        <span className='contents'>{label}</span>
                     </li>
                 );
             })}
@@ -329,7 +330,8 @@ const DockBar = ({
                             className={classNames('prompt-text', { waiting })}
                             text={prompt.lines.join(' ')}
                         >
-                            {prompt.lines.join(' ')}
+                            {/* Browser translation replaces bare text, and the old prompt then stays on screen */}
+                            <span>{prompt.lines.join(' ')}</span>
                             {heading.selected}
                         </OneLine>
                     </div>

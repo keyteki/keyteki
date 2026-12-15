@@ -8,7 +8,7 @@ class Overreach extends Card {
                 onReap: (event, context) =>
                     context.game.activePlayer === context.source.controller.opponent &&
                     event.card.type === 'creature' &&
-                    event.card.controller === context.source.controller.opponent
+                    event.clone.controller === context.source.controller.opponent
             },
             gameAction: ability.actions.fulfillProphecy((context) => ({
                 card: context.source

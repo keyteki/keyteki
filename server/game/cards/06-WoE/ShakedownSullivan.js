@@ -10,9 +10,7 @@ class ShakedownSullivan extends Card {
                 cardType: 'creature',
                 location: 'play area',
                 gameAction: ability.actions.discard((context) => ({
-                    target: context.target.controller.deck.length
-                        ? context.target.controller.deck[0]
-                        : []
+                    target: context.target?.controller.deck[0] || []
                 }))
             },
             effect: 'choose {1} and discard {2}',

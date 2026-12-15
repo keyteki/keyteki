@@ -9,7 +9,7 @@ class TrickleDownTheory extends Card {
         });
 
         this.omni({
-            condition: (context) => context.player.opponent.amber >= 6,
+            condition: (context) => context.player.opponent?.amber >= 6,
             gameAction: ability.actions.gainAmber()
         });
     }

@@ -6,7 +6,7 @@ class PoisedStrike extends Card {
     setupCardAbilities(ability) {
         this.reaction({
             when: {
-                onCardsReadied: (event, context) => event.cards.includes(context.source.parent)
+                onCardReadied: (event, context) => event.card === context.source.parent
             },
             gameAction: ability.actions.destroy((context) => ({ target: context.source.parent }))
         });

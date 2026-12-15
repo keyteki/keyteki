@@ -8,7 +8,7 @@ class PiedViper extends Card {
             when: {
                 onReap: (event, context) =>
                     event.card.type === 'creature' &&
-                    event.card.controller !== context.player &&
+                    event.clone.controller !== context.player &&
                     context.player.opponent.creaturesInPlay.length >
                         context.player.creaturesInPlay.length
             },

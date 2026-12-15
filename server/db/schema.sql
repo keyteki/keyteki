@@ -690,7 +690,7 @@ CREATE TABLE public."Users" (
     "Id" integer NOT NULL,
     "Password" text,
     "Registered" timestamp without time zone NOT NULL,
-    "Username" text,
+    "Username" text NOT NULL,
     "Email" text,
     "Settings_Background" text DEFAULT 'Brobnar'::text,
     "Settings_CardSize" text DEFAULT 'normal'::text,

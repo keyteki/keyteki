@@ -197,6 +197,11 @@ class ActionWindow extends UiPrompt {
         }
     }
 
+    continue() {
+        this.game.loopGuard.reset();
+        return super.continue();
+    }
+
     activePrompt() {
         const buttons = [{ text: 'End Turn', arg: 'done' }];
 

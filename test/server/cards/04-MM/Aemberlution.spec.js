@@ -5,128 +5,91 @@ describe('Amberlution', function () {
                 player1: {
                     house: 'untamed',
                     hand: ['æmberlution', 'senator-shrix', 'bigtwig', 'city-gates'],
-                    inPlay: ['saurian-egg', 'gargantodon', 'paraguardian', 'imperial-road']
+                    inPlay: ['troll']
                 },
                 player2: {
-                    amber: 1,
-                    inPlay: ['tantadlin', 'chain-gang'],
-                    hand: ['umbra', 'bulleteye', 'fogbank']
+                    hand: ['umbra', 'bulleteye', 'fogbank'],
+                    inPlay: ['krump']
                 }
             });
         });
 
-        describe('when played', function () {
-            beforeEach(function () {
-                this.player1.play(this.æmberlution);
-            });
+        it('destroys each creature and lets the active player choose a creature from either hand', function () {
+            this.player1.play(this.æmberlution);
+            expect(this.troll.location).toBe('discard');
+            expect(this.krump.location).toBe('discard');
+            expect(this.player1).toHavePrompt('Choose a creature to put into play');
+            expect(this.player1).toBeAbleToSelect(this.senatorShrix);
+            expect(this.player1).toBeAbleToSelect(this.bigtwig);
+            expect(this.player1).toBeAbleToSelect(this.umbra);
+            expect(this.player1).toBeAbleToSelect(this.bulleteye);
+            expect(this.player1).not.toBeAbleToSelect(this.cityGates);
+            expect(this.player1).not.toBeAbleToSelect(this.fogbank);
+            expect(this.player1).not.toBeAbleToSelect(this.troll);
+            expect(this.player1).not.toBeAbleToSelect(this.krump);
+        });
 
-            it('should destroy all creatures', function () {
-                expect(this.player1.player.creaturesInPlay.length).toBe(0);
-                expect(this.player2.player.creaturesInPlay.length).toBe(0);
-            });
+        it("puts all of the active player's creatures into play before the opponent's when one of theirs is chosen first", function () {
+            this.player1.play(this.æmberlution);
+            this.player1.clickCard(this.senatorShrix);
+            expect(this.senatorShrix.location).toBe('play area');
+            expect(this.player1).toHavePrompt('Which flank do you want to place this creature on?');
+            this.player1.clickPrompt('right');
+            expect(this.bigtwig.location).toBe('play area');
+            expect(this.umbra.location).toBe('hand');
+            expect(this.bulleteye.location).toBe('hand');
 
-            it('should prompt player 1 to choose a creature', function () {
-                expect(this.player1).toHavePrompt('Choose a creature to put into play');
-                expect(this.player1).toBeAbleToSelect(this.senatorShrix);
-                expect(this.player1).toBeAbleToSelect(this.bigtwig);
-                expect(this.player1).toBeAbleToSelect(this.umbra);
-                expect(this.player1).toBeAbleToSelect(this.bulleteye);
-                expect(this.player1).not.toBeAbleToSelect(this.cityGates);
-                expect(this.player1).not.toBeAbleToSelect(this.fogbank);
-            });
+            expect(this.player1).toHavePrompt('Choose a creature to put into play');
+            expect(this.player1).toBeAbleToSelect(this.umbra);
+            expect(this.player1).toBeAbleToSelect(this.bulleteye);
+            this.player1.clickCard(this.bulleteye);
+            this.player1.clickPrompt('left');
+            expect(this.bulleteye.location).toBe('play area');
+            expect(this.umbra.location).toBe('play area');
+            expect(this.player1.player.creaturesInPlay).toEqual([this.senatorShrix, this.bigtwig]);
+            expect(this.player2.player.creaturesInPlay).toEqual([this.umbra, this.bulleteye]);
+            expect(this.senatorShrix.exhausted).toBe(false);
+            expect(this.bigtwig.exhausted).toBe(false);
+            expect(this.umbra.exhausted).toBe(false);
+            expect(this.bulleteye.exhausted).toBe(false);
+            expect(this.cityGates.location).toBe('hand');
+            expect(this.fogbank.location).toBe('hand');
 
-            describe('and a creature is selected', function () {
-                beforeEach(function () {
-                    this.player1.clickCard(this.senatorShrix);
-                    expect(this.senatorShrix.location).toBe('play area');
-                    expect(this.player1.player.creaturesInPlay.length).toBe(1);
-                    expect(this.player2.player.creaturesInPlay.length).toBe(0);
-                });
+            this.player2.clickPrompt('untamed');
+            expect(this.player2).isReadyToTakeAction();
+        });
 
-                it('should prompt player 1 to choose a second creature', function () {
-                    expect(this.player1).toHavePrompt('Choose a creature to put into play');
-                    expect(this.player1).not.toBeAbleToSelect(this.senatorShrix);
-                    expect(this.player1).toBeAbleToSelect(this.bigtwig);
-                    expect(this.player1).toBeAbleToSelect(this.umbra);
-                    expect(this.player1).toBeAbleToSelect(this.bulleteye);
-                    expect(this.player1).not.toBeAbleToSelect(this.cityGates);
-                    expect(this.player1).not.toBeAbleToSelect(this.fogbank);
-                });
+        it("puts all of the opponent's creatures into play first when one of theirs is chosen first", function () {
+            this.player1.play(this.æmberlution);
+            this.player1.clickCard(this.umbra);
+            expect(this.umbra.location).toBe('play area');
+            expect(this.player1).toHavePrompt('Which flank do you want to place this creature on?');
+            this.player1.clickPrompt('right');
+            expect(this.bulleteye.location).toBe('play area');
+            expect(this.senatorShrix.location).toBe('hand');
+            expect(this.bigtwig.location).toBe('hand');
 
-                describe('and a second creature is selected', function () {
-                    beforeEach(function () {
-                        this.player1.clickCard(this.bulleteye);
-                        expect(this.bulleteye.location).toBe('play area');
-                        expect(this.player1.player.creaturesInPlay.length).toBe(1);
-                        expect(this.player2.player.creaturesInPlay.length).toBe(1);
-                    });
+            expect(this.player1).toHavePrompt('Choose a creature to put into play');
+            expect(this.player1).toBeAbleToSelect(this.senatorShrix);
+            expect(this.player1).toBeAbleToSelect(this.bigtwig);
+            this.player1.clickCard(this.bigtwig);
+            this.player1.clickPrompt('right');
+            expect(this.player1.player.creaturesInPlay).toEqual([this.bigtwig, this.senatorShrix]);
+            expect(this.player2.player.creaturesInPlay).toEqual([this.umbra, this.bulleteye]);
 
-                    it('should prompt player 1 to choose a third creature', function () {
-                        expect(this.player1).toHavePrompt('Choose a creature to put into play');
-                        expect(this.player1).not.toBeAbleToSelect(this.senatorShrix);
-                        expect(this.player1).toBeAbleToSelect(this.bigtwig);
-                        expect(this.player1).toBeAbleToSelect(this.umbra);
-                        expect(this.player1).not.toBeAbleToSelect(this.bulleteye);
-                        expect(this.player1).not.toBeAbleToSelect(this.cityGates);
-                        expect(this.player1).not.toBeAbleToSelect(this.fogbank);
-                    });
+            this.player2.clickPrompt('untamed');
+            expect(this.player2).isReadyToTakeAction();
+        });
 
-                    describe('and a third creature is selected', function () {
-                        beforeEach(function () {
-                            this.player1.clickCard(this.umbra);
-                        });
-
-                        it('should prompt player 1 to place a creature on the flank', function () {
-                            expect(this.player1).toHavePrompt(
-                                'Which flank do you want to place this creature on?'
-                            );
-                        });
-
-                        it('should not show a Cancel button', function () {
-                            expect(this.player1).not.toHavePromptButton('Cancel');
-                        });
-
-                        describe('and a flank is selected', function () {
-                            beforeEach(function () {
-                                this.player1.clickPrompt('left');
-                            });
-
-                            it('should put third creature in play', function () {
-                                expect(this.umbra.location).toBe('play area');
-                                expect(this.player1.player.creaturesInPlay.length).toBe(1);
-                                expect(this.player2.player.creaturesInPlay.length).toBe(2);
-                            });
-
-                            describe('and put the last creature in play without creature prompt', function () {
-                                it('should prompt player 1 to place the next creature on the flank', function () {
-                                    expect(this.player1).toHavePrompt(
-                                        'Which flank do you want to place this creature on?'
-                                    );
-                                });
-
-                                describe('and a flank is selected', function () {
-                                    beforeEach(function () {
-                                        this.player1.clickPrompt('left');
-                                    });
-
-                                    it('should put fourth creature in play', function () {
-                                        expect(this.bigtwig.location).toBe('play area');
-                                        expect(this.player1.player.creaturesInPlay.length).toBe(2);
-                                        expect(this.player2.player.creaturesInPlay.length).toBe(2);
-                                    });
-
-                                    it('should put the creatures into play ready', function () {
-                                        expect(this.senatorShrix.exhausted).toBe(false);
-                                        expect(this.bigtwig.exhausted).toBe(false);
-                                        expect(this.bulleteye.exhausted).toBe(false);
-                                        expect(this.umbra.exhausted).toBe(false);
-                                    });
-                                });
-                            });
-                        });
-                    });
-                });
-            });
+        it('ends the turn because of omega', function () {
+            this.player1.play(this.æmberlution);
+            this.player1.clickCard(this.senatorShrix);
+            this.player1.clickPrompt('right');
+            this.player1.clickCard(this.umbra);
+            this.player1.clickPrompt('right');
+            expect(this.player2).toHavePrompt('Choose which house you want to activate this turn');
+            this.player2.clickPrompt('untamed');
+            expect(this.player2).isReadyToTakeAction();
         });
     });
 
@@ -161,11 +124,12 @@ describe('Amberlution', function () {
             this.player2.clickPrompt('untamed');
         });
 
-        it('should prompt to play only 1 gigantic creature', function () {
+        it('puts only one gigantic creature into play, with each player’s creatures together', function () {
             this.player2.play(this.æmberlution);
             expect(this.ultraGravitron.location).toBe('discard');
             expect(this.ultraGravitron2.location).toBe('discard');
 
+            expect(this.player2).toHavePrompt('Choose a creature to put into play');
             expect(this.player2).toBeAbleToSelect(this.deusillusBottom1);
             expect(this.player2).toBeAbleToSelect(this.deusillusBottom2);
             expect(this.player2).toBeAbleToSelect(this.deusillus2);
@@ -173,29 +137,33 @@ describe('Amberlution', function () {
             expect(this.player2).toBeAbleToSelect(this.gebuk);
             expect(this.player2).toBeAbleToSelect(this.dextre);
             expect(this.player2).not.toBeAbleToSelect(this.ultraGravitron);
-            expect(this.player2).not.toBeAbleToSelect(this.ultraGravitron);
+            expect(this.player2).not.toBeAbleToSelect(this.ultraGravitron2);
             expect(this.player2).not.toBeAbleToSelect(this.niffleKong);
 
-            expect(this.player2).toHavePrompt('Choose a creature to put into play');
             this.player2.clickCard(this.senatorShrix);
             expect(this.senatorShrix.location).toBe('play area');
 
             expect(this.player2).toHavePrompt('Choose a creature to put into play');
+            expect(this.player2).toBeAbleToSelect(this.gebuk);
+            expect(this.player2).toBeAbleToSelect(this.deusillusBottom2);
+            expect(this.player2).not.toBeAbleToSelect(this.dextre);
             this.player2.clickCard(this.gebuk);
             this.player2.clickPrompt('left');
             expect(this.gebuk.location).toBe('play area');
+            expect(this.dextre.location).toBe('hand');
 
             expect(this.player2).toHavePrompt('Choose a creature to put into play');
-            this.player2.clickCard(this.dextre);
-            expect(this.dextre.location).toBe('play area');
-
-            expect(this.player2).toHavePrompt('Choose a creature to put into play');
+            expect(this.player2).not.toBeAbleToSelect(this.dextre);
             this.player2.clickCard(this.deusillusBottom2);
             this.player2.clickPrompt('left');
             expect(this.deusillusBottom2.location).toBe('play area');
             expect(this.deusillusBottom2.composedPart).toBe(this.deusillus2);
 
-            expect(this.player1).toHavePrompt('Choose which house you want to activate this turn');
+            expect(this.dextre.location).toBe('play area');
+            expect(this.niffleKong.location).toBe('hand');
+            this.player1.clickPrompt('logos');
+            this.player1.clickPrompt('No');
+            expect(this.player1).isReadyToTakeAction();
         });
     });
 });

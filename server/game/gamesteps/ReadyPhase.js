@@ -1,4 +1,3 @@
-const { EVENTS } = require('../Events/types.js');
 const Phase = require('./phase.js');
 const SimpleStep = require('./simplestep.js');
 
@@ -52,10 +51,6 @@ class ReadyPhase extends Phase {
         });
     }
 
-    // A card readies in the ready phase only if it's currently exhausted,
-    // is not an entrenched creature the player declined to ready, has no
-    // per-card ready restriction (doesNotReady, cardCannot('ready'), etc.),
-    // and passes the player-level ready restriction.
     wouldReadyThisPhase(card, context) {
         return (
             card.exhausted &&
@@ -71,36 +66,20 @@ class ReadyPhase extends Phase {
         if (!player.checkRestrictions('ready', context)) {
             return;
         }
-        // Pre-filter to only cards that would actually ready. Doing this
-        // BEFORE raising onCardsReadied means listeners (e.g. The Chosen
-        // One) only fire when at least one card actually readies — they
-        // don't trigger on a phase where everything is blocked by Storm
-        // Surge / Thermal Depletion / Frost Giant / etc.
+
         const cards = player.cardsInPlay.filter((card) => this.wouldReadyThisPhase(card, context));
         if (cards.length === 0) {
             return;
         }
-        // Raise a single onCardsReadied event covering every card that's
-        // about to ready this step. Step-level listeners (e.g. The Chosen
-        // One) can interrupt to mutate or empty `event.cards`; per-card
-        // listeners (e.g. Cosmicrux, Giltspine Mesmerist) iterate over
-        // `event.cards` in their gameAction.
-        this.game.raiseEvent(
-            EVENTS.onCardsReadied,
-            {
-                cards,
-                context
-            },
-            (event) => {
-                if (event.cards.length === 0) {
-                    return;
-                }
-                this.game.addMessage('{0} readies their cards', player);
-                for (const card of event.cards) {
-                    card.ready();
-                }
-            }
-        );
+
+        this.game.actions
+            .ready({
+                message: '{0} readies their cards',
+                messageArgs: [player],
+                readyCondition: (card) =>
+                    card.controller === player && this.wouldReadyThisPhase(card, context)
+            })
+            .resolve(cards, context);
     }
 }
 

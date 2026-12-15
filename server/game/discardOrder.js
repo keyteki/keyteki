@@ -50,18 +50,22 @@ class DiscardOrder {
 
     promptForOrder(player, groups) {
         const groupOf = new Map(groups.map((group) => [group.cards[0], group]));
+        const chooser = this.game.activePlayer || player;
+        const isOwnPile = chooser === player;
 
-        this.game.promptForSelect(player, {
-            activePromptTitle: 'Choose the order of your discard pile, starting with the top card',
+        this.game.promptForSelect(chooser, {
+            activePromptTitle: isOwnPile
+                ? 'Choose the order of your discard pile, starting with the top card'
+                : "Choose the order of your opponent's discard pile, starting with the top card",
             mode: 'exactly',
             numCards: groups.length,
             ordered: true,
             optional: true,
             allOrNone: true,
             location: 'discard',
-            controller: 'self',
+            controller: isOwnPile ? 'self' : 'opponent',
             cardCondition: (card) => groupOf.has(card),
-            onSelect: (player, cards) => {
+            onSelect: (_, cards) => {
                 const ordered = cards.flatMap((card) => groupOf.get(card).cards);
                 if (ordered.some((card) => !player.discard.includes(card))) {
                     return true;
@@ -72,7 +76,10 @@ class DiscardOrder {
                     .sort((a, b) => a - b);
                 slots.forEach((slot, index) => (player.discard[slot] = ordered[index]));
                 this.game.addMessage(
-                    '{0} chooses the order of their discard pile, from the top: {1}',
+                    isOwnPile
+                        ? '{0} chooses the order of their discard pile, from the top: {2}'
+                        : "{0} chooses the order of {1}'s discard pile, from the top: {2}",
+                    chooser,
                     player,
                     cards
                 );
