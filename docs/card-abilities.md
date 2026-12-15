@@ -146,6 +146,17 @@ Triggered abilities that activate when the card is destroyed. These are implemen
 - Every card tagged for destruction stays on the board until the whole batch resolves
 - Cascaded cards' own `Destroyed:` abilities are queued as additional orderable choices in the same window
 
+**Replacement abilities.** A `Destroyed:` ability that replaces the destruction with "instead" (e.g. Armageddon Cloak, The Body Snatchers, Necromorph) sets `replacement: true`. The rules resolve it only when the card would be put into the discard pile, so the window holds it back until every other `Destroyed:` ability, cascades included, has resolved. The active player orders only among the replacements. Pressing Done to decline optional abilities does not skip a waiting replacement.
+
+```javascript
+// Destroyed: If Ley, Earl of Hurl is not on a flank, fully heal it, exhaust it, ward it, and move it to a flank instead.
+this.destroyed({
+    replacement: true,
+    condition: (context) => !context.source.isOnFlank(),
+    ...
+});
+```
+
 **Replaced destructions and state checks.** A card whose destruction is replaced (e.g. Necromorph, Reassembling Automaton) is not destroyed again by the 0-power or lethal-damage check until its destruction window closes. The check runs again once the window has closed, so a card still at 0 power is destroyed again then, after the replacement (such as destroying a neighbor instead) has finished.
 
 **Infinite loops.** If one ability resolves more than 25 times for the same card within a single action, `LoopGuard` treats it as an infinite loop and follows the rulebook: the active player chooses how many more times it resolves, then the loop stops. A card in play whose ability was part of the loop is put in its owner's discard pile without being destroyed. If more than one such card is in play, the active player chooses which.

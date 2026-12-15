@@ -334,3 +334,69 @@ describe('Destroyed: ability window', function () {
         });
     });
 });
+
+describe('Destroyed: replacement abilities', function () {
+    describe('The Body Snatchers on a creature with its own Destroyed: ability', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'mars',
+                    hand: ['the-body-snatchers'],
+                    inPlay: ['tunk']
+                },
+                player2: {
+                    inPlay: ['dust-imp']
+                }
+            });
+            this.player1.play(this.theBodySnatchers);
+        });
+
+        it("resolves the creature's own Destroyed: ability before the replacement, without an ordering prompt", function () {
+            this.player1.fightWith(this.tunk, this.dustImp);
+            expect(this.player1).not.toHavePrompt('Which ability would you like to use?');
+            this.player1.clickPrompt('Right');
+            expect(this.player2.amber).toBe(2);
+            expect(this.dustImp.location).toBe('play area');
+            expect(this.dustImp.controller).toBe(this.player1.player);
+            expect(this.dustImp.damage).toBe(0);
+            expect(this.tunk.location).toBe('play area');
+            expect(this.player1).isReadyToTakeAction();
+        });
+
+        it('resolves the same way when orderForcedAbilities is disabled', function () {
+            this.player1.player.optionSettings.orderForcedAbilities = false;
+            this.player1.fightWith(this.tunk, this.dustImp);
+            this.player1.clickPrompt('Right');
+            expect(this.player2.amber).toBe(2);
+            expect(this.dustImp.location).toBe('play area');
+            expect(this.dustImp.controller).toBe(this.player1.player);
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
+
+    describe('Armageddon Cloak on a creature with its own Destroyed: ability', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    house: 'dis',
+                    hand: ['armageddon-cloak', 'gateway-to-dis'],
+                    inPlay: ['dust-imp']
+                },
+                player2: {
+                    inPlay: ['troll']
+                }
+            });
+            this.player1.makeMaverick(this.armageddonCloak, 'dis');
+            this.player1.playUpgrade(this.armageddonCloak, this.dustImp);
+        });
+
+        it("resolves the creature's own Destroyed: ability before the Cloak replaces the destruction", function () {
+            this.player1.play(this.gatewayToDis);
+            expect(this.player1.amber).toBe(3);
+            expect(this.dustImp.location).toBe('play area');
+            expect(this.armageddonCloak.location).toBe('discard');
+            expect(this.troll.location).toBe('discard');
+            expect(this.player1).isReadyToTakeAction();
+        });
+    });
+});

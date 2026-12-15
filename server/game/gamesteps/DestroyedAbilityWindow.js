@@ -32,6 +32,8 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         // Snapshot of choices after each resolution. addChoice rejects
         // any (ability, event) pair not in this set.
         this.lockedInChoices = [];
+        this.heldReplacementChoices = [];
+        this.declinedOptionalChoices = false;
         // Recorded when tagged, as a replacement (e.g. Necromorph) can change an event's card.
         // Includes replaced destructions, so a card still at 0 power is destroyed again only
         // once this window has closed.
@@ -77,12 +79,39 @@ class DestroyedTriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         return false;
     }
 
+    // A replacement ("instead") only resolves when its card would be put into the discard
+    // pile, so it waits until every other Destroyed: ability, cascades included, has resolved.
+    filterChoices() {
+        if (this.choices.length > 0 && this.deferredChoices.length > 0) {
+            this.choices = this.choices.concat(this.deferredChoices);
+            this.deferredChoices = [];
+        }
+
+        // Done declines the optional abilities, never a replacement still waiting.
+        if (this.pressedDone) {
+            this.pressedDone = false;
+            this.declinedOptionalChoices = true;
+        }
+
+        const isReplacement = (context) => !!context.ability.properties.replacement;
+        const others = this.choices.filter((context) => !isReplacement(context));
+        this.heldReplacementChoices = [];
+        if (this.declinedOptionalChoices) {
+            this.choices = this.choices.filter(isReplacement);
+        } else if (others.length > 0) {
+            this.heldReplacementChoices = this.choices.filter(isReplacement);
+            this.choices = others;
+        }
+
+        return super.filterChoices();
+    }
+
     resolveAbility(context) {
         // Flag so DestroyAction batches cascaded destructions into us.
         this.game.currentDestructionWindow = this;
         super.resolveAbility(context);
         // Lock in choices — future emits reject anything not in this set.
-        this.lockedInChoices = this.choices;
+        this.lockedInChoices = this.choices.concat(this.heldReplacementChoices);
     }
 
     continue() {

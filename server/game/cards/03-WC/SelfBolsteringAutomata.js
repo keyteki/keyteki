@@ -4,6 +4,7 @@ class SelfBolsteringAutomata extends Card {
     // Destroyed: If you have any other creatures in play, instead of destroying Self-Bolstering Automata, fully heal it, exhaust it, and move it to a flank. If you do, give it two +1 power counters.
     setupCardAbilities(ability) {
         this.destroyed({
+            replacement: true,
             condition: (context) => {
                 // Capture state before actions execute for "if you do" check
                 context.wasReady = !context.source.exhausted;

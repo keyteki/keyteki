@@ -4,6 +4,7 @@ class ReassemblingAutomaton extends Card {
     // Destroyed: If you have any other creatures in play, instead of destroying Reassembling Automaton, fully heal it, exhaust it, and move it to a flank.
     setupCardAbilities(ability) {
         this.destroyed({
+            replacement: true,
             condition: (context) => context.player.creaturesInPlay.length > 1,
             effect: 'heal all damage from {0}, exhaust it and move it to a flank',
             effectArgs: () => this,

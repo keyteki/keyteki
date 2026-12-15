@@ -5,6 +5,7 @@ class LeyEarlOfHurl extends Card {
     // it, exhaust it, ward it, and move it to a flank instead.
     setupCardAbilities(ability) {
         this.destroyed({
+            replacement: true,
             condition: (context) => !context.source.isOnFlank(),
             effect: 'heal all damage from {0}, exhaust it, ward it and move it to a flank',
             effectArgs: () => this,
