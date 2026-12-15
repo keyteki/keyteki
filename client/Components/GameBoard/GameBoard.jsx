@@ -559,7 +559,6 @@ const Board = ({ cards, currentGame, user }) => {
                 source='hand'
                 title={t('Hand')}
                 cardSize={cardSize}
-                halfSize={halfSize}
                 hasActiveHouse={Boolean(thisPlayer.activeHouse)}
                 isMe
                 isSpectating={spectating}
