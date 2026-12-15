@@ -10,18 +10,29 @@ import { Button, Checkbox } from '@heroui/react';
 import classNames from 'classnames';
 import debounce from 'lodash.debounce';
 import moment from 'moment';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from '../Icon';
 
 import { Constants } from '../../constants';
-import { useGetDecksQuery, useGetStandaloneDecksQuery } from '../../redux/api';
+import { useGetDeckTagsQuery, useGetDecksQuery, useGetStandaloneDecksQuery } from '../../redux/api';
 import { cardsActions } from '../../redux/slices/cardsSlice';
 import ReactTable from '../Table/ReactTable';
 import Field from '../Site/Field';
 import CardBack from './CardBack';
 import DeckSetFilter from './DeckSetFilter';
+import DeckTag from './DeckTag';
+import DeckTagFilter from './DeckTagFilter';
+
+const DeckTags = ({ tags }) =>
+    tags?.length > 0 ? (
+        <span className='flex min-w-0 shrink gap-1 overflow-hidden'>
+            {tags.map((tag) => (
+                <DeckTag key={tag.id} tag={tag} className='max-w-24 shrink-0' />
+            ))}
+        </span>
+    ) : null;
 
 /**
  * @typedef DeckListProps
@@ -68,6 +79,7 @@ const DeckList = ({
     const [activeFilters, setActiveFilters] = useState(
         deckFilter ? Object.entries(deckFilter).map(normalizeFilterEntry) : []
     );
+    const [selectedTagIds, setSelectedTagIds] = useState([]);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const nameFilterValue = useRef('');
     const refetchRef = useRef(null);
@@ -87,8 +99,11 @@ const DeckList = ({
             skip: !shouldUseRemoteDecks
         });
 
+    const { data: tagData } = useGetDeckTagsQuery(undefined, { skip: !shouldUseRemoteDecks });
+    const tags = useMemo(() => tagData?.tags ?? [], [tagData]);
+
     const buildFilters = useCallback(
-        (nameValue, expansionValues) => {
+        (nameValue, expansionValues, tagIds) => {
             let filters = [];
             if (nameValue) {
                 filters.push({ name: 'name', value: nameValue });
@@ -113,6 +128,10 @@ const DeckList = ({
                 });
             }
 
+            if (tagIds?.length > 0) {
+                filters.push({ name: 'tags', value: tagIds });
+            }
+
             if (deckFilter) {
                 filters = filters.concat(Object.entries(deckFilter).map(normalizeFilterEntry));
             }
@@ -124,8 +143,8 @@ const DeckList = ({
 
     const updateFilters = useMemo(
         () =>
-            debounce((nextName, nextExpansions) => {
-                setActiveFilters(buildFilters(nextName, nextExpansions));
+            debounce((nextName, nextExpansions, nextTagIds) => {
+                setActiveFilters(buildFilters(nextName, nextExpansions, nextTagIds));
             }, 500),
         [buildFilters]
     );
@@ -142,10 +161,29 @@ const DeckList = ({
     const onSetsChange = useCallback(
         (nextValues) => {
             setSelectedExpansions(nextValues);
-            updateFilters(nameFilterValue.current, nextValues);
+            updateFilters(nameFilterValue.current, nextValues, selectedTagIds);
         },
-        [updateFilters]
+        [selectedTagIds, updateFilters]
     );
+
+    const onTagsChange = useCallback(
+        (nextTagIds) => {
+            setSelectedTagIds(nextTagIds);
+            updateFilters(nameFilterValue.current, selectedExpansions, nextTagIds);
+        },
+        [selectedExpansions, updateFilters]
+    );
+
+    useEffect(() => {
+        if (!tagData) {
+            return;
+        }
+
+        const remaining = selectedTagIds.filter((id) => tags.some((tag) => tag.id === id));
+        if (remaining.length !== selectedTagIds.length) {
+            onTagsChange(remaining);
+        }
+    }, [onTagsChange, selectedTagIds, tagData, tags]);
 
     const columns = useMemo(() => {
         const baseColumns = [
@@ -167,14 +205,17 @@ const DeckList = ({
                 accessorKey: 'name',
                 header: t('Name'),
                 cell: ({ row }) => (
-                    <span
-                        className={classNames('block max-w-full truncate', {
-                            'font-medium text-ink': selectedDeck?.id === row.original.id,
-                            'text-danger': row.original.status?.basicRules === false
-                        })}
-                        title={row.original.name}
-                    >
-                        {row.original.name}
+                    <span className='flex min-w-0 items-center gap-2'>
+                        <span
+                            className={classNames('min-w-0 truncate', {
+                                'font-medium text-ink': selectedDeck?.id === row.original.id,
+                                'text-danger': row.original.status?.basicRules === false
+                            })}
+                            title={row.original.name}
+                        >
+                            {row.original.name}
+                        </span>
+                        <DeckTags tags={row.original.tags} />
                     </span>
                 ),
                 enableColumnFilter: false,
@@ -367,6 +408,13 @@ const DeckList = ({
                             )}
                             {deck.isAlliance && <span className='text-gold'>{t('Alliance')}</span>}
                         </span>
+                        {deck.tags?.length > 0 && (
+                            <span className='flex flex-wrap gap-1 pt-0.5'>
+                                {deck.tags.map((tag) => (
+                                    <DeckTag key={tag.id} tag={tag} className='max-w-32' />
+                                ))}
+                            </span>
+                        )}
                     </span>
                 </button>
             </div>
@@ -384,7 +432,7 @@ const DeckList = ({
                     startContent={<Icon icon={faSearch} className='text-ink-faint' />}
                     onChange={(event) => {
                         nameFilterValue.current = event.target.value.toLowerCase();
-                        updateFilters(nameFilterValue.current, selectedExpansions);
+                        updateFilters(nameFilterValue.current, selectedExpansions, selectedTagIds);
                     }}
                 />
                 <div className='min-w-[min(100%,12rem)] flex-1'>
@@ -396,6 +444,17 @@ const DeckList = ({
                         onChange={onSetsChange}
                     />
                 </div>
+                {shouldUseRemoteDecks && tags.length > 0 && (
+                    <div className='min-w-[min(100%,10rem)] flex-1'>
+                        <DeckTagFilter
+                            tags={tags}
+                            label={t('Tags')}
+                            selectedTagIds={selectedTagIds}
+                            t={t}
+                            onChange={onTagsChange}
+                        />
+                    </div>
+                )}
                 {shouldUseRemoteDecks ? (
                     <Button
                         aria-label={t('Refresh')}

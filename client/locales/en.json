@@ -1281,5 +1281,21 @@
     "AI bots can join this game.": "AI bots can join this game.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Games with people are always picked first. Turn this off to only be matched with people.",
     "Games with bots": "Games with bots",
-    "Choose the order of your discard pile, starting with the top card": "Choose the order of your discard pile, starting with the top card"
+    "Choose the order of your discard pile, starting with the top card": "Choose the order of your discard pile, starting with the top card",
+    "Your tags were not saved": "Your tags were not saved",
+    "Edit tag {{name}}": "Edit tag {{name}}",
+    "Tag colour": "Tag colour",
+    "Orange": "Orange",
+    "Green": "Green",
+    "Teal": "Teal",
+    "Purple": "Purple",
+    "Pink": "Pink",
+    "Remove from deck": "Remove from deck",
+    "Tag": "Tag",
+    "Tag name": "Tag name",
+    "Find or create a tag": "Find or create a tag",
+    "Create \"{{name}}\"": "Create \"{{name}}\"",
+    "All tags": "All tags",
+    "Any of {{count}} tags": "Any of {{count}} tags",
+    "Tags": "Tags"
 }

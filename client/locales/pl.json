@@ -1274,5 +1274,21 @@
     "AI bots can join this game.": "Boty SI mogą dołączyć do tej gry.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Gry z ludźmi są zawsze wybierane najpierw. Wyłącz to, aby grać tylko z ludźmi.",
     "Games with bots": "Gry z botami",
-    "Choose the order of your discard pile, starting with the top card": "Wybierz kolejność stosu kart odrzuconych, zaczynając od karty na wierzchu"
+    "Choose the order of your discard pile, starting with the top card": "Wybierz kolejność stosu kart odrzuconych, zaczynając od karty na wierzchu",
+    "Your tags were not saved": "Nie zapisano tagów",
+    "Edit tag {{name}}": "Edytuj tag {{name}}",
+    "Tag colour": "Kolor tagu",
+    "Orange": "Pomarańczowy",
+    "Green": "Zielony",
+    "Teal": "Turkusowy",
+    "Purple": "Fioletowy",
+    "Pink": "Różowy",
+    "Remove from deck": "Usuń z talii",
+    "Tag": "Tag",
+    "Tag name": "Nazwa tagu",
+    "Find or create a tag": "Znajdź lub utwórz tag",
+    "Create \"{{name}}\"": "Utwórz „{{name}}”",
+    "All tags": "Wszystkie tagi",
+    "Any of {{count}} tags": "Dowolny z tagów: {{count}}",
+    "Tags": "Tagi"
 }

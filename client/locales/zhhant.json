@@ -1274,5 +1274,21 @@
     "AI bots can join this game.": "AI 機器人可以加入此遊戲。",
     "Games with people are always picked first. Turn this off to only be matched with people.": "總是優先選擇有真人的遊戲。關閉此項則只與真人配對。",
     "Games with bots": "有機器人的遊戲",
-    "Choose the order of your discard pile, starting with the top card": "選擇棄牌堆的順序，從最上面的牌開始"
+    "Choose the order of your discard pile, starting with the top card": "選擇棄牌堆的順序，從最上面的牌開始",
+    "Your tags were not saved": "你的標籤未儲存",
+    "Edit tag {{name}}": "編輯標籤 {{name}}",
+    "Tag colour": "標籤顏色",
+    "Orange": "橙色",
+    "Green": "綠色",
+    "Teal": "青色",
+    "Purple": "紫色",
+    "Pink": "粉紅色",
+    "Remove from deck": "從套牌移除",
+    "Tag": "標籤",
+    "Tag name": "標籤名稱",
+    "Find or create a tag": "尋找或建立標籤",
+    "Create \"{{name}}\"": "建立「{{name}}」",
+    "All tags": "所有標籤",
+    "Any of {{count}} tags": "{{count}} 個標籤中的任一個",
+    "Tags": "標籤"
 }

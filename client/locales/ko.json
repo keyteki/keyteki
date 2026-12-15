@@ -1274,5 +1274,21 @@
     "AI bots can join this game.": "AI 봇이 이 게임에 참가할 수 있습니다.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "사람이 있는 게임이 항상 먼저 선택됩니다. 사람과만 매칭되려면 이 옵션을 끄세요.",
     "Games with bots": "봇이 있는 게임",
-    "Choose the order of your discard pile, starting with the top card": "맨 위 카드부터 버림 더미의 순서를 선택하세요"
+    "Choose the order of your discard pile, starting with the top card": "맨 위 카드부터 버림 더미의 순서를 선택하세요",
+    "Your tags were not saved": "태그를 저장하지 못했습니다",
+    "Edit tag {{name}}": "{{name}} 태그 편집",
+    "Tag colour": "태그 색상",
+    "Orange": "주황",
+    "Green": "초록",
+    "Teal": "청록",
+    "Purple": "보라",
+    "Pink": "분홍",
+    "Remove from deck": "덱에서 제거",
+    "Tag": "태그",
+    "Tag name": "태그 이름",
+    "Find or create a tag": "태그 찾기 또는 만들기",
+    "Create \"{{name}}\"": "\"{{name}}\" 만들기",
+    "All tags": "모든 태그",
+    "Any of {{count}} tags": "태그 {{count}}개 중 하나",
+    "Tags": "태그"
 }

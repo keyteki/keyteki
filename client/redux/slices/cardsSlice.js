@@ -72,6 +72,14 @@ export const normalizeDeck = (deck, state) => {
     };
 };
 
+const setDeckTags = (state, { deckId, tags }) => {
+    for (const deck of [...state.decks, state.selectedDeck]) {
+        if (deck?.id === deckId) {
+            deck.tags = tags;
+        }
+    }
+};
+
 const normalizeDecks = (decks, state) => decks.map((deck) => normalizeDeck(deck, state));
 
 const cardsSlice = createSlice({
@@ -175,6 +183,22 @@ const cardsSlice = createSlice({
                 state.deckDeleted = true;
                 state.decks = state.decks.filter((deck) => !deletedDeckIds.includes(deck.id));
                 state.selectedDeck = state.decks[0];
+            })
+            .addMatcher(
+                (action) =>
+                    api.endpoints.addDeckTag.matchFulfilled(action) ||
+                    api.endpoints.removeDeckTag.matchFulfilled(action),
+                (state, action) => setDeckTags(state, action.payload)
+            )
+            .addMatcher(api.endpoints.setDeckTagColour.matchFulfilled, (state, action) => {
+                const { id, colour } = action.payload.tag;
+                for (const deck of [...state.decks, state.selectedDeck]) {
+                    for (const tag of deck?.tags ?? []) {
+                        if (tag.id === id) {
+                            tag.colour = colour;
+                        }
+                    }
+                }
             })
             .addMatcher(api.endpoints.refreshAccolades.matchFulfilled, (state, action) => {
                 if (state.selectedDeck && action.payload && action.payload.success) {

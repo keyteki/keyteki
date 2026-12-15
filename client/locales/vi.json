@@ -1274,5 +1274,21 @@
     "AI bots can join this game.": "Bot AI có thể tham gia trận này.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Trận có người chơi luôn được chọn trước. Tắt tùy chọn này để chỉ ghép với người chơi.",
     "Games with bots": "Trận có bot",
-    "Choose the order of your discard pile, starting with the top card": "Chọn thứ tự chồng bài bỏ của bạn, bắt đầu từ lá trên cùng"
+    "Choose the order of your discard pile, starting with the top card": "Chọn thứ tự chồng bài bỏ của bạn, bắt đầu từ lá trên cùng",
+    "Your tags were not saved": "Không lưu được thẻ của bạn",
+    "Edit tag {{name}}": "Sửa thẻ {{name}}",
+    "Tag colour": "Màu thẻ",
+    "Orange": "Cam",
+    "Green": "Xanh lá",
+    "Teal": "Xanh mòng két",
+    "Purple": "Tím",
+    "Pink": "Hồng",
+    "Remove from deck": "Gỡ khỏi bộ bài",
+    "Tag": "Thẻ",
+    "Tag name": "Tên thẻ",
+    "Find or create a tag": "Tìm hoặc tạo thẻ",
+    "Create \"{{name}}\"": "Tạo \"{{name}}\"",
+    "All tags": "Tất cả thẻ",
+    "Any of {{count}} tags": "Bất kỳ thẻ nào trong {{count}} thẻ",
+    "Tags": "Thẻ"
 }

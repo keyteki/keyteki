@@ -3,6 +3,8 @@ const { randomUUID } = require('node:crypto');
 
 const ConfigService = require('../services/ConfigService');
 const DeckService = require('../services/DeckService.js');
+const DeckTagService = require('../services/DeckTagService.js');
+const { DeckTagError } = require('../services/DeckTagService.js');
 const { wrapAsync } = require('../util.js');
 const logger = require('../log.js');
 const ServiceFactory = require('../services/ServiceFactory');
@@ -10,6 +12,35 @@ const configService = new ConfigService();
 const cardService = ServiceFactory.cardService(configService);
 
 const deckService = new DeckService(configService, cardService);
+const deckTagService = new DeckTagService();
+
+async function getOwnDeck(req, res) {
+    const deck = await deckService.getById(req.params.id);
+
+    if (!deck) {
+        res.status(404).send({ success: false, message: 'No such deck' });
+        return undefined;
+    }
+
+    if (deck.username !== req.user.username) {
+        res.status(401).send({ message: 'Unauthorized' });
+        return undefined;
+    }
+
+    return deck;
+}
+
+function parseTagId(value) {
+    return /^\d+$/.test(value) ? parseInt(value, 10) : undefined;
+}
+
+function sendTagError(res, error) {
+    if (error instanceof DeckTagError) {
+        return res.status(400).send({ success: false, message: error.message });
+    }
+
+    throw error;
+}
 
 module.exports.init = function (server) {
     server.get(
@@ -46,6 +77,8 @@ module.exports.init = function (server) {
             if (deck.username !== req.user.username) {
                 return res.status(401).send({ message: 'Unauthorized' });
             }
+
+            deck.tags = await deckTagService.getTagsForDeck(deck.id);
 
             res.send({ success: true, deck: deck });
         })
@@ -87,6 +120,13 @@ module.exports.init = function (server) {
 
                     return deck;
                 });
+
+                const tagsByDeck = await deckTagService.getTagsForDecks(
+                    decks.map((deck) => deck.id)
+                );
+                for (const deck of decks) {
+                    deck.tags = tagsByDeck.get(deck.id);
+                }
             }
 
             res.send({ success: true, numDecks: numDecks, decks: decks });
@@ -177,6 +217,85 @@ module.exports.init = function (server) {
         })
     );
 
+    server.get(
+        '/api/tags',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            res.send({ success: true, tags: await deckTagService.getTagsForUser(req.user.id) });
+        })
+    );
+
+    server.put(
+        '/api/tags/:id',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const tagId = parseTagId(req.params.id);
+            if (tagId === undefined) {
+                return res.status(404).send({ success: false, message: 'No such tag' });
+            }
+
+            let tag;
+
+            try {
+                tag = await deckTagService.setTagColour(req.user.id, tagId, req.body.colour);
+            } catch (error) {
+                return sendTagError(res, error);
+            }
+
+            if (!tag) {
+                return res.status(404).send({ success: false, message: 'No such tag' });
+            }
+
+            res.send({ success: true, tag });
+        })
+    );
+
+    server.post(
+        '/api/decks/:id/tags',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const deck = await getOwnDeck(req, res);
+            if (!deck) {
+                return;
+            }
+
+            let tags;
+
+            try {
+                tags = await deckTagService.addTagToDeck(
+                    req.user.id,
+                    deck.id,
+                    req.body.name,
+                    req.body.colour
+                );
+            } catch (error) {
+                return sendTagError(res, error);
+            }
+
+            res.send({ success: true, deckId: deck.id, tags });
+        })
+    );
+
+    server.delete(
+        '/api/decks/:id/tags/:tagId',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const tagId = parseTagId(req.params.tagId);
+            if (tagId === undefined) {
+                return res.status(404).send({ success: false, message: 'No such tag' });
+            }
+
+            const deck = await getOwnDeck(req, res);
+            if (!deck) {
+                return;
+            }
+
+            const tags = await deckTagService.removeTagFromDeck(req.user.id, deck.id, tagId);
+
+            res.send({ success: true, deckId: deck.id, tags });
+        })
+    );
+
     server.delete(
         '/api/decks/:id',
         passport.authenticate('jwt', { session: false }),
@@ -194,6 +313,7 @@ module.exports.init = function (server) {
             }
 
             await deckService.delete(id);
+            await deckTagService.deleteUnusedTags(req.user.id);
             res.send({ success: true, message: 'Deck deleted successfully', deckId: id });
         })
     );
@@ -226,6 +346,7 @@ module.exports.init = function (server) {
             }
 
             await deckService.deleteMany(deckIds);
+            await deckTagService.deleteUnusedTags(req.user.id);
 
             res.send({
                 success: true,

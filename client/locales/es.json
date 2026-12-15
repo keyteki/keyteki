@@ -1274,5 +1274,21 @@
     "AI bots can join this game.": "Los bots de IA pueden unirse a esta partida.",
     "Games with people are always picked first. Turn this off to only be matched with people.": "Siempre se eligen primero las partidas con personas. Desactívalo para emparejarte solo con personas.",
     "Games with bots": "Partidas con bots",
-    "Choose the order of your discard pile, starting with the top card": "Elige el orden de tu pila de descarte, empezando por la carta de arriba"
+    "Choose the order of your discard pile, starting with the top card": "Elige el orden de tu pila de descarte, empezando por la carta de arriba",
+    "Your tags were not saved": "No se guardaron tus etiquetas",
+    "Edit tag {{name}}": "Editar etiqueta {{name}}",
+    "Tag colour": "Color de la etiqueta",
+    "Orange": "Naranja",
+    "Green": "Verde",
+    "Teal": "Turquesa",
+    "Purple": "Morado",
+    "Pink": "Rosa",
+    "Remove from deck": "Quitar del mazo",
+    "Tag": "Etiqueta",
+    "Tag name": "Nombre de la etiqueta",
+    "Find or create a tag": "Busca o crea una etiqueta",
+    "Create \"{{name}}\"": "Crear «{{name}}»",
+    "All tags": "Todas las etiquetas",
+    "Any of {{count}} tags": "Cualquiera de {{count}} etiquetas",
+    "Tags": "Etiquetas"
 }
