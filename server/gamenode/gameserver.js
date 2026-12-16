@@ -786,13 +786,15 @@ class GameServer {
         }
 
         this.runAndCatchErrors(game, () => {
-            if (GameCommands.isGameAction(command)) {
-                game.notePlayerEvent(socket.user.username);
-            }
+            const before = GameCommands.isGameAction(command)
+                ? game.moveMarker(socket.user.username)
+                : undefined;
 
             game.commands[command](socket.user.username, ...args);
 
             game.continue();
+
+            game.noteMoveSince(socket.user.username, before);
 
             this.sendGameState(game);
         });

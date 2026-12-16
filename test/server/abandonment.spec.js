@@ -238,6 +238,44 @@ describe('claiming the win from an abandoned game', function () {
         });
     });
 
+    describe('a move', function () {
+        const send = (game, playerName, command) => {
+            const before = game.moveMarker(playerName);
+            command();
+            game.continue();
+            game.noteMoveSince(playerName, before);
+        };
+
+        beforeEach(function () {
+            this.player1.player.forcePassCount = 2;
+        });
+
+        it('is not made by a refused force-pass or claim from the idle player', function () {
+            send(this.game, 'player1', () => this.game.forcePass('player1'));
+            send(this.game, 'player1', () => this.game.claimWin('player1'));
+
+            expect(this.player1.player.forcePassCount).toBe(2);
+        });
+
+        it('is not made by clicking a card that does nothing', function () {
+            send(this.game, 'player1', () => this.game.cardClicked('player1', this.batdrone.uuid));
+
+            expect(this.player1.player.forcePassCount).toBe(2);
+        });
+
+        it('is made by answering a prompt', function () {
+            send(this.game, 'player1', () => this.player1.clickPrompt('End Turn'));
+
+            expect(this.player1.player.forcePassCount).toBe(0);
+        });
+
+        it('is made by playing a card', function () {
+            send(this.game, 'player1', () => this.player1.playCreature('troll'));
+
+            expect(this.player1.player.forcePassCount).toBe(0);
+        });
+    });
+
     describe('inactivity', function () {
         it('flags the active player once the game has waited 5 minutes on them', function () {
             this.player1.player.awaitedSince = Date.now() - minutes(6);

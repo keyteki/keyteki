@@ -205,6 +205,31 @@ class Game extends EventEmitter {
     }
 
     /**
+     * What a player's move changes, to tell afterwards whether a command was one. A refused or empty command moves
+     * no prompt on and writes nothing to the log, so it doesn't show the player is still playing.
+     */
+    moveMarker(playerName) {
+        const player = this.getPlayerByName(playerName);
+        if (!player) {
+            return undefined;
+        }
+
+        return { logLength: this.gameChat.messages.length, promptId: player.promptState.promptId };
+    }
+
+    noteMoveSince(playerName, marker) {
+        const player = this.getPlayerByName(playerName);
+        if (
+            player &&
+            marker &&
+            (player.promptState.promptId !== marker.promptId ||
+                this.gameChat.messages.length !== marker.logLength)
+        ) {
+            this.notePlayerEvent(playerName);
+        }
+    }
+
+    /**
      * The player who has kept the game waiting long enough for their opponent to claim the win, if any. Only the
      * time the game waits on a player counts, so being away during the opponent's turn costs nothing.
      * @returns {Player|undefined}

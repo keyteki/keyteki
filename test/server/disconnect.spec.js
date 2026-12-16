@@ -234,12 +234,19 @@ describe('the game node', function () {
             expect(game.notePlayerEvent).not.toHaveBeenCalled();
         });
 
-        it('is shown by a move in the game', function () {
-            game.commands.cardClicked = vi.fn();
+        it('is shown by a move the game takes', function () {
+            game.commands.cardClicked = () => game.addMessage('player1 plays a card');
 
             server.onGameMessage(socket, 'cardClicked', 'uuid');
 
             expect(game.notePlayerEvent).toHaveBeenCalledWith('player1');
+        });
+
+        it('is not shown by a command the game refuses', function () {
+            server.onGameMessage(socket, 'forcePass');
+            server.onGameMessage(socket, 'claimWin');
+
+            expect(game.notePlayerEvent).not.toHaveBeenCalled();
         });
     });
 
