@@ -1362,5 +1362,10 @@
     "Tags": "Tags",
     "Favourite": "Favorit",
     "Favourite {{name}}": "{{name}} als Favorit markieren",
-    "Favourites first": "Favoriten zuerst"
+    "Favourites first": "Favoriten zuerst",
+    "Claim Win": "Sieg beanspruchen",
+    "Claim the win?": "Den Sieg beanspruchen?",
+    "Your opponent has kept the game waiting too long. Claiming records a win for you and a loss for them.": "Dein Gegner lässt das Spiel zu lange warten. Wenn du den Sieg beanspruchst, wird für dich ein Sieg und für ihn eine Niederlage gewertet.",
+    "Keep waiting": "Weiter warten",
+    "Their opponent abandoned the game": "Der Gegner hat das Spiel verlassen"
 }

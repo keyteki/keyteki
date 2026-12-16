@@ -21,8 +21,10 @@ class UiPrompt extends BaseStep {
             if (this.activeCondition(player)) {
                 player.setPrompt(this.addDefaultCommandToButtons(this.activePrompt(player)));
                 player.startClock();
+                player.awaitedSince ??= Date.now();
             } else {
                 player.setPrompt(this.waitingPrompt());
+                player.awaitedSince = undefined;
             }
         }
     }

@@ -135,7 +135,10 @@ describe('the game node', function () {
         server = Object.assign(Object.create(GameServer.prototype), {
             configService: { getValue: () => 'secret' },
             games: {},
-            gameSocket: { send: vi.fn() }
+            gameSocket: { send: vi.fn() },
+            handledMessages: new WeakMap(),
+            lastOutageAt: 0,
+            recentDrops: new Map()
         });
         server.sendGameState = vi.fn();
         game = new GameFlowWrapper({}).game;
@@ -214,6 +217,102 @@ describe('the game node', function () {
             server.clearStaleAndFinishedGames();
 
             expect(server.games[game.id]).toBe(game);
+        });
+    });
+
+    describe('a player still playing', function () {
+        const socket = { id: 'socket1', user: { username: 'player1' } };
+
+        beforeEach(function () {
+            game.notePlayerEvent = vi.fn();
+            game.continue = vi.fn();
+        });
+
+        it('is not shown by chat, so a stalling player cannot taunt their way out', function () {
+            server.onGameMessage(socket, 'chat', 'still here');
+
+            expect(game.notePlayerEvent).not.toHaveBeenCalled();
+        });
+
+        it('is shown by a move the game takes', function () {
+            game.commands.cardClicked = () => game.addMessage('player1 plays a card');
+
+            server.onGameMessage(socket, 'cardClicked', 'uuid');
+
+            expect(game.notePlayerEvent).toHaveBeenCalledWith('player1');
+        });
+
+        it('is not shown by a command the game refuses', function () {
+            server.onGameMessage(socket, 'forcePass');
+            server.onGameMessage(socket, 'claimWin');
+
+            expect(game.notePlayerEvent).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the sweep', function () {
+        it('sends a changed claim without restarting the prompt clock', function () {
+            game.checkInactivity = () => false;
+            game.checkAbandonment = () => true;
+            game.continue = vi.fn();
+
+            server.clearStaleAndFinishedGames();
+
+            expect(game.continue).not.toHaveBeenCalled();
+            expect(server.sendGameState).toHaveBeenCalledWith(game);
+        });
+    });
+
+    describe('an outage', function () {
+        const addGames = (count) => {
+            for (let index = 0; index < count; index++) {
+                const other = new GameFlowWrapper({}).game;
+                other.id = `other${index}`;
+                for (const player of other.getPlayers()) {
+                    player.socket = { id: `${other.id}${player.name}` };
+                }
+                server.games[other.id] = other;
+            }
+        };
+
+        it('is noted when many players drop together', function () {
+            addGames(2);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(`player${index}`, now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(now + 3);
+        });
+
+        it('is not noted for one player dropping again and again', function () {
+            addGames(1);
+            const now = Date.now();
+            for (let index = 0; index < 6; index++) {
+                server.noteDrop('player1', now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
+        });
+
+        it('is not noted for a few drops among many players', function () {
+            addGames(10);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(`player${index}`, now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
+        });
+
+        it('is not noted for drops spread out over time', function () {
+            addGames(1);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(`player${index}`, now + index * 60 * 1000);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
         });
     });
 });

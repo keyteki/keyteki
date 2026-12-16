@@ -10,6 +10,8 @@ import CardBack from '../Decks/CardBack';
 import CardZoom from './CardZoom';
 import CarriedCard from './CarriedCard';
 import ConnectionLost from './ConnectionLost';
+import ConfirmDialog from '../Site/ConfirmDialog';
+import { gameActionClass } from '../Site/GameActionButton';
 import DropZoneTracker from './DropZoneTracker';
 import Droppable from './Droppable';
 import BoardOverlays from './Adaptive/BoardOverlays';
@@ -487,6 +489,7 @@ const Board = ({ cards, currentGame, user }) => {
     }, []);
 
     const [showShortcuts, setShowShortcuts] = useState(false);
+    const [confirmClaim, setConfirmClaim] = useState(false);
     const [chatFocusAsked, setChatFocusAsked] = useState(0);
     useEffect(() => {
         if (!hud.keyboardShortcuts) {
@@ -716,6 +719,12 @@ const Board = ({ cards, currentGame, user }) => {
                 .filter((card) => card?.selected).length,
         0
     );
+    const canClaimWin =
+        !spectating && !!otherPlayer && currentGame.abandonedBy === otherPlayer.name;
+    // A claim withdrawn while its dialog is open must not bring the dialog back with the next one
+    if (confirmClaim && !canClaimWin) {
+        setConfirmClaim(false);
+    }
     const prompt = (mode) => (
         <PromptBar
             mode={mode}
@@ -736,7 +745,17 @@ const Board = ({ cards, currentGame, user }) => {
             onMouseOver={cardHoverStore.show}
             onMouseOut={cardHoverStore.clear}
             showLog={phone && !showMessages}
-        />
+        >
+            {canClaimWin && (
+                <button
+                    type='button'
+                    className={classNames(gameActionClass(false), 'prompt-chip')}
+                    onClick={() => setConfirmClaim(true)}
+                >
+                    {t('Claim Win')}
+                </button>
+            )}
+        </PromptBar>
     );
 
     const chat = (
@@ -853,6 +872,17 @@ const Board = ({ cards, currentGame, user }) => {
             </PopupHostContext.Provider>
             {carried && <CarriedCard key={carried.uuid} {...carried} />}
             <ConnectionLost />
+            <ConfirmDialog
+                isOpen={confirmClaim}
+                onOpenChange={setConfirmClaim}
+                title={t('Claim the win?')}
+                message={t(
+                    'Your opponent has kept the game waiting too long. Claiming records a win for you and a loss for them.'
+                )}
+                okLabel={t('Claim Win')}
+                cancelLabel={t('Keep waiting')}
+                onOk={() => sendGameMessage('claimWin')}
+            />
             <KeyboardShortcutsDialog
                 isOpen={showShortcuts}
                 onClose={() => setShowShortcuts(false)}

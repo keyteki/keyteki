@@ -3,7 +3,7 @@ const db = require('../db');
 const { isDominantWin } = require('./DominantWin');
 
 // Bump when the shape of the summary changes, so cached months are recomputed
-const SummaryVersion = 4;
+const SummaryVersion = 5;
 
 // A game left open for hours (e.g. both players walked away) shouldn't count as hours played
 const MaxSecondsPerGame = 3 * 60 * 60;
@@ -91,6 +91,8 @@ function summarise(rows) {
         dominantWins: 0,
         concededByYou: 0,
         concededByOpponent: 0,
+        abandonedByYou: 0,
+        abandonedByOpponent: 0,
         keysForged: 0,
         seconds: 0,
         turns: 0,
@@ -137,6 +139,8 @@ function summarise(rows) {
 
             if (row.WinReason === 'concede') {
                 summary.concededByOpponent++;
+            } else if (row.WinReason === 'abandoned') {
+                summary.abandonedByOpponent++;
             }
 
             if (isDominantWin(row)) {
@@ -162,6 +166,8 @@ function summarise(rows) {
 
             if (row.WinReason === 'concede') {
                 summary.concededByYou++;
+            } else if (row.WinReason === 'abandoned') {
+                summary.abandonedByYou++;
             }
         }
 
