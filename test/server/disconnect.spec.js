@@ -136,6 +136,7 @@ describe('the game node', function () {
             configService: { getValue: () => 'secret' },
             games: {},
             gameSocket: { send: vi.fn() },
+            handledMessages: new WeakMap(),
             lastOutageAt: 0,
             recentDrops: new Map()
         });
@@ -216,6 +217,29 @@ describe('the game node', function () {
             server.clearStaleAndFinishedGames();
 
             expect(server.games[game.id]).toBe(game);
+        });
+    });
+
+    describe('a player still playing', function () {
+        const socket = { id: 'socket1', user: { username: 'player1' } };
+
+        beforeEach(function () {
+            game.notePlayerEvent = vi.fn();
+            game.continue = vi.fn();
+        });
+
+        it('is not shown by chat, so a stalling player cannot taunt their way out', function () {
+            server.onGameMessage(socket, 'chat', 'still here');
+
+            expect(game.notePlayerEvent).not.toHaveBeenCalled();
+        });
+
+        it('is shown by a move in the game', function () {
+            game.commands.cardClicked = vi.fn();
+
+            server.onGameMessage(socket, 'cardClicked', 'uuid');
+
+            expect(game.notePlayerEvent).toHaveBeenCalledWith('player1');
         });
     });
 

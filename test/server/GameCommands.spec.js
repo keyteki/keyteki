@@ -25,6 +25,16 @@ describe('GameCommands', function () {
         expect(GameCommands.isCommand(['cardClicked'])).toBe(false);
     });
 
+    it('counts only moves in the game as game actions', function () {
+        expect(GameCommands.isGameAction('cardClicked')).toBe(true);
+        expect(GameCommands.isGameAction('menuButton')).toBe(true);
+        expect(GameCommands.isGameAction('changeStat')).toBe(true);
+        expect(GameCommands.isGameAction('chat')).toBe(false);
+        expect(GameCommands.isGameAction('toggleOptionSetting')).toBe(false);
+        expect(GameCommands.isGameAction('forcePass')).toBe(false);
+        expect(GameCommands.isGameAction('selectDeck')).toBe(false);
+    });
+
     it('forwards to the game with the sending player name', function () {
         const game = { cardClicked: vi.fn() };
         const commands = new GameCommands(game);

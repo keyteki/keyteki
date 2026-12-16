@@ -786,7 +786,9 @@ class GameServer {
         }
 
         this.runAndCatchErrors(game, () => {
-            game.notePlayerEvent(socket.user.username);
+            if (GameCommands.isGameAction(command)) {
+                game.notePlayerEvent(socket.user.username);
+            }
 
             game.commands[command](socket.user.username, ...args);
 
