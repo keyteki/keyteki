@@ -264,7 +264,7 @@ const DeckList = ({
                     </span>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'min-w-0', colWidth: '44%' }
+                meta: { className: 'min-w-0' }
             },
             {
                 accessorKey: 'expansion',
@@ -278,7 +278,7 @@ const DeckList = ({
                     </div>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'text-center', colWidth: '64px' }
+                meta: { className: 'text-center', colWidth: '48px' }
             },
             {
                 accessorKey: 'lastUpdated',
@@ -289,7 +289,7 @@ const DeckList = ({
                     </span>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'text-center whitespace-nowrap', colWidth: '110px' }
+                meta: { className: 'text-center whitespace-nowrap', colWidth: '100px' }
             }
         ];
 
@@ -301,7 +301,7 @@ const DeckList = ({
                     <span className='tabular-nums'>{row.original.winRate?.toFixed(2)}%</span>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'text-center whitespace-nowrap', colWidth: '78px' }
+                meta: { className: 'text-center whitespace-nowrap', colWidth: '72px' }
             });
         }
 
@@ -317,7 +317,7 @@ const DeckList = ({
                 enableColumnFilter: false,
                 meta: {
                     className: 'text-center',
-                    colWidth: '48px',
+                    colWidth: '44px',
                     sortLabels: { descending: t('Favourites first') }
                 }
             });
@@ -332,7 +332,7 @@ const DeckList = ({
                 </div>
             ),
             enableColumnFilter: false,
-            meta: { className: 'text-center', colWidth: '40px' }
+            meta: { className: 'text-center', colWidth: '36px' }
         });
 
         return baseColumns;
