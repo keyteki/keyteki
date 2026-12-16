@@ -34,6 +34,8 @@ const clockEvery = 30000;
 let lobbyPingTimer;
 let lobbyLoginLost = false;
 const lobbyPingEvery = 10000;
+const refusedRetryFirst = 2000;
+const refusedRetryMax = 30000;
 const patcher = jsondiffpatch.create({
     objectHash: (obj, index) => {
         return obj.uuid || obj.name || obj.id || obj._id || '$$index:' + index;
@@ -322,7 +324,12 @@ export const socketMiddleware = (store) => (next) => (action) => {
         clearInterval(clockTimer);
         clockTimer = setInterval(pingClock, clockEvery);
 
+        let connectedOnce = false;
+        let refusals = 0;
+
         on(socket, 'connect', () => {
+            connectedOnce = true;
+            refusals = 0;
             gameChannel.reset();
             // The node may have restarted, or be a different one, so a few quick pings find its time
             dropClockSamples();
@@ -331,10 +338,23 @@ export const socketMiddleware = (store) => (next) => (action) => {
         });
 
         on(socket, 'connect_error', (error) => {
-            if (lobbySocket) {
+            // Only a game never reached is a failed connection: a failed retry is part of reconnecting
+            if (lobbySocket && !connectedOnce) {
                 lobbySocket.emit('connectfailed');
             }
             store.dispatch(gamesActions.socketConnectError(error?.message));
+
+            // socket.io leaves a socket the server refused to be connected again by hand, which fetches a new token
+            if (!socket.active && !socket.gameClosing) {
+                const delay = Math.min(refusedRetryMax, refusedRetryFirst * 2 ** refusals++);
+                store.dispatch(gamesActions.socketRetryScheduled(Date.now() + delay));
+                setTimeout(() => {
+                    if (current() && !socket.active && !socket.gameClosing) {
+                        store.dispatch(gamesActions.socketReconnecting());
+                        socket.connect();
+                    }
+                }, delay);
+            }
         });
 
         on(socket, 'disconnect', (reason) => {
@@ -459,7 +479,8 @@ export const socketMiddleware = (store) => (next) => (action) => {
 
     if (gameSendMessage.match(action)) {
         const { message, args } = action.payload;
-        if (gameSocket) {
+        // socket.io would hold it and send it on reconnecting, onto a board it was not meant for
+        if (gameSocket?.connected) {
             gameChannel.send(message, args);
         }
     }

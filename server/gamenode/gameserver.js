@@ -19,6 +19,7 @@ const appendDelta = (start, items) => ({
 });
 const logger = require('../log');
 const resyncEvery = 1000;
+const disconnectAnnouncedAfter = 10 * 1000;
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
 const GameCommands = require('../game/GameCommands');
@@ -239,13 +240,34 @@ class GameServer {
     /**
      * @param {import("../game/game")} game
      */
-    closeGame(game) {
+    closeGame(game, reason) {
         for (const player of Object.values(game.getPlayersAndSpectators())) {
             if (player.socket) {
                 player.socket.tIsClosing = true;
                 player.socket.disconnect();
             }
         }
+
+        this.removeGame(game, reason);
+    }
+
+    /**
+     * @param {import("../game/game")} game
+     * @param {string} reason
+     */
+    removeGame(game, reason) {
+        const players = game.getPlayers().map((player) => {
+            if (player.left) {
+                return `${player.name} left`;
+            }
+
+            return player.disconnectedAt
+                ? `${player.name} away ${Math.round((Date.now() - player.disconnectedAt.getTime()) / 1000)}s`
+                : `${player.name} connected`;
+        });
+        logger.info(
+            `closing game ${game.id} (${reason}), ${game.finishedAt ? 'finished' : 'unfinished'}: ${players.join(', ')}`
+        );
 
         delete this.games[game.id];
         this.gameSocket.send('GAMECLOSED', { game: game.id });
@@ -258,14 +280,12 @@ class GameServer {
             (game) => game.finishedAt && Date.now() - game.finishedAt > timeout
         );
         for (const game of staleGames) {
-            logger.info(`closed finished game ${game.id} due to inactivity`);
-            this.closeGame(game);
+            this.closeGame(game, 'finished and idle');
         }
 
         const emptyGames = Object.values(this.games).filter((game) => game.isEmpty());
         for (const game of emptyGames) {
-            logger.info(`closed empty game ${game.id}`);
-            this.closeGame(game);
+            this.closeGame(game, 'empty');
         }
 
         // Check for player inactivity in active games. Piggybacks on the
@@ -361,21 +381,25 @@ class GameServer {
 
     /**
      * @param {import("socket.io").Socket} socket
-     * @param {() => void} next
+     * @param {(err?: Error) => void} next
      */
+    // Refused here rather than disconnected after, so the client sees an error it can retry with a new token
     handshake(socket, next) {
         const token = socket.handshake.auth?.token || socket.handshake.query?.token;
-        if (token && token !== 'undefined') {
-            jwt.verify(token, this.configService.getValue('secret'), function (err, user) {
-                if (err) {
-                    return;
-                }
-
-                socket.request.user = user;
-            });
+        if (!token || token === 'undefined') {
+            next(new Error('unauthorized'));
+            return;
         }
 
-        next();
+        jwt.verify(token, this.configService.getValue('secret'), (err, user) => {
+            if (err) {
+                next(new Error('unauthorized'));
+                return;
+            }
+
+            socket.request.user = user;
+            next();
+        });
     }
 
     /**
@@ -505,9 +529,7 @@ class GameServer {
         game.failedConnect(username);
 
         if (game.isEmpty()) {
-            delete this.games[game.id];
-
-            this.gameSocket.send('GAMECLOSED', { game: game.id });
+            this.removeGame(game, 'empty after a failed connection');
         }
 
         this.sendGameState(game);
@@ -523,12 +545,11 @@ class GameServer {
         }
 
         for (const player of Object.values(game.getPlayersAndSpectators())) {
-            player.socket.send('cleargamestate');
-            player.socket.leaveChannel(game.id);
+            player.socket?.send('cleargamestate');
+            player.socket?.leaveChannel(game.id);
         }
 
-        delete this.games[gameId];
-        this.gameSocket.send('GAMECLOSED', { game: game.id });
+        this.removeGame(game, 'closed by the lobby');
     }
 
     onCardData(cardData) {
@@ -558,6 +579,7 @@ class GameServer {
             return;
         }
 
+        const firstConnection = !player.connectionSucceeded;
         player.lobbyId = player.id;
         player.id = socket.id;
         player.connectionSucceeded = true;
@@ -572,7 +594,7 @@ class GameServer {
         player.socket = socket;
         game.jsonForUsers[player.name] = undefined;
 
-        if (!game.isSpectator(player) && !player.disconnectedAt) {
+        if (!game.isSpectator(player) && firstConnection) {
             game.addAlert('info', '{0} has connected to the game server', player);
         } else if (game.isSpectator(player) && player.disconnectedAt) {
             game.addAlert('info', '{0} reconnected to the game as a spectator', player);
@@ -605,11 +627,21 @@ class GameServer {
 
         game.disconnect(socket.user.username);
 
+        if (!isSpectator) {
+            const since = player.disconnectedAt;
+            setTimeout(() => {
+                if (
+                    this.games[game.id] === game &&
+                    game.announceDisconnect(socket.user.username, since)
+                ) {
+                    this.sendGameState(game);
+                }
+            }, disconnectAnnouncedAfter);
+        }
+
         if (!socket.tIsClosing) {
             if (game.isEmpty()) {
-                delete this.games[game.id];
-
-                this.gameSocket.send('GAMECLOSED', { game: game.id });
+                this.removeGame(game, 'empty after a disconnect');
             } else if (isSpectator) {
                 this.gameSocket.send('PLAYERLEFT', {
                     gameId: game.id,
@@ -685,9 +717,7 @@ class GameServer {
         socket.leaveChannel(game.id);
 
         if (game.isEmpty()) {
-            delete this.games[game.id];
-
-            this.gameSocket.send('GAMECLOSED', { game: game.id });
+            this.removeGame(game, 'everyone left');
             this.sendGameState(game);
         } else {
             // Re-run the pipeline so any prompts currently waiting on the
