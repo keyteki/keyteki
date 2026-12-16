@@ -1420,6 +1420,7 @@ class Lobby {
         }
 
         if (!forced) {
+            this.moveSessionsToNewName(oldUsername);
             return;
         }
 
@@ -1440,6 +1441,42 @@ class Lobby {
                 socket.disconnect();
             }
         }
+    }
+
+    async moveSessionsToNewName(oldUsername) {
+        const sockets = Object.values(this.sockets).filter(
+            (socket) => socket.user?.username === oldUsername
+        );
+        if (sockets.length === 0) {
+            return;
+        }
+
+        const oldUser = sockets[0].user;
+        let user;
+        try {
+            user = await this.userService.getUserById(oldUser.id);
+        } catch (err) {
+            logger.error('Failed to look up a renamed user', err);
+        }
+        if (!user) {
+            return;
+        }
+
+        const game = this.findGameForUser(oldUsername);
+        if (game && !game.started) {
+            this.removeFromPendingGame(game, oldUsername);
+        }
+
+        for (const socket of sockets) {
+            socket.user = user;
+        }
+        delete this.users[oldUsername];
+        delete this.socketsByName[oldUsername];
+        this.users[user.username] = user;
+        this.socketsByName[user.username] = sockets.at(-1);
+
+        this.broadcastUserMessage(oldUser, 'userleft');
+        this.broadcastUserMessage(user, 'newuser');
     }
 
     onBlocklistChanged(user) {

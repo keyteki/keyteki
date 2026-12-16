@@ -6,7 +6,8 @@ import Field from '../Site/Field';
 import PendingButton from '../Site/PendingButton';
 import { useForceRenameMutation } from '../../redux/api';
 
-const suggestName = () => `player-${Math.floor(100000 + Math.random() * 900000)}`;
+const suggestName = () =>
+    `player-${100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)}`;
 
 const RenameDialog = ({ username, onClose, onRenamed }) => {
     const [newUsername, setNewUsername] = useState(suggestName);

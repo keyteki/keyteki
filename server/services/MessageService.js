@@ -62,7 +62,7 @@ class MessageService extends EventEmitter {
         const rows = await db.query(
             'SELECT m."Id", m."Text", m."PostedTime", m."Deleted", u."Username" FROM "Messages" m ' +
                 'JOIN "Users" u ON u."Id" = m."PosterId" ' +
-                'WHERE m."PostedTime" <= (SELECT "PostedTime" FROM "Messages" WHERE "Id" = $1) ' +
+                'WHERE (m."PostedTime", m."Id") <= (SELECT "PostedTime", "Id" FROM "Messages" WHERE "Id" = $1) ' +
                 'ORDER BY m."PostedTime" DESC, m."Id" DESC LIMIT $2',
             [messageId, ReportContextMessages + 1]
         );
@@ -73,17 +73,14 @@ class MessageService extends EventEmitter {
 
         return {
             from: reported.Username,
-            messages: rows
-                .filter((row) => row.PostedTime < reported.PostedTime || row === reported)
-                .reverse()
-                .map((row) => ({
-                    id: row.Id,
-                    from: row.Username,
-                    text: row.Text,
-                    time: row.PostedTime,
-                    deleted: !!row.Deleted,
-                    reported: row === reported
-                }))
+            messages: rows.reverse().map((row) => ({
+                id: row.Id,
+                from: row.Username,
+                text: row.Text,
+                time: row.PostedTime,
+                deleted: !!row.Deleted,
+                reported: row === reported
+            }))
         };
     }
 

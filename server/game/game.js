@@ -798,6 +798,7 @@ class Game extends EventEmitter {
         }
 
         if (player.user?.chatBanned) {
+            player.socket?.send('chatbanned');
             return;
         }
 

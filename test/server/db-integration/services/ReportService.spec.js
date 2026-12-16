@@ -1,6 +1,7 @@
 const { db, resetDatabase } = require('../helpers/database');
 const ReportService = require('../../../../server/services/ReportService');
 const UserService = require('../../../../server/services/UserService');
+const MessageService = require('../../../../server/services/MessageService');
 const { DailyReportLimit } = require('../../../../server/services/ReportService');
 
 describe('ReportService', function () {
@@ -194,6 +195,36 @@ describe('ReportService', function () {
         const remaining = await db.query('SELECT "Id"::text AS "id" FROM "Reports" ORDER BY "Id"');
         expect(remaining.map((row) => row.id)).toEqual([recentDismissed, recentActioned, open]);
         expect([oldDismissed, oldActioned]).not.toContain(open);
+    });
+
+    describe('lobby message snapshots', function () {
+        const post = async (posterId, text, time = now) => {
+            const rows = await db.query(
+                'INSERT INTO "Messages" ("Text", "PostedTime", "PosterId") VALUES ($1, $2, $3) RETURNING "Id"',
+                [text, time, posterId]
+            );
+
+            return rows[0].Id;
+        };
+
+        it('should keep the messages before the reported one that were posted at the same time', async function () {
+            await post(ids.alice, 'first', daysAgo(1));
+            await post(ids.alice, 'same time before');
+            const reported = await post(ids.bob, 'reported');
+            for (let i = 0; i < 25; i++) {
+                await post(ids.alice, `same time after ${i}`);
+            }
+
+            const snapshot = await new MessageService().getReportSnapshot(reported, 'Alice');
+
+            expect(snapshot.from).toBe('Bob');
+            expect(snapshot.messages.map((message) => message.text)).toEqual([
+                'first',
+                'same time before',
+                'reported'
+            ]);
+            expect(snapshot.messages.at(-1).reported).toBe(true);
+        });
     });
 
     describe('chat bans', function () {

@@ -828,15 +828,6 @@ class GameServer {
             return;
         }
 
-        if (
-            command === 'chat' &&
-            typeof args[0] === 'string' &&
-            !args[0].startsWith('/') &&
-            game.playersAndSpectators[socket.user.username]?.user.chatBanned
-        ) {
-            socket.send('chatbanned');
-        }
-
         this.runAndCatchErrors(game, () => {
             game.notePlayerEvent(socket.user.username);
 

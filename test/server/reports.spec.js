@@ -2,6 +2,7 @@ const GameChat = require('../../server/game/gamechat');
 const Lobby = require('../../server/lobby');
 const PendingGame = require('../../server/pendinggame');
 const GameServer = require('../../server/gamenode/gameserver');
+const Game = require('../../server/game/game');
 const User = require('../../server/models/User');
 const { canRename } = require('../../server/api/reports');
 const {
@@ -290,6 +291,21 @@ describe('reports', function () {
             expect(game.gameChat.messages.some((m) => m.type === 'chat')).toBe(false);
         });
 
+        it('tells a banned player in a game in progress that their chat was dropped', function () {
+            const socket = { send: vi.fn() };
+            const game = {
+                playersAndSpectators: { bob: { user: { chatBanned: true }, socket } },
+                isSpectator: () => false,
+                manualMode: false,
+                gameChat: { addChatMessage: vi.fn() }
+            };
+
+            Game.prototype.chat.call(game, 'bob', '/not a command');
+
+            expect(game.gameChat.addChatMessage).not.toHaveBeenCalled();
+            expect(socket.send).toHaveBeenCalledWith('chatbanned');
+        });
+
         it('bans every copy of the user the lobby holds and tells the game nodes', function () {
             const inLobby = person('bob');
             const onSocket = person('bob');
@@ -358,6 +374,29 @@ describe('reports', function () {
             expect(this.socket.disconnect).toHaveBeenCalled();
             expect(this.lobby.sockets.s2.disconnect).not.toHaveBeenCalled();
             expect(this.lobby.games[this.game.id]).toBeUndefined();
+        });
+
+        it('moves the live session of a player who renamed themselves to the new name', async function () {
+            const nicer = person('Nicer');
+            nicer.userData.id = 5;
+            this.renamed.userData.id = 5;
+            this.lobby.socketsByName = { RudeName: this.socket };
+            this.lobby.userService = { getUserById: vi.fn().mockResolvedValue(nicer) };
+            this.lobby.broadcastUserMessage = vi.fn();
+
+            this.lobby.onUserRenamed({
+                oldUsername: 'RudeName',
+                newUsername: 'Nicer',
+                forced: false
+            });
+            await vi.waitFor(() => expect(this.socket.user).toBe(nicer));
+
+            expect(this.lobby.users).toEqual({ alice: this.blocker, Nicer: nicer });
+            expect(this.lobby.socketsByName).toEqual({ Nicer: this.socket });
+            expect(this.lobby.games[this.game.id]).toBeUndefined();
+            expect(this.lobby.broadcastUserMessage).toHaveBeenCalledWith(this.renamed, 'userleft');
+            expect(this.lobby.broadcastUserMessage).toHaveBeenCalledWith(nicer, 'newuser');
+            expect(this.socket.disconnect).not.toHaveBeenCalled();
         });
 
         it('only removes a renamed spectator from a game that has not started', function () {
