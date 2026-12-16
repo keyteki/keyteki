@@ -1,5 +1,4 @@
 const EventEmitter = require('events');
-const moment = require('moment');
 
 const Constants = require('../constants');
 const ChatCommands = require('./chatcommands');
@@ -39,6 +38,8 @@ const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
 const DiscardOrder = require('./discardOrder');
 const GameStats = require('./GameStats');
+
+const abandonedAfter = 5 * 60 * 1000;
 
 /**
  * @import {EventName} from './Events/types');
@@ -1303,6 +1304,7 @@ class Game extends EventEmitter {
         return true;
     }
 
+    // Kept a long while when everyone is disconnected, as one fault can take every player out at once
     isEmpty() {
         return Object.values(this.playersAndSpectators).every((player) => {
             if (player.left || player.id === 'TBA') {
@@ -1313,9 +1315,7 @@ class Game extends EventEmitter {
                 return false;
             }
 
-            const difference = moment().diff(moment(player.disconnectedAt), 'seconds');
-
-            return difference > 30;
+            return Date.now() - player.disconnectedAt.getTime() > abandonedAfter;
         });
     }
 
@@ -1355,18 +1355,32 @@ class Game extends EventEmitter {
 
             delete this.playersAndSpectators[playerName];
         } else {
-            const opponent = this.getPlayers().find((p) => p !== player);
-            this.addAlert(
-                'info',
-                '{0} has disconnected. {1} may wait for them to reconnect, or after 30 seconds may leave without recording a loss.',
-                player,
-                opponent
-            );
-
             player.disconnectedAt = new Date();
         }
 
         player.socket = undefined;
+    }
+
+    /**
+     * Tells the table a player has gone, once they have been away since `since`, so a brief drop goes unremarked
+     * @returns {Boolean} true if the alert was added
+     */
+    announceDisconnect(playerName, since) {
+        const player = this.getPlayerByName(playerName);
+        if (!player || player.left || !since || player.disconnectedAt !== since) {
+            return false;
+        }
+
+        const opponent = this.getPlayers().find((p) => p !== player);
+        this.addAlert(
+            'info',
+            '{0} has disconnected. {1} may wait for them to reconnect, or after 30 seconds may leave without recording a loss.',
+            player,
+            opponent
+        );
+        player.disconnectAnnounced = true;
+
+        return true;
     }
 
     /**
@@ -1406,14 +1420,11 @@ class Game extends EventEmitter {
 
         if (this.isSpectator(player) || !this.started) {
             delete this.playersAndSpectators[playerName];
-        } else {
+        } else if (!player.socket && !player.disconnectedAt) {
+            // A player that cannot reach the game may yet do so, so the game is not finished
             this.addAlert('warning', '{0} has failed to connect to the game', player);
 
             player.disconnectedAt = new Date();
-
-            if (!this.finishedAt) {
-                this.finishedAt = new Date();
-            }
         }
     }
 
@@ -1429,7 +1440,10 @@ class Game extends EventEmitter {
 
         this.jsonForUsers[player.name] = undefined;
 
-        this.addAlert('info', '{0} has reconnected', player);
+        if (player.disconnectAnnounced) {
+            player.disconnectAnnounced = false;
+            this.addAlert('info', '{0} has reconnected', player);
+        }
     }
 
     checkGameState(hasChanged = false, modifiedByPlayer) {
