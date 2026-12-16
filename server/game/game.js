@@ -148,7 +148,6 @@ class Game extends EventEmitter {
         // Server-side inactivity tracking: when the active player hasn't sent
         // any game commands for the threshold, the opponent can force-pass.
         this.inactivityThresholdMs = 5 * 60 * 1000; // 5 minutes
-        this.forcePassCount = 0; // how many times force-pass has been used
         this.forcePassAvailable = false; // non-blocking flag exposed in game state
         this.abandonedBy = undefined;
     }
@@ -193,11 +192,9 @@ class Game extends EventEmitter {
 
         player.lastEventAt = Date.now();
 
-        // If the player was marked inactive and they just acted, clear the flag
-        if (player.inactive) {
-            player.inactive = false;
-            this.forcePassCount = 0;
-        }
+        // Any move ends a run of force-passed turns, whether or not the player was flagged at the time
+        player.inactive = false;
+        player.forcePassCount = 0;
 
         // If force-pass is available and the active player acts, cancel it
         if (this.forcePassAvailable && player === this.activePlayer) {
@@ -242,7 +239,7 @@ class Game extends EventEmitter {
                 player === this.activePlayer &&
                 player.inactive &&
                 this.forcePassAvailable &&
-                this.forcePassCount >= claimWinAfterForcePasses &&
+                player.forcePassCount >= claimWinAfterForcePasses &&
                 this.isIdle(player, 0, now)
             );
         });
@@ -333,7 +330,7 @@ class Game extends EventEmitter {
 
         // On the first detection use 5 min; on subsequent force-passed turns
         // trigger immediately (the client grays out the button for 5s instead).
-        const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
+        const threshold = activePlayer.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
 
         if (!this.isIdle(activePlayer, threshold)) {
             return false;
@@ -350,7 +347,7 @@ class Game extends EventEmitter {
 
         // Only show the alert on the first detection. On re-detection after a
         // force-pass the opponent already knows; just re-enable the button.
-        if (this.forcePassCount === 0) {
+        if (activePlayer.forcePassCount === 0) {
             this.addAlert(
                 'warning',
                 '{0} has been inactive for 5 minutes. {1} may force them to pass their turn, or leave the game without recording a loss.',
@@ -1141,7 +1138,7 @@ class Game extends EventEmitter {
 
         // If the active player was previously force-passed, check immediately
         // so the opponent gets the button without waiting for the next sweep.
-        if (this.forcePassCount > 0 && this.activePlayer.inactive) {
+        if (this.activePlayer.forcePassCount > 0 && this.activePlayer.inactive) {
             this.checkInactivity();
         }
 
@@ -1647,10 +1644,11 @@ class Game extends EventEmitter {
         }
 
         // Re-verify the active player is actually inactive right now
-        const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
+        const threshold = this.activePlayer.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
         if (!this.isIdle(this.activePlayer, threshold)) {
             this.forcePassAvailable = false;
             this.activePlayer.inactive = false;
+            this.activePlayer.forcePassCount = 0;
             return;
         }
 
@@ -1661,7 +1659,7 @@ class Game extends EventEmitter {
             this.activePlayer
         );
 
-        this.forcePassCount++;
+        this.activePlayer.forcePassCount++;
         this.forcePassAvailable = false;
 
         // Clear all remaining steps in the pipeline (cancels prompts a la manual mode)

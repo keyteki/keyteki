@@ -100,7 +100,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     it('lets a player claim after their idle opponent is force-passed twice', function () {
-        this.game.forcePassCount = 2;
+        this.player1.player.forcePassCount = 2;
         this.game.forcePassAvailable = true;
         this.player1.player.inactive = true;
 
@@ -109,7 +109,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     it('does not let a player claim while the game is waiting on the claimant', function () {
-        this.game.forcePassCount = 2;
+        this.player1.player.forcePassCount = 2;
         this.game.forcePassAvailable = true;
         this.player1.player.inactive = true;
         this.player1.player.awaitedSince = undefined;
@@ -119,7 +119,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     it('stops offering the claim once the idle player is force-passed', function () {
-        this.game.forcePassCount = 2;
+        this.player1.player.forcePassCount = 2;
         this.game.forcePassAvailable = true;
         this.player1.player.inactive = true;
         this.game.checkAbandonment();
@@ -131,7 +131,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     it('does not let a player claim after a single force-pass', function () {
-        this.game.forcePassCount = 1;
+        this.player1.player.forcePassCount = 1;
         this.game.forcePassAvailable = true;
         this.player1.player.inactive = true;
 
@@ -139,7 +139,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     it('withdraws the claim when the idle player acts', function () {
-        this.game.forcePassCount = 2;
+        this.player1.player.forcePassCount = 2;
         this.game.forcePassAvailable = true;
         this.player1.player.inactive = true;
         this.game.checkAbandonment();
@@ -178,6 +178,48 @@ describe('claiming the win from an abandoned game', function () {
 
         const announcements = this.log().split('has kept the game waiting too long').length - 1;
         expect(announcements).toBe(1);
+    });
+
+    describe('a run of force-passed turns', function () {
+        it('ends when a refused force-pass finds the player was not idle', function () {
+            this.player1.player.forcePassCount = 2;
+            this.player1.player.inactive = true;
+            this.game.forcePassAvailable = true;
+            this.player1.player.awaitedSince = undefined;
+
+            this.game.forcePass('player2');
+
+            expect(this.player1.player.forcePassCount).toBe(0);
+            expect(this.player1.player.inactive).toBe(false);
+        });
+
+        it('ends with any move by the player, flagged or not', function () {
+            this.player1.player.forcePassCount = 2;
+            this.player1.player.inactive = false;
+
+            this.game.notePlayerEvent('player1');
+
+            expect(this.player1.player.forcePassCount).toBe(0);
+        });
+
+        it("is not ended by the opponent's moves", function () {
+            this.player1.player.forcePassCount = 2;
+
+            this.game.notePlayerEvent('player2');
+
+            expect(this.player1.player.forcePassCount).toBe(2);
+        });
+
+        it('is counted against the idle player when they are force-passed', function () {
+            this.player1.player.awaitedSince = Date.now() - minutes(6);
+            this.player1.player.lastEventAt = Date.now() - minutes(6);
+            this.game.checkInactivity();
+
+            this.game.forcePass('player2');
+
+            expect(this.player1.player.forcePassCount).toBe(1);
+            expect(this.player2.player.forcePassCount).toBe(0);
+        });
     });
 
     describe('inactivity', function () {
