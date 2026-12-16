@@ -415,23 +415,32 @@ export const api = createApi({
                 method: 'POST'
             }),
             async onQueryStarted(deckId, { dispatch, getState, queryFulfilled }) {
-                const patches = api.util
-                    .selectInvalidatedBy(getState(), [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }])
-                    .map(({ endpointName, originalArgs }) =>
+                // Set by deck id, not by undoing a patch, as a refetch may have reordered the list
+                const setFavourite = (isFavourite) => {
+                    for (const { endpointName, originalArgs } of api.util.selectInvalidatedBy(
+                        getState(),
+                        [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+                    )) {
                         dispatch(
                             api.util.updateQueryData(endpointName, originalArgs, (draft) => {
                                 const deck = draft?.decks?.find((d) => d.id === deckId);
                                 if (deck) {
-                                    deck.isFavourite = !deck.isFavourite;
+                                    deck.isFavourite = isFavourite;
                                 }
                             })
-                        )
-                    );
+                        );
+                    }
+                };
+
+                const wasFavourite = !!getState().cards.decks?.find((d) => d.id === deckId)
+                    ?.isFavourite;
+                setFavourite(!wasFavourite);
 
                 try {
-                    await queryFulfilled;
+                    const { data } = await queryFulfilled;
+                    setFavourite(data.isFavourite);
                 } catch {
-                    patches.forEach((patch) => patch.undo());
+                    setFavourite(wasFavourite);
                 }
             },
             invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
