@@ -1397,5 +1397,8 @@
     "Create \"{{name}}\"": "Create \"{{name}}\"",
     "All tags": "All tags",
     "Any of {{count}} tags": "Any of {{count}} tags",
-    "Tags": "Tags"
+    "Tags": "Tags",
+    "Favourite": "Favourite",
+    "Favourite {{name}}": "Favourite {{name}}",
+    "Favourites first": "Favourites first"
 }

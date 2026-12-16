@@ -409,6 +409,13 @@ export const api = createApi({
                 { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
             ]
         }),
+        toggleDeckFavourite: builder.mutation({
+            query: (deckId) => ({
+                url: `/decks/${deckId}/toggleFavourite`,
+                method: 'POST'
+            }),
+            invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+        }),
         getStandaloneDecks: builder.query({
             query: () => '/standalone-decks',
             providesTags: [{ type: TAG_TYPES.DECKS, id: 'STANDALONE' }]
@@ -634,6 +641,7 @@ export const {
     useAddDeckTagMutation,
     useRemoveDeckTagMutation,
     useSetDeckTagColourMutation,
+    useToggleDeckFavouriteMutation,
     useGetStandaloneDecksQuery,
     useRefreshAccoladesMutation,
     useUpdateAccoladeShownMutation,

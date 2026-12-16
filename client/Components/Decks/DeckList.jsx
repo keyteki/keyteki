@@ -1,6 +1,8 @@
+import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import {
     faCheck,
     faFileImport,
+    faHeart,
     faPlus,
     faRefresh,
     faSearch,
@@ -16,7 +18,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import Icon from '../Icon';
 
 import { Constants } from '../../constants';
-import { useGetDeckTagsQuery, useGetDecksQuery, useGetStandaloneDecksQuery } from '../../redux/api';
+import {
+    useGetDeckTagsQuery,
+    useGetDecksQuery,
+    useGetStandaloneDecksQuery,
+    useToggleDeckFavouriteMutation
+} from '../../redux/api';
 import { cardsActions } from '../../redux/slices/cardsSlice';
 import ReactTable from '../Table/ReactTable';
 import Field from '../Site/Field';
@@ -33,6 +40,31 @@ const DeckTags = ({ tags }) =>
             ))}
         </span>
     ) : null;
+
+const FavouriteToggle = ({ deck, readOnly, t }) => {
+    const [toggleFavourite, { isLoading }] = useToggleDeckFavouriteMutation();
+
+    if (readOnly) {
+        return deck.isFavourite ? (
+            <Icon icon={faHeart} className='text-gold' label={t('Favourite')} />
+        ) : null;
+    }
+
+    return (
+        <Button
+            aria-label={t('Favourite {{name}}', { name: deck.name })}
+            aria-pressed={!!deck.isFavourite}
+            className='shrink-0 text-gold'
+            isDisabled={isLoading}
+            isIconOnly
+            size='sm'
+            variant='ghost'
+            onPress={() => toggleFavourite(deck.id)}
+        >
+            <Icon icon={deck.isFavourite ? faHeart : faHeartRegular} />
+        </Button>
+    );
+};
 
 /**
  * @typedef DeckListProps
@@ -273,6 +305,24 @@ const DeckList = ({
             });
         }
 
+        if (!standaloneDecks) {
+            baseColumns.push({
+                accessorKey: 'isFavourite',
+                header: () => <Icon icon={faHeart} label={t('Favourite')} />,
+                cell: ({ row }) => (
+                    <div className='flex justify-center'>
+                        <FavouriteToggle deck={row.original} readOnly={!hasAuth} t={t} />
+                    </div>
+                ),
+                enableColumnFilter: false,
+                meta: {
+                    className: 'text-center',
+                    colWidth: '48px',
+                    sortLabels: { descending: t('Favourites first') }
+                }
+            });
+        }
+
         baseColumns.push({
             accessorKey: 'isAlliance',
             header: t('A'),
@@ -286,7 +336,7 @@ const DeckList = ({
         });
 
         return baseColumns;
-    }, [selectedDeck, standaloneDecks, t]);
+    }, [hasAuth, selectedDeck, standaloneDecks, t]);
 
     const filteredDecks = useMemo(() => {
         const localDecks = Array.isArray(decks) ? decks : [];
@@ -430,6 +480,7 @@ const DeckList = ({
                         )}
                     </span>
                 </button>
+                {!standaloneDecks && <FavouriteToggle deck={deck} readOnly={!hasAuth} t={t} />}
             </div>
         );
     };

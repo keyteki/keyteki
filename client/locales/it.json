@@ -1348,5 +1348,8 @@
     "Create \"{{name}}\"": "Crea \"{{name}}\"",
     "All tags": "Tutti i tag",
     "Any of {{count}} tags": "Uno qualsiasi di {{count}} tag",
-    "Tags": "Tag"
+    "Tags": "Tag",
+    "Favourite": "Preferito",
+    "Favourite {{name}}": "Aggiungi {{name}} ai preferiti",
+    "Favourites first": "Prima i preferiti"
 }

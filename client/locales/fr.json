@@ -1353,5 +1353,8 @@
     "Create \"{{name}}\"": "Créer « {{name}} »",
     "All tags": "Toutes les étiquettes",
     "Any of {{count}} tags": "L'une des {{count}} étiquettes",
-    "Tags": "Étiquettes"
+    "Tags": "Étiquettes",
+    "Favourite": "Favori",
+    "Favourite {{name}}": "Mettre {{name}} en favori",
+    "Favourites first": "Favoris d'abord"
 }

@@ -1349,5 +1349,8 @@
     "Create \"{{name}}\"": "Criar \"{{name}}\"",
     "All tags": "Todas as etiquetas",
     "Any of {{count}} tags": "Qualquer uma de {{count}} etiquetas",
-    "Tags": "Etiquetas"
+    "Tags": "Etiquetas",
+    "Favourite": "Favorito",
+    "Favourite {{name}}": "Marcar {{name}} como favorito",
+    "Favourites first": "Favoritos primeiro"
 }

@@ -1325,5 +1325,8 @@
     "Create \"{{name}}\"": "\"{{name}}\" 만들기",
     "All tags": "모든 태그",
     "Any of {{count}} tags": "태그 {{count}}개 중 하나",
-    "Tags": "태그"
+    "Tags": "태그",
+    "Favourite": "즐겨찾기",
+    "Favourite {{name}}": "{{name}} 즐겨찾기",
+    "Favourites first": "즐겨찾기 먼저"
 }
