@@ -289,7 +289,11 @@ const DeckList = ({
                     </span>
                 ),
                 enableColumnFilter: false,
-                meta: { className: 'text-center whitespace-nowrap', colWidth: '100px' }
+                meta: {
+                    className: 'text-center whitespace-nowrap',
+                    colWidth: '100px',
+                    sortDescFirst: true
+                }
             }
         ];
 
@@ -318,6 +322,7 @@ const DeckList = ({
                 meta: {
                     className: 'text-center',
                     colWidth: '44px',
+                    sortDescFirst: true,
                     sortLabels: { descending: t('Favourites first') }
                 }
             });
