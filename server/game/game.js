@@ -246,28 +246,29 @@ class Game extends EventEmitter {
                 return false;
             }
 
-            if (player.disconnectedAt) {
-                if (!player.awaitedSince) {
-                    return false;
-                }
-
-                // A drop that took many players at once is the site's fault, so its time doesn't count
-                const since = Math.max(
-                    player.disconnectedAt.getTime(),
-                    player.awaitedSince,
-                    this.router?.lastOutageAt ?? 0
-                );
-
-                return now - since >= claimWinAfter;
-            }
-
-            return (
+            // Checked whether or not the player is connected, so dropping out can't take back a claim already earned
+            if (
                 player === this.activePlayer &&
                 player.inactive &&
                 this.forcePassAvailable &&
                 player.forcePassCount >= claimWinAfterForcePasses &&
                 this.isIdle(player, 0, now)
+            ) {
+                return true;
+            }
+
+            if (!player.disconnectedAt || !player.awaitedSince) {
+                return false;
+            }
+
+            // A drop that took many players at once is the site's fault, so its time doesn't count
+            const since = Math.max(
+                player.disconnectedAt.getTime(),
+                player.awaitedSince,
+                this.router?.lastOutageAt ?? 0
             );
+
+            return now - since >= claimWinAfter;
         });
     }
 
@@ -1553,7 +1554,10 @@ class Game extends EventEmitter {
         player.id = socket.id;
         player.socket = socket;
         player.disconnectedAt = undefined;
-        this.clearAbandonment(player);
+        // Coming back takes back only a claim earned by being away, not one earned by idling
+        if (this.findAbandonment() !== player) {
+            this.clearAbandonment(player);
+        }
 
         this.jsonForUsers[player.name] = undefined;
 

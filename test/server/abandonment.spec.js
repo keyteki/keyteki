@@ -130,6 +130,33 @@ describe('claiming the win from an abandoned game', function () {
         expect(this.game.getState('player2').abandonedBy).toBeUndefined();
     });
 
+    it('keeps a claim earned by idling when the idle player disconnects', function () {
+        this.player1.player.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+        this.game.checkAbandonment();
+
+        this.awayFor(this.player1.player, 1000);
+
+        expect(this.game.findAbandonment()).toBe(this.player1.player);
+        expect(this.game.checkAbandonment()).toBe(false);
+        this.game.claimWin('player2');
+        expect(this.game.winReason).toBe('abandoned');
+    });
+
+    it('keeps a claim earned by idling when the idle player reconnects', function () {
+        this.player1.player.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+        this.awayFor(this.player1.player, 1000);
+        this.game.checkAbandonment();
+
+        this.game.reconnect({ id: 'socket' }, 'player1');
+
+        expect(this.game.abandonedBy).toBe('player1');
+        expect(this.game.getState('player2').abandonedBy).toBe('player1');
+    });
+
     it('does not let a player claim after a single force-pass', function () {
         this.player1.player.forcePassCount = 1;
         this.game.forcePassAvailable = true;
