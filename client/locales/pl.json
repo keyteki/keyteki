@@ -1336,5 +1336,8 @@
     "Create \"{{name}}\"": "Utwórz „{{name}}”",
     "All tags": "Wszystkie tagi",
     "Any of {{count}} tags": "Dowolny z tagów: {{count}}",
-    "Tags": "Tagi"
+    "Tags": "Tagi",
+    "Favourite": "Ulubiona",
+    "Favourite {{name}}": "Dodaj {{name}} do ulubionych",
+    "Favourites first": "Najpierw ulubione"
 }

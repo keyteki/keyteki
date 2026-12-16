@@ -1320,5 +1320,8 @@
     "Create \"{{name}}\"": "สร้าง \"{{name}}\"",
     "All tags": "แท็กทั้งหมด",
     "Any of {{count}} tags": "แท็กใดก็ได้จาก {{count}} แท็ก",
-    "Tags": "แท็ก"
+    "Tags": "แท็ก",
+    "Favourite": "รายการโปรด",
+    "Favourite {{name}}": "เพิ่ม {{name}} ในรายการโปรด",
+    "Favourites first": "รายการโปรดก่อน"
 }

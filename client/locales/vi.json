@@ -1350,5 +1350,8 @@
     "Create \"{{name}}\"": "Tạo \"{{name}}\"",
     "All tags": "Tất cả thẻ",
     "Any of {{count}} tags": "Bất kỳ thẻ nào trong {{count}} thẻ",
-    "Tags": "Thẻ"
+    "Tags": "Thẻ",
+    "Favourite": "Yêu thích",
+    "Favourite {{name}}": "Đánh dấu yêu thích {{name}}",
+    "Favourites first": "Yêu thích trước"
 }

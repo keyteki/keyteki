@@ -190,6 +190,14 @@ const cardsSlice = createSlice({
                     api.endpoints.removeDeckTag.matchFulfilled(action),
                 (state, action) => setDeckTags(state, action.payload)
             )
+            .addMatcher(api.endpoints.toggleDeckFavourite.matchFulfilled, (state, action) => {
+                const { deckId, isFavourite } = action.payload;
+                for (const deck of [...state.decks, state.selectedDeck]) {
+                    if (deck?.id === deckId) {
+                        deck.isFavourite = isFavourite;
+                    }
+                }
+            })
             .addMatcher(api.endpoints.setDeckTagColour.matchFulfilled, (state, action) => {
                 const { id, colour } = action.payload.tag;
                 for (const deck of [...state.decks, state.selectedDeck]) {

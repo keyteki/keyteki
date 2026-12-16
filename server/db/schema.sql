@@ -318,7 +318,8 @@ CREATE TABLE public."Decks" (
     "Verified" boolean,
     "ExpansionId" integer NOT NULL,
     "Flagged" boolean,
-    "IsAlliance" boolean DEFAULT false NOT NULL
+    "IsAlliance" boolean DEFAULT false NOT NULL,
+    "IsFavourite" boolean DEFAULT false NOT NULL
 );
 
 --

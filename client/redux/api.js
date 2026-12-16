@@ -409,6 +409,40 @@ export const api = createApi({
                 { type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }
             ]
         }),
+        toggleDeckFavourite: builder.mutation({
+            query: ({ deckId }) => ({
+                url: `/decks/${deckId}/toggleFavourite`,
+                method: 'POST'
+            }),
+            async onQueryStarted({ deckId, wasFavourite }, { dispatch, getState, queryFulfilled }) {
+                // Set by deck id, not by undoing a patch, as a refetch may have reordered the list
+                const setFavourite = (isFavourite) => {
+                    for (const { endpointName, originalArgs } of api.util.selectInvalidatedBy(
+                        getState(),
+                        [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+                    )) {
+                        dispatch(
+                            api.util.updateQueryData(endpointName, originalArgs, (draft) => {
+                                const deck = draft?.decks?.find((d) => d.id === deckId);
+                                if (deck) {
+                                    deck.isFavourite = isFavourite;
+                                }
+                            })
+                        );
+                    }
+                };
+
+                setFavourite(!wasFavourite);
+
+                try {
+                    const { data } = await queryFulfilled;
+                    setFavourite(data.isFavourite);
+                } catch {
+                    setFavourite(wasFavourite);
+                }
+            },
+            invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
+        }),
         getStandaloneDecks: builder.query({
             query: () => '/standalone-decks',
             providesTags: [{ type: TAG_TYPES.DECKS, id: 'STANDALONE' }]
@@ -634,6 +668,7 @@ export const {
     useAddDeckTagMutation,
     useRemoveDeckTagMutation,
     useSetDeckTagColourMutation,
+    useToggleDeckFavouriteMutation,
     useGetStandaloneDecksQuery,
     useRefreshAccoladesMutation,
     useUpdateAccoladeShownMutation,

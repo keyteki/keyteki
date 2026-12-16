@@ -353,6 +353,8 @@ class DeckService {
                 return '"WinRate"';
             case 'isAlliance':
                 return '"IsAlliance"';
+            case 'isFavourite':
+                return '"IsFavourite"';
             default:
                 return '"LastUpdated"';
         }
@@ -439,7 +441,7 @@ class DeckService {
                     'WHERE "UserId" = $1 ' +
                     filter +
                     ') sq ' +
-                    `ORDER BY ${sortColumn} ${sortDir} ` +
+                    `ORDER BY ${sortColumn} ${sortDir}, "LastUpdated" DESC, "Id" DESC ` +
                     'LIMIT $2 ' +
                     'OFFSET $3',
                 params
@@ -1201,6 +1203,23 @@ class DeckService {
         return retDecks;
     }
 
+    async toggleFavourite(deckId) {
+        let result;
+
+        try {
+            result = await db.query(
+                'UPDATE "Decks" SET "IsFavourite" = NOT "IsFavourite" WHERE "Id" = $1 RETURNING "IsFavourite"',
+                [deckId]
+            );
+        } catch (err) {
+            logger.error(`Failed to toggle favourite: ${deckId}`, err);
+
+            throw new Error('Failed to update deck');
+        }
+
+        return !!result?.[0]?.IsFavourite;
+    }
+
     async verifyDecksForUser(user) {
         try {
             await db.query(
@@ -1544,6 +1563,7 @@ class DeckService {
             id: deck.Id,
             identity: deck.Identity,
             isAlliance: !!deck.IsAlliance,
+            isFavourite: !!deck.IsFavourite,
             name: deck.Name,
             lastUpdated: deck.LastUpdated,
             losses: deck.LoseCount,

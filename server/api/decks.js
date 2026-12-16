@@ -312,6 +312,21 @@ module.exports.init = function (server) {
         })
     );
 
+    server.post(
+        '/api/decks/:id/toggleFavourite',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const deckId = await getOwnDeckId(req, res);
+            if (deckId === undefined) {
+                return;
+            }
+
+            const isFavourite = await deckService.toggleFavourite(deckId);
+
+            res.send({ success: true, deckId, isFavourite });
+        })
+    );
+
     server.delete(
         '/api/decks/:id',
         passport.authenticate('jwt', { session: false }),

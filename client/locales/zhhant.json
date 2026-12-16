@@ -1372,5 +1372,8 @@
     "Create \"{{name}}\"": "建立「{{name}}」",
     "All tags": "所有標籤",
     "Any of {{count}} tags": "{{count}} 個標籤中的任一個",
-    "Tags": "標籤"
+    "Tags": "標籤",
+    "Favourite": "收藏",
+    "Favourite {{name}}": "收藏 {{name}}",
+    "Favourites first": "收藏優先"
 }

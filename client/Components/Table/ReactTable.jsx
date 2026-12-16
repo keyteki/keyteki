@@ -619,13 +619,13 @@ function ReactTable({
                 variant='secondary'
                 className={classNamesFn(
                     { 'flex min-h-0 flex-1 flex-col overflow-hidden': fillHeight },
-                    { 'max-sm:hidden': renderCard },
-                    tableClassName
+                    { 'max-sm:hidden': renderCard }
                 )}
             >
                 <Table.ScrollContainer className={fillHeight ? 'min-h-0 flex-1 overflow-auto' : ''}>
                     <Table.Content
                         aria-label={t('Data table')}
+                        className={tableClassName}
                         selectedKeys={showSelection ? selectedKeys : undefined}
                         selectionMode={showSelection ? 'multiple' : 'none'}
                         selectionStyle={showSelection ? 'checkbox' : undefined}
