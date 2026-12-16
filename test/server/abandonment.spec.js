@@ -108,6 +108,28 @@ describe('claiming the win from an abandoned game', function () {
         expect(this.game.abandonedBy).toBe('player1');
     });
 
+    it('does not let a player claim while the game is waiting on the claimant', function () {
+        this.game.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+        this.player1.player.awaitedSince = undefined;
+        this.player2.player.awaitedSince = Date.now() - minutes(10);
+
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('stops offering the claim once the idle player is force-passed', function () {
+        this.game.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+        this.game.checkAbandonment();
+        expect(this.game.getState('player2').abandonedBy).toBe('player1');
+
+        this.game.forcePassAvailable = false;
+
+        expect(this.game.getState('player2').abandonedBy).toBeUndefined();
+    });
+
     it('does not let a player claim after a single force-pass', function () {
         this.game.forcePassCount = 1;
         this.game.forcePassAvailable = true;
@@ -156,5 +178,31 @@ describe('claiming the win from an abandoned game', function () {
 
         const announcements = this.log().split('has kept the game waiting too long').length - 1;
         expect(announcements).toBe(1);
+    });
+
+    describe('inactivity', function () {
+        it('flags the active player once the game has waited 5 minutes on them', function () {
+            this.player1.player.awaitedSince = Date.now() - minutes(6);
+            this.player1.player.lastEventAt = Date.now() - minutes(6);
+
+            expect(this.game.checkInactivity()).toBe(true);
+            expect(this.game.forcePassAvailable).toBe(true);
+        });
+
+        it('does not flag the active player while the game waits on their opponent', function () {
+            this.player1.player.awaitedSince = undefined;
+            this.player1.player.lastEventAt = Date.now() - minutes(10);
+            this.player2.player.awaitedSince = Date.now() - minutes(10);
+
+            expect(this.game.checkInactivity()).toBe(false);
+            expect(this.game.forcePassAvailable).toBe(false);
+        });
+
+        it("counts from the active player's last action", function () {
+            this.player1.player.awaitedSince = Date.now() - minutes(10);
+            this.player1.player.lastEventAt = Date.now() - minutes(1);
+
+            expect(this.game.checkInactivity()).toBe(false);
+        });
     });
 });

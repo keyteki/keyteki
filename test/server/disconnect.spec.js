@@ -137,7 +137,7 @@ describe('the game node', function () {
             games: {},
             gameSocket: { send: vi.fn() },
             lastOutageAt: 0,
-            recentDrops: []
+            recentDrops: new Map()
         });
         server.sendGameState = vi.fn();
         game = new GameFlowWrapper({}).game;
@@ -219,6 +219,19 @@ describe('the game node', function () {
         });
     });
 
+    describe('the sweep', function () {
+        it('sends a changed claim without restarting the prompt clock', function () {
+            game.checkInactivity = () => false;
+            game.checkAbandonment = () => true;
+            game.continue = vi.fn();
+
+            server.clearStaleAndFinishedGames();
+
+            expect(game.continue).not.toHaveBeenCalled();
+            expect(server.sendGameState).toHaveBeenCalledWith(game);
+        });
+    });
+
     describe('an outage', function () {
         const addGames = (count) => {
             for (let index = 0; index < count; index++) {
@@ -235,17 +248,27 @@ describe('the game node', function () {
             addGames(2);
             const now = Date.now();
             for (let index = 0; index < 4; index++) {
-                server.noteDrop(now + index);
+                server.noteDrop(`player${index}`, now + index);
             }
 
             expect(server.lastOutageAt).toBe(now + 3);
+        });
+
+        it('is not noted for one player dropping again and again', function () {
+            addGames(1);
+            const now = Date.now();
+            for (let index = 0; index < 6; index++) {
+                server.noteDrop('player1', now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
         });
 
         it('is not noted for a few drops among many players', function () {
             addGames(10);
             const now = Date.now();
             for (let index = 0; index < 4; index++) {
-                server.noteDrop(now + index);
+                server.noteDrop(`player${index}`, now + index);
             }
 
             expect(server.lastOutageAt).toBe(0);
@@ -255,7 +278,7 @@ describe('the game node', function () {
             addGames(1);
             const now = Date.now();
             for (let index = 0; index < 4; index++) {
-                server.noteDrop(now + index * 60 * 1000);
+                server.noteDrop(`player${index}`, now + index * 60 * 1000);
             }
 
             expect(server.lastOutageAt).toBe(0);

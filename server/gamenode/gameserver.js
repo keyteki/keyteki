@@ -54,7 +54,7 @@ class GameServer {
 
         this.games = {};
         this.handledMessages = new WeakMap();
-        this.recentDrops = [];
+        this.recentDrops = new Map();
         this.lastOutageAt = 0;
         this.protocol = 'https';
 
@@ -302,11 +302,9 @@ class GameServer {
             }
             const inactive = game.checkInactivity();
             const abandoned = game.checkAbandonment();
+            // Not continued, as that restarts the prompt's clock and loses the time already spent on it
             if (inactive || abandoned) {
-                this.runAndCatchErrors(game, () => {
-                    game.continue();
-                    this.sendGameState(game);
-                });
+                this.runAndCatchErrors(game, () => this.sendGameState(game));
             }
         }
     }
@@ -637,7 +635,7 @@ class GameServer {
 
         if (!isSpectator) {
             if (!socket.tIsClosing) {
-                this.noteDrop();
+                this.noteDrop(socket.user.username);
             }
 
             const since = player.disconnectedAt;
@@ -668,14 +666,18 @@ class GameServer {
     }
 
     // Many players dropping together points to a fault here rather than with them, so no one may claim a win for it
-    noteDrop(now = Date.now()) {
-        this.recentDrops = this.recentDrops.filter((at) => now - at < outageWindow);
-        this.recentDrops.push(now);
+    noteDrop(username, now = Date.now()) {
+        for (const [name, at] of this.recentDrops) {
+            if (now - at >= outageWindow) {
+                this.recentDrops.delete(name);
+            }
+        }
+        this.recentDrops.set(username, now);
 
         const connected = Object.values(this.games)
             .flatMap((game) => game.getPlayers())
             .filter((player) => player.socket && !player.left).length;
-        const dropped = this.recentDrops.length;
+        const dropped = this.recentDrops.size;
         if (dropped >= outageMinDrops && dropped >= outageShare * (connected + dropped)) {
             if (now - this.lastOutageAt >= outageWindow) {
                 logger.info(

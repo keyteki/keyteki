@@ -242,9 +242,22 @@ class Game extends EventEmitter {
                 player === this.activePlayer &&
                 player.inactive &&
                 this.forcePassAvailable &&
-                this.forcePassCount >= claimWinAfterForcePasses
+                this.forcePassCount >= claimWinAfterForcePasses &&
+                this.isIdle(player, 0, now)
             );
         });
+    }
+
+    /**
+     * Whether the game has waited on a player for at least `threshold` ms without them acting. A player the game
+     * is not waiting on is never idle, so an opponent who sits on a reaction prompt can't make them look it.
+     */
+    isIdle(player, threshold, now = Date.now()) {
+        if (!player.awaitedSince) {
+            return false;
+        }
+
+        return now - Math.max(player.awaitedSince, player.lastEventAt || 0) >= threshold;
     }
 
     /**
@@ -318,14 +331,11 @@ class Game extends EventEmitter {
             return false;
         }
 
-        const now = Date.now();
-        const lastEvent = activePlayer.lastEventAt || 0;
-
         // On the first detection use 5 min; on subsequent force-passed turns
         // trigger immediately (the client grays out the button for 5s instead).
         const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
 
-        if (now - lastEvent < threshold) {
+        if (!this.isIdle(activePlayer, threshold)) {
             return false;
         }
 
@@ -1637,10 +1647,8 @@ class Game extends EventEmitter {
         }
 
         // Re-verify the active player is actually inactive right now
-        const now = Date.now();
-        const lastEvent = this.activePlayer.lastEventAt || 0;
         const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
-        if (now - lastEvent < threshold) {
+        if (!this.isIdle(this.activePlayer, threshold)) {
             this.forcePassAvailable = false;
             this.activePlayer.inactive = false;
             return;
@@ -1901,7 +1909,10 @@ class Game extends EventEmitter {
             this.timeLimit.checkForTimeLimitReached();
 
             return {
-                abandonedBy: this.finishedAt ? undefined : this.abandonedBy,
+                abandonedBy:
+                    this.abandonedBy && this.findAbandonment()?.name === this.abandonedBy
+                        ? this.abandonedBy
+                        : undefined,
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,
