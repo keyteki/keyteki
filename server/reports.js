@@ -1,0 +1,105 @@
+// Must stay in step with the checks on "Reports" in the reports-and-chat-bans migration
+const ReportSources = ['lobby', 'pendinggame', 'game', 'user'];
+const ReportReasons = [
+    'harassment',
+    'hate',
+    'sexual',
+    'threats',
+    'self-harm',
+    'spam',
+    'username',
+    'other'
+];
+const ReportStatuses = ['open', 'actioned', 'dismissed'];
+
+const MaxDetailsLength = 1000;
+const MaxNoteLength = 1000;
+const MaxUsernameLength = 50;
+
+const ReportErrors = {
+    self: "You can't report yourself",
+    unknownuser: "That player couldn't be found",
+    limit: "You've sent a lot of reports today, try again tomorrow",
+    duplicate: "You've already reported that, a moderator will look at it",
+    notfound: "That message couldn't be found, it may be too old to report",
+    failed: "The report couldn't be sent, try again later"
+};
+
+function parseReport(body) {
+    if (!body || !ReportReasons.includes(body.reason)) {
+        return { error: 'Choose a reason for the report' };
+    }
+
+    const details = typeof body.details === 'string' ? body.details.trim() : '';
+    if (details.length > MaxDetailsLength) {
+        return { error: `Details can be at most ${MaxDetailsLength} characters` };
+    }
+
+    return { report: { reason: body.reason, details: details || null } };
+}
+
+function parseResolution(body) {
+    if (!body || !ReportStatuses.includes(body.status)) {
+        return { error: 'Unknown report status' };
+    }
+
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    if (note.length > MaxNoteLength) {
+        return { error: `Notes can be at most ${MaxNoteLength} characters` };
+    }
+
+    return { resolution: { status: body.status, note: note || null } };
+}
+
+/**
+ * @param {'pendinggame' | 'game'} source
+ * @param {{ id: string, name: string, gameChat: import('./game/gamechat') }} game
+ */
+function chatReportTarget(source, game, messageId, reporterName) {
+    if (typeof messageId !== 'string') {
+        return undefined;
+    }
+
+    const snapshot = game.gameChat.getReportSnapshot(messageId, reporterName);
+    if (!snapshot) {
+        return undefined;
+    }
+
+    return {
+        source,
+        reference: messageId,
+        reportedUsername: snapshot.from,
+        gameId: game.id,
+        snapshot: { gameName: game.name, messages: snapshot.messages }
+    };
+}
+
+function userReportTarget(username, game) {
+    if (typeof username !== 'string' || !username || username.length > MaxUsernameLength) {
+        return undefined;
+    }
+
+    return {
+        source: 'user',
+        reference: username.toLowerCase(),
+        reportedUsername: username,
+        gameId: game?.id,
+        snapshot: { username, gameName: game?.name }
+    };
+}
+
+function reportResult({ id, error }) {
+    return id ? { success: true } : { success: false, message: ReportErrors[error] };
+}
+
+module.exports = {
+    ReportSources,
+    ReportReasons,
+    ReportStatuses,
+    ReportErrors,
+    parseReport,
+    parseResolution,
+    chatReportTarget,
+    userReportTarget,
+    reportResult
+};

@@ -9,6 +9,7 @@ import {
     faUsers,
     faWrench
 } from '@fortawesome/free-solid-svg-icons';
+import { faFlag as faFlagOutline } from '@fortawesome/free-regular-svg-icons';
 import { Description, Dropdown, Label, Popover, Separator } from '@heroui/react';
 import classNames from 'classnames';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -31,6 +32,7 @@ import Button from '../../Site/Button';
 import { hidesNavbar } from './adaptiveScale';
 import { replayEndOverlay } from './BoardOverlays';
 import { SpectatorDialog, SpectatorList, useSpectatorPreview } from './SpectatorList';
+import ReportDialog from '../../Reports/ReportDialog';
 
 const MenuText = ({ label, description }) => (
     <span className='flex min-w-0 flex-col'>
@@ -67,6 +69,11 @@ const GameMenu = ({ items: given, after }) => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
     const currentGame = useSelector((state) => state.lobby.currentGame);
+    const username = useSelector((state) => state.account.user?.username);
+    const [reportTarget, setReportTarget] = useState();
+    const reportPlayer = (name) =>
+        setReportTarget({ source: 'user', username: name, inGame: true });
+    const opponent = Object.keys(currentGame?.players ?? {}).find((name) => name !== username);
     const { spectating, concede, requestLeave, confirmDialog } = useGameExit();
     const full = useFullscreen();
     const belowNavbar = hidesNavbar(useBoardLayoutMode());
@@ -115,6 +122,15 @@ const GameMenu = ({ items: given, after }) => {
             barOnly: true
         },
         ...given,
+        !spectating &&
+            opponent && {
+                key: 'report',
+                group: 'tools',
+                icon: faFlagOutline,
+                label: t('Report {{name}}', { name: opponent }),
+                menuOnly: true,
+                run: () => reportPlayer(opponent)
+            },
         belowNavbar &&
             canFullscreen() && {
                 key: 'fullscreen',
@@ -149,7 +165,7 @@ const GameMenu = ({ items: given, after }) => {
     const rowRef = useRef(null);
     const measureRef = useRef(null);
     const muteItem = items.find((item) => item.key === 'mute');
-    const fitting = items.filter((item) => item !== muteItem);
+    const fitting = items.filter((item) => item !== muteItem && !item.menuOnly);
     const [inBar, setInBar] = useState(() => new Set());
     const itemsKey = items.map((item) => `${item.key}:${item.label}`).join('|');
 
@@ -249,7 +265,7 @@ const GameMenu = ({ items: given, after }) => {
                                 <Icon icon={faUsers} className='w-4' />
                                 {spectatorsLabel}
                             </div>
-                            <SpectatorList spectators={spectators} />
+                            <SpectatorList spectators={spectators} onReport={reportPlayer} />
                             {muteItem && (
                                 <Button
                                     size='sm'
@@ -418,7 +434,11 @@ const GameMenu = ({ items: given, after }) => {
                 onToggleMute={
                     spectating ? undefined : () => dispatch(gameSendMessage('toggleMuteSpectators'))
                 }
+                onReport={reportPlayer}
             />
+            {reportTarget && (
+                <ReportDialog target={reportTarget} onClose={() => setReportTarget(undefined)} />
+            )}
             {confirmDialog}
         </div>
     );

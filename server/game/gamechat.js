@@ -5,6 +5,8 @@ const GameObject = require('./GameObject.js');
 const Spectator = require('./spectator.js');
 const Player = require('./player.js');
 
+const ReportContextMessages = 20;
+
 class GameChat {
     constructor(game) {
         this.messages = [];
@@ -26,9 +28,32 @@ class GameChat {
         this.messages.push({
             id: randomUUID(),
             date: new Date(),
+            from: player.name,
             message: formattedMessage,
             type: 'chat'
         });
+    }
+
+    getReportSnapshot(messageId, reporterName) {
+        const chat = this.messages.filter((message) => message.type === 'chat');
+        const index = chat.findIndex((message) => message.id === messageId);
+        const reported = chat[index];
+        if (!reported || reported.from === reporterName) {
+            return undefined;
+        }
+
+        return {
+            from: reported.from,
+            messages: chat
+                .slice(Math.max(0, index - ReportContextMessages), index + 1)
+                .map((message) => ({
+                    id: message.id,
+                    from: message.from,
+                    text: message.message.slice(2).join(''),
+                    time: message.date,
+                    reported: message === reported
+                }))
+        };
     }
 
     getFormattedMessage(message) {

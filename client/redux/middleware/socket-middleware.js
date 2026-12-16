@@ -18,7 +18,8 @@ import {
     lobbyStartGameRequested
 } from '../socketActions';
 import { api } from '../api';
-import { setAuthTokens } from '../slices/authSlice';
+import { TAG_TYPES } from '../apiTags';
+import { authActions, setAuthTokens } from '../slices/authSlice';
 import { createGameChannel } from './gameChannel';
 import { createSocketAuth } from '../refreshAuthToken';
 import { addClockSample, dropClockSamples, resetClockSync } from '../../clockSync';
@@ -57,8 +58,25 @@ const lobbyMessages = [
     'banner',
     'motd',
     'cleargamestate',
-    'gameerror'
+    'gameerror',
+    'chatbanned',
+    'reportcount'
 ];
+
+const reportTimeout = 20000;
+
+export const sendReport = (request, { inGame = false } = {}) => {
+    const socket = inGame ? gameSocket : lobbySocket;
+    if (!socket?.connected) {
+        return Promise.resolve({ success: false });
+    }
+
+    return new Promise((resolve) => {
+        socket.timeout(reportTimeout).emit('report', request, (err, response) => {
+            resolve(err || !response ? { success: false } : response);
+        });
+    });
+};
 
 const refreshAndAuthenticateLobbySocket = (store) => {
     store
@@ -205,6 +223,14 @@ export const socketMiddleware = (store) => (next) => (action) => {
             }
 
             store.dispatch(gameConnectRequested(url, handoff.name));
+        });
+
+        lobbySocket.on('reportcount', () => {
+            store.dispatch(api.util.invalidateTags([TAG_TYPES.REPORTS]));
+        });
+
+        lobbySocket.on('renamed', (username) => {
+            store.dispatch(authActions.clearAuthTokens({ renamedTo: username }));
         });
 
         lobbySocket.on('authfailed', () => {
@@ -416,6 +442,10 @@ export const socketMiddleware = (store) => (next) => (action) => {
             }
 
             receiveGameState(patched);
+        });
+
+        on(socket, 'chatbanned', () => {
+            store.dispatch(lobbyActions.messageReceived({ message: 'chatbanned', args: [] }));
         });
 
         on(socket, 'typing', (name) => {

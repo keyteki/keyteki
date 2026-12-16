@@ -298,6 +298,12 @@ export const api = createApi({
                 body: { id, token }
             })
         }),
+        acceptTerms: builder.mutation({
+            query: () => ({
+                url: '/account/terms',
+                method: 'POST'
+            })
+        }),
         verifyAuthentication: builder.mutation({
             query: () => ({
                 url: '/account/checkauth',
@@ -628,6 +634,34 @@ export const api = createApi({
                 method: 'DELETE'
             }),
             invalidatesTags: [{ type: TAG_TYPES.LOBBY, id: 'MESSAGES' }]
+        }),
+        getReports: builder.query({
+            query: ({ status, page }) => ({ url: '/reports', params: { status, page } }),
+            providesTags: [TAG_TYPES.REPORTS]
+        }),
+        resolveReport: builder.mutation({
+            query: ({ id, status, note, deleteMessage }) => ({
+                url: `/reports/${id}`,
+                method: 'PATCH',
+                body: { status, note, deleteMessage }
+            }),
+            invalidatesTags: [TAG_TYPES.REPORTS]
+        }),
+        setChatBanned: builder.mutation({
+            query: ({ username, chatBanned }) => ({
+                url: `/reports/users/${encodeURIComponent(username)}/chatban`,
+                method: 'PUT',
+                body: { chatBanned }
+            }),
+            invalidatesTags: [TAG_TYPES.REPORTS]
+        }),
+        forceRename: builder.mutation({
+            query: ({ username, newUsername }) => ({
+                url: `/reports/users/${encodeURIComponent(username)}/rename`,
+                method: 'PUT',
+                body: { username: newUsername }
+            }),
+            invalidatesTags: [TAG_TYPES.REPORTS]
         })
     })
 });
@@ -652,6 +686,7 @@ export const {
     useResetPasswordMutation,
     useActivateAccountMutation,
     useVerifyAuthenticationMutation,
+    useAcceptTermsMutation,
     useLinkPatreonMutation,
     useGetPatreonConfigQuery,
     useUnlinkPatreonMutation,
@@ -697,7 +732,11 @@ export const {
     useGetUserGamesQuery,
     useGetWrappedQuery,
     useUnsubscribeMutation,
-    useRemoveLobbyMessageMutation
+    useRemoveLobbyMessageMutation,
+    useGetReportsQuery,
+    useResolveReportMutation,
+    useSetChatBannedMutation,
+    useForceRenameMutation
 } = api;
 
 export default api;

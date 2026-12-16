@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,8 @@ import Frame from '../Components/Site/Frame';
 import Notice from '../Components/Site/Notice';
 import Page from '../Components/Site/Page';
 import LobbyChat from '../Components/Lobby/LobbyChat';
+import ReportDialog from '../Components/Reports/ReportDialog';
+import { useBlockedNames } from '../Components/Reports/useBlockedNames';
 import { lobbySendMessage } from '../redux/socketActions';
 import { useGetNewsQuery, useRemoveLobbyMessageMutation } from '../redux/api';
 import { lobbyActions } from '../redux/slices/lobbySlice';
@@ -25,6 +27,14 @@ const Lobby = () => {
     const user = useSelector((state) => state.account.user);
     const { data: newsResponse, isError: newsError } = useGetNewsQuery({ limit: 10 });
     const [removeLobbyMessage] = useRemoveLobbyMessageMutation();
+    const [reportTarget, setReportTarget] = useState();
+    const blockedNames = useBlockedNames();
+    // The lobby only leaves these out when it sends the chat, so someone blocked since would still show
+    const shownMessages = useMemo(
+        () =>
+            messages.filter((message) => !blockedNames.has(message.user?.username?.toLowerCase())),
+        [blockedNames, messages]
+    );
 
     useEffect(() => {
         if (!lobbyError) {
@@ -81,14 +91,25 @@ const Lobby = () => {
                 bodyClassName='min-h-0'
             >
                 <LobbyChat
-                    messages={messages}
+                    messages={shownMessages}
                     username={user?.username}
                     isModerator={user?.permissions?.canModerateChat}
                     onlineNames={onlineNames}
                     onSendMessage={(message) => dispatch(lobbySendMessage('lobbychat', message))}
                     onRemoveMessageClick={(messageId) => removeLobbyMessage(messageId)}
+                    onReportMessageClick={(message) =>
+                        setReportTarget({
+                            source: 'lobby',
+                            messageId: message.id,
+                            username: message.user.username,
+                            text: message.message
+                        })
+                    }
                 />
             </Frame>
+            {reportTarget && (
+                <ReportDialog target={reportTarget} onClose={() => setReportTarget(undefined)} />
+            )}
         </Page>
     );
 };

@@ -797,6 +797,10 @@ class Game extends EventEmitter {
             }
         }
 
+        if (player.user?.chatBanned) {
+            return;
+        }
+
         if (!this.isSpectator(player) || !this.muteSpectators) {
             this.gameChat.addChatMessage('{0} {1}', player, message);
         }

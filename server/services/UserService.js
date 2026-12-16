@@ -156,8 +156,8 @@ class UserService extends EventEmitter {
     async addUser(user) {
         const ret = await db.query(
             'INSERT INTO "Users" ' +
-                '("Username", "Password", "Email", "Registered", "RegisterIp", "Settings_Avatar", "Verified", "ActivationToken", "ActivationTokenExpiry") VALUES ' +
-                '($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING "Id"',
+                '("Username", "Password", "Email", "Registered", "RegisterIp", "Settings_Avatar", "Verified", "ActivationToken", "ActivationTokenExpiry", "TermsVersion", "TermsAcceptedAt") VALUES ' +
+                '($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING "Id"',
             [
                 user.username,
                 user.password,
@@ -167,7 +167,9 @@ class UserService extends EventEmitter {
                 user.avatar,
                 user.verified,
                 user.activationToken,
-                user.activationTokenExpiry
+                user.activationTokenExpiry,
+                user.termsVersion || null,
+                user.termsVersion ? user.registered : null
             ]
         );
 
@@ -365,6 +367,81 @@ class UserService extends EventEmitter {
 
             throw new Error('Error removing blocklist entry');
         }
+    }
+
+    // Blocks are stored by name, so they follow a player to their new one
+    async moveBlocklistEntries(oldUsername, newUsername) {
+        await db.query('UPDATE "BlockList" SET "Entry" = lower($2) WHERE "Entry" = lower($1)', [
+            oldUsername,
+            newUsername
+        ]);
+        this.emit('onUserRenamed', { oldUsername, newUsername, forced: false });
+    }
+
+    async forceRename(username, newUsername) {
+        const result = await db.transaction(async (client) => {
+            const users = await db.queryTran(
+                client,
+                'SELECT "Id", "Username" FROM "Users" WHERE lower("Username") = ANY($1)',
+                [[username.toLowerCase(), newUsername.toLowerCase()]]
+            );
+            const user = users.find((row) => row.Username.toLowerCase() === username.toLowerCase());
+            if (!user) {
+                return { error: 'User not found' };
+            }
+
+            if (users.some((row) => row.Id !== user.Id)) {
+                return { error: 'An account with that name already exists, please choose another' };
+            }
+
+            if (user.Username === newUsername) {
+                return { error: 'That is already their username' };
+            }
+
+            await db.queryTran(client, 'UPDATE "Users" SET "Username" = $2 WHERE "Id" = $1', [
+                user.Id,
+                newUsername
+            ]);
+            await db.queryTran(
+                client,
+                'UPDATE "BlockList" SET "Entry" = lower($2) WHERE "Entry" = lower($1)',
+                [user.Username, newUsername]
+            );
+            await db.queryTran(client, 'DELETE FROM "RefreshToken" WHERE "UserId" = $1', [user.Id]);
+
+            return { oldUsername: user.Username, username: newUsername };
+        });
+
+        if (result.username) {
+            this.emit('onUserRenamed', {
+                oldUsername: result.oldUsername,
+                newUsername: result.username,
+                forced: true
+            });
+        }
+
+        return result;
+    }
+
+    async acceptTerms(userId, termsVersion, now = new Date()) {
+        await db.query(
+            'UPDATE "Users" SET "TermsVersion" = $2, "TermsAcceptedAt" = $3 WHERE "Id" = $1',
+            [userId, termsVersion, now]
+        );
+    }
+
+    async setChatBanned(username, chatBanned) {
+        const rows = await db.query(
+            'UPDATE "Users" SET "ChatBanned" = $2 WHERE lower("Username") = lower($1) RETURNING "Username"',
+            [username, chatBanned]
+        );
+        if (rows.length === 0) {
+            return false;
+        }
+
+        this.emit('onChatBanChanged', { username: rows[0].Username, chatBanned });
+
+        return true;
     }
 
     async setResetToken(user, token, tokenExpiration) {
@@ -695,6 +772,8 @@ class UserService extends EventEmitter {
             },
             verified: dbUser.Verified,
             disabled: dbUser.Disabled,
+            chatBanned: !!dbUser.ChatBanned,
+            termsVersion: dbUser.TermsVersion,
             patreon: dbUser.PatreonToken && JSON.parse(dbUser.PatreonToken),
             resetToken: dbUser.ResetToken,
             tokenExpires: dbUser.TokenExpires,

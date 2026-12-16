@@ -12,5 +12,6 @@ export const TAG_TYPES = {
     CHALLONGE: 'Challonge',
     GAMES: 'Games',
     LOBBY: 'Lobby',
-    BANNERS: 'Banners'
+    BANNERS: 'Banners',
+    REPORTS: 'Reports'
 };

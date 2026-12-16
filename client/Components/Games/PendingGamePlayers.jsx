@@ -1,14 +1,16 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@heroui/react';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
 
 import UserAvatar from '../Site/UserAvatar';
 import DeckStatus from '../Decks/DeckStatus';
 import DeckRecord from '../Decks/DeckRecord';
 import { getRoleClass } from '../../util';
 import BotTag from '../Site/BotTag';
+import Icon from '../Icon';
 
-const PendingGamePlayers = ({ currentGame, user, onSelectDeck }) => {
+const PendingGamePlayers = ({ currentGame, user, onSelectDeck, onReportPlayer }) => {
     const { t } = useTranslation();
     const players = Object.values(currentGame.players || {}).sort((left, right) => {
         if (left.name === currentGame.owner) {
@@ -42,6 +44,18 @@ const PendingGamePlayers = ({ currentGame, user, onSelectDeck }) => {
                             <BotTag role={player.role} />
                             {player.name === currentGame.owner && (
                                 <span className='text-xs text-ink-faint'>{t('Host')}</span>
+                            )}
+                            {user && !playerIsMe && (
+                                <Button
+                                    isIconOnly
+                                    size='sm'
+                                    variant='ghost'
+                                    aria-label={t('Report {{name}}', { name: player.name })}
+                                    className='h-6 w-6 min-w-6 text-ink-faint'
+                                    onPress={() => onReportPlayer(player.name)}
+                                >
+                                    <Icon icon={faFlag} />
+                                </Button>
                             )}
                         </span>
                         {playerIsMe && !isSealed ? (

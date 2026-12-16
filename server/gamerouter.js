@@ -192,6 +192,22 @@ class GameRouter extends EventEmitter {
         this.sendCommand(game.node.identity, 'CLOSEGAME', { gameId: game.id });
     }
 
+    removeSpectator(game, username) {
+        if (!game.node) {
+            return;
+        }
+
+        this.sendCommand(game.node.identity, 'REMOVESPECTATOR', { gameId: game.id, username });
+    }
+
+    setChatBanned(username, chatBanned) {
+        this.sendCommand('allnodes', 'CHATBAN', { username, chatBanned });
+    }
+
+    sendReportResult(nodeName, requestId, result) {
+        this.sendCommand(nodeName, 'REPORTRESULT', { requestId, ...result });
+    }
+
     // Events
     /**
      * @param {Error} err
@@ -299,6 +315,10 @@ class GameRouter extends EventEmitter {
                 }
 
                 this.emit('onGameClosed', message.arg.game);
+
+                break;
+            case 'REPORT':
+                this.emit('onReport', identity, message.arg);
 
                 break;
             case 'PLAYERLEFT':

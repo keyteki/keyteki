@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const Sentry = require('@sentry/node');
@@ -27,6 +28,9 @@ const Socket = require('../socket');
 const ConfigService = require('../services/ConfigService');
 const HealthServer = require('./healthserver.js');
 const { checkSecrets } = require('../configCheck');
+const { ReportErrors, chatReportTarget, parseReport, userReportTarget } = require('../reports');
+
+const reportReplyTimeout = 15 * 1000;
 
 class GameServer {
     constructor() {
@@ -50,6 +54,7 @@ class GameServer {
 
         this.games = {};
         this.handledMessages = new WeakMap();
+        this.pendingReports = new Map();
         this.protocol = 'https';
 
         let privateKey;
@@ -82,6 +87,9 @@ class GameServer {
         this.gameSocket.on('onFailedConnect', this.onFailedConnect.bind(this));
         this.gameSocket.on('onCloseGame', this.onCloseGame.bind(this));
         this.gameSocket.on('onCardData', this.onCardData.bind(this));
+        this.gameSocket.on('onChatBan', this.onChatBan.bind(this));
+        this.gameSocket.on('onRemoveSpectator', this.onRemoveSpectator.bind(this));
+        this.gameSocket.on('onReportResult', this.onReportResult.bind(this));
 
         let server = undefined;
 
@@ -604,6 +612,7 @@ class GameServer {
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
         socket.registerEvent('resync', this.onResync.bind(this));
+        socket.registerEvent('report', this.onReport.bind(this));
         socket.registerEvent('typing', this.onTyping.bind(this));
         ioSocket.on('clock', (reply) => typeof reply === 'function' && reply(Date.now()));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
@@ -653,6 +662,73 @@ class GameServer {
         }
 
         this.sendGameState(game);
+    }
+
+    onReport(socket, request, ack) {
+        const reply = typeof ack === 'function' ? ack : () => {};
+        const { report, error } = parseReport(request);
+        if (error) {
+            reply({ success: false, message: error });
+            return;
+        }
+
+        const username = socket.user.username;
+        const game = this.findGameForUser(username);
+        let target;
+        if (game && request.source === 'game') {
+            target = chatReportTarget('game', game, request.messageId, username);
+        } else if (
+            game &&
+            request.source === 'user' &&
+            game.playersAndSpectators[request.username]
+        ) {
+            target = userReportTarget(request.username, game);
+        }
+
+        if (!target) {
+            reply({ success: false, message: ReportErrors.notfound });
+            return;
+        }
+
+        const requestId = randomUUID();
+        const timer = setTimeout(() => {
+            this.pendingReports.delete(requestId);
+            reply({ success: false, message: ReportErrors.failed });
+        }, reportReplyTimeout);
+        this.pendingReports.set(requestId, { reply, timer });
+
+        this.gameSocket.send('REPORT', { requestId, reporter: username, target, report });
+    }
+
+    onReportResult({ requestId, ...result }) {
+        const pending = this.pendingReports.get(requestId);
+        if (!pending) {
+            return;
+        }
+
+        clearTimeout(pending.timer);
+        this.pendingReports.delete(requestId);
+        pending.reply(result);
+    }
+
+    onRemoveSpectator(gameId, username) {
+        const game = this.games[gameId];
+        const spectator = game?.playersAndSpectators[username];
+        if (!spectator?.socket || !game.isSpectator(spectator)) {
+            return;
+        }
+
+        this.onLeaveGame(spectator.socket);
+        spectator.socket.disconnect();
+    }
+
+    onChatBan(username, chatBanned) {
+        for (const game of Object.values(this.games)) {
+            const player = game.playersAndSpectators[username];
+            if (player) {
+                player.user.chatBanned = chatBanned;
+            }
+        }
     }
 
     onTyping(socket) {
@@ -750,6 +826,15 @@ class GameServer {
         if (!GameCommands.isCommand(command)) {
             this.sendGameState(game, socket.user.username);
             return;
+        }
+
+        if (
+            command === 'chat' &&
+            typeof args[0] === 'string' &&
+            !args[0].startsWith('/') &&
+            game.playersAndSpectators[socket.user.username]?.user.chatBanned
+        ) {
+            socket.send('chatbanned');
         }
 
         this.runAndCatchErrors(game, () => {

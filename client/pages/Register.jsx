@@ -79,6 +79,11 @@ const Register = () => {
                         attention to the section on avatars.
                     </p>
                 </Trans>
+                <Trans i18nKey='register.terms'>
+                    <p className='text-sm text-ink-dim'>
+                        By registering you agree to the <Link href='/terms'>terms of use</Link>.
+                    </p>
+                </Trans>
                 <Formik
                     validationSchema={schema}
                     onSubmit={(values) =>

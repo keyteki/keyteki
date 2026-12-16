@@ -32,6 +32,9 @@ import { boardZoom } from './boardZoom';
 import { canDrop, slipDistance } from './dropTargets';
 import { canShowDeckName, getMatchRecord, isSpectating, normalizePlayer } from './gameboardUtils';
 import GameChat from './GameChat';
+import { isFromBlockedUser } from './chatMessages';
+import ReportDialog from '../Reports/ReportDialog';
+import { useBlockedNames } from '../Reports/useBlockedNames';
 import GameConfigurationModal from './GameConfigurationModal';
 import PlayerBoard from './PlayerBoard';
 import { findPendingAttachment, withoutPendingAttachment } from './pendingAttachment';
@@ -165,6 +168,16 @@ const Board = ({ cards, currentGame, user }) => {
     const boardStyle = useMemo(() => ({ '--ui-scale': hud.interface }), [hud.interface]);
 
     const spectating = isSpectating(currentGame, user);
+    const [reportTarget, setReportTarget] = useState();
+    const blockedNames = useBlockedNames();
+    const chatMessages = useMemo(
+        () => currentGame.messages.filter((message) => !isFromBlockedUser(message, blockedNames)),
+        [blockedNames, currentGame.messages]
+    );
+    const reportMessage = useCallback(
+        (message) => setReportTarget({ ...message, source: 'game', inGame: true }),
+        []
+    );
     const sendGameMessage = useMemo(
         () =>
             (message, ...args) =>
@@ -744,7 +757,8 @@ const Board = ({ cards, currentGame, user }) => {
             key='gamechat'
             isOpen={showMessages}
             onToggle={onMessagesClick}
-            messages={currentGame.messages}
+            messages={chatMessages}
+            onReport={reportMessage}
             onCardMouseOut={cardHoverStore.clearOnceMoved}
             onCardMouseOver={cardHoverStore.show}
             onSendChat={sendChatMessage}
@@ -857,6 +871,9 @@ const Board = ({ cards, currentGame, user }) => {
                 isOpen={showShortcuts}
                 onClose={() => setShowShortcuts(false)}
             />
+            {reportTarget && (
+                <ReportDialog target={reportTarget} onClose={() => setReportTarget(undefined)} />
+            )}
         </DndContext>
     );
 };
