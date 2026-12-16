@@ -410,11 +410,11 @@ export const api = createApi({
             ]
         }),
         toggleDeckFavourite: builder.mutation({
-            query: (deckId) => ({
+            query: ({ deckId }) => ({
                 url: `/decks/${deckId}/toggleFavourite`,
                 method: 'POST'
             }),
-            async onQueryStarted(deckId, { dispatch, getState, queryFulfilled }) {
+            async onQueryStarted({ deckId, wasFavourite }, { dispatch, getState, queryFulfilled }) {
                 // Set by deck id, not by undoing a patch, as a refetch may have reordered the list
                 const setFavourite = (isFavourite) => {
                     for (const { endpointName, originalArgs } of api.util.selectInvalidatedBy(
@@ -432,8 +432,6 @@ export const api = createApi({
                     }
                 };
 
-                const wasFavourite = !!getState().cards.decks?.find((d) => d.id === deckId)
-                    ?.isFavourite;
                 setFavourite(!wasFavourite);
 
                 try {

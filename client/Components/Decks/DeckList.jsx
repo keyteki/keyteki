@@ -59,7 +59,7 @@ const FavouriteToggle = ({ deck, readOnly, t }) => {
             isIconOnly
             size='sm'
             variant='ghost'
-            onPress={() => toggleFavourite(deck.id)}
+            onPress={() => toggleFavourite({ deckId: deck.id, wasFavourite: !!deck.isFavourite })}
         >
             <Icon icon={deck.isFavourite ? faHeart : faHeartRegular} />
         </Button>
