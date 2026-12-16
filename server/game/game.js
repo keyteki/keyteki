@@ -1129,19 +1129,6 @@ class Game extends EventEmitter {
         this.forcePassAvailable = false;
         this.loopGuard.reset();
 
-        // Give the active player a fresh timestamp so they aren't immediately
-        // flagged — unless they were already force-passed (inactive), in which
-        // case keep their old timestamp to enable immediate re-detection.
-        if (!this.activePlayer.inactive) {
-            this.activePlayer.lastEventAt = Date.now();
-        }
-
-        // If the active player was previously force-passed, check immediately
-        // so the opponent gets the button without waiting for the next sweep.
-        if (this.activePlayer.forcePassCount > 0 && this.activePlayer.inactive) {
-            this.checkInactivity();
-        }
-
         this.raiseEvent(EVENTS.onTurnStart, { player: this.activePlayer });
         this.activePlayer.beginRound();
         this.queueStep(new SimpleStep(this, () => this.finalizeBeginRound(0)));
@@ -1648,7 +1635,6 @@ class Game extends EventEmitter {
         if (!this.isIdle(this.activePlayer, threshold)) {
             this.forcePassAvailable = false;
             this.activePlayer.inactive = false;
-            this.activePlayer.forcePassCount = 0;
             return;
         }
 
@@ -1828,6 +1814,12 @@ class Game extends EventEmitter {
 
     continue() {
         this.pipeline.continue();
+
+        // A player force-passed before is idle as soon as the game waits on them, which is known only once the
+        // pipeline has set its prompts, so the opponent gets the button without waiting for the next sweep
+        if (this.activePlayer?.forcePassCount > 0) {
+            this.checkInactivity();
+        }
     }
 
     /*

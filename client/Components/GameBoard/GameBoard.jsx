@@ -721,6 +721,10 @@ const Board = ({ cards, currentGame, user }) => {
     );
     const canClaimWin =
         !spectating && !!otherPlayer && currentGame.abandonedBy === otherPlayer.name;
+    // A claim withdrawn while its dialog is open must not bring the dialog back with the next one
+    if (confirmClaim && !canClaimWin) {
+        setConfirmClaim(false);
+    }
     const prompt = (mode) => (
         <PromptBar
             mode={mode}
@@ -869,7 +873,7 @@ const Board = ({ cards, currentGame, user }) => {
             {carried && <CarriedCard key={carried.uuid} {...carried} />}
             <ConnectionLost />
             <ConfirmDialog
-                isOpen={confirmClaim && canClaimWin}
+                isOpen={confirmClaim}
                 onOpenChange={setConfirmClaim}
                 title={t('Claim the win?')}
                 message={t(

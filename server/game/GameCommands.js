@@ -1,8 +1,5 @@
 const notGameActions = new Set([
     'chat',
-    'claimWin',
-    'concede',
-    'forcePass',
     'toggleManualMode',
     'toggleMuteSpectators',
     'toggleOptionSetting'

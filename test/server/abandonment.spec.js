@@ -181,7 +181,7 @@ describe('claiming the win from an abandoned game', function () {
     });
 
     describe('a run of force-passed turns', function () {
-        it('ends when a refused force-pass finds the player was not idle', function () {
+        it('is kept when a force-pass is refused, as only the player can end it', function () {
             this.player1.player.forcePassCount = 2;
             this.player1.player.inactive = true;
             this.game.forcePassAvailable = true;
@@ -189,8 +189,24 @@ describe('claiming the win from an abandoned game', function () {
 
             this.game.forcePass('player2');
 
-            expect(this.player1.player.forcePassCount).toBe(0);
-            expect(this.player1.player.inactive).toBe(false);
+            expect(this.player1.player.forcePassCount).toBe(2);
+            expect(this.game.forcePassAvailable).toBe(false);
+        });
+
+        it('offers force-pass again as soon as the idle player is asked to act', function () {
+            this.player1.player.awaitedSince = Date.now() - minutes(6);
+            this.player1.player.lastEventAt = Date.now() - minutes(6);
+            this.game.checkInactivity();
+            this.game.forcePass('player2');
+            this.game.continue();
+            expect(this.game.activePlayer).toBe(this.player2.player);
+            expect(this.game.forcePassAvailable).toBe(false);
+
+            this.player2.clickPrompt('untamed');
+            this.player2.endTurn();
+
+            expect(this.game.activePlayer).toBe(this.player1.player);
+            expect(this.game.forcePassAvailable).toBe(true);
         });
 
         it('ends with any move by the player, flagged or not', function () {

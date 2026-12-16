@@ -31,7 +31,7 @@ describe('GameCommands', function () {
         expect(GameCommands.isGameAction('changeStat')).toBe(true);
         expect(GameCommands.isGameAction('chat')).toBe(false);
         expect(GameCommands.isGameAction('toggleOptionSetting')).toBe(false);
-        expect(GameCommands.isGameAction('forcePass')).toBe(false);
+        expect(GameCommands.isGameAction('forcePass')).toBe(true);
         expect(GameCommands.isGameAction('selectDeck')).toBe(false);
     });
 
