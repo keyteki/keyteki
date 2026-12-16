@@ -414,6 +414,26 @@ export const api = createApi({
                 url: `/decks/${deckId}/toggleFavourite`,
                 method: 'POST'
             }),
+            async onQueryStarted(deckId, { dispatch, getState, queryFulfilled }) {
+                const patches = api.util
+                    .selectInvalidatedBy(getState(), [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }])
+                    .map(({ endpointName, originalArgs }) =>
+                        dispatch(
+                            api.util.updateQueryData(endpointName, originalArgs, (draft) => {
+                                const deck = draft?.decks?.find((d) => d.id === deckId);
+                                if (deck) {
+                                    deck.isFavourite = !deck.isFavourite;
+                                }
+                            })
+                        )
+                    );
+
+                try {
+                    await queryFulfilled;
+                } catch {
+                    patches.forEach((patch) => patch.undo());
+                }
+            },
             invalidatesTags: [{ type: TAG_TYPES.DECKS, id: DECKS_LIST_ID }]
         }),
         getStandaloneDecks: builder.query({
