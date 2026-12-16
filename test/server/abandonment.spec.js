@@ -302,3 +302,34 @@ describe('claiming the win from an abandoned game', function () {
         });
     });
 });
+
+describe('a move while choosing cards', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                house: 'mars',
+                hand: ['battle-fleet', 'zorg', 'combat-pheromones']
+            },
+            player2: {}
+        });
+        this.player1.play(this.battleFleet);
+        this.player1.player.forcePassCount = 2;
+    });
+
+    it('is not made by selecting cards, as a long choice keeps the opponent waiting too', function () {
+        const before = this.game.moveMarker('player1');
+        this.player1.clickCard(this.zorg);
+        this.game.noteMoveSince('player1', before);
+
+        expect(this.player1.player.forcePassCount).toBe(2);
+    });
+
+    it('is made by finishing the choice', function () {
+        this.player1.clickCard(this.zorg);
+        const before = this.game.moveMarker('player1');
+        this.player1.clickPrompt('Done');
+        this.game.noteMoveSince('player1', before);
+
+        expect(this.player1.player.forcePassCount).toBe(0);
+    });
+});

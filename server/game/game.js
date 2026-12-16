@@ -206,7 +206,8 @@ class Game extends EventEmitter {
 
     /**
      * What a player's move changes, to tell afterwards whether a command was one. A refused or empty command moves
-     * no prompt on and writes nothing to the log, so it doesn't show the player is still playing.
+     * no prompt on and writes nothing to the log, so it doesn't show the player is still playing. Selecting cards
+     * doesn't either until the choice is made, on purpose: minutes spent picking keep the opponent waiting too.
      */
     moveMarker(playerName) {
         const player = this.getPlayerByName(playerName);
