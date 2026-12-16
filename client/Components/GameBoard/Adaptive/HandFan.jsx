@@ -109,8 +109,11 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
         .filter((card) => card.id)
         .map((card) => card.uuid)
         .join(',');
-    // Cards already shown when the board loads don't open the fan, only ones revealed after
+    const inHand = cards.map((card) => card.uuid).join(',');
+    // Only a card revealed while already in the hand opens the fan: cards that arrive face up,
+    // as every draw does for a spectator shown the hands, don't
     const seenRef = useRef(new Set(shownToUs ? shownToUs.split(',') : []));
+    const heldRef = useRef(new Set(inHand ? inHand.split(',') : []));
 
     const open = useCallback(() => {
         if (cards.length === 0) {
@@ -140,12 +143,13 @@ const HandFan = ({ cards, playerName, cardBack, onCardClick, onMouseOver, onMous
     }, [selecting, close]);
     useEffect(() => {
         const shown = shownToUs ? shownToUs.split(',') : [];
-        const fresh = shown.some((uuid) => !seenRef.current.has(uuid));
+        const fresh = shown.some((uuid) => !seenRef.current.has(uuid) && heldRef.current.has(uuid));
         seenRef.current = new Set(shown);
+        heldRef.current = new Set(inHand ? inHand.split(',') : []);
         if (fresh) {
             openRef.current();
         }
-    }, [shownToUs]);
+    }, [shownToUs, inHand]);
     useEffect(() => {
         if (state !== 'closed' && cards.length === 0) {
             setState('closed');
