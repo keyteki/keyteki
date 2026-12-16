@@ -1,0 +1,160 @@
+const minutes = (count) => count * 60 * 1000;
+
+describe('claiming the win from an abandoned game', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                house: 'brobnar',
+                hand: ['troll']
+            },
+            player2: {
+                inPlay: ['batdrone']
+            }
+        });
+
+        this.awayFor = (player, ms) => {
+            player.socket = undefined;
+            player.disconnectedAt = new Date(Date.now() - ms);
+        };
+        this.log = () => this.game.getPlainTextLog();
+    });
+
+    it('lets the waiting player claim once the game has waited 5 minutes on a disconnected player', function () {
+        this.awayFor(this.player1.player, minutes(6));
+        this.player1.player.awaitedSince = Date.now() - minutes(6);
+
+        expect(this.game.checkAbandonment()).toBe(true);
+        expect(this.game.abandonedBy).toBe('player1');
+        expect(this.log()).toContain(
+            'player1 has kept the game waiting too long. player2 may claim the win, or leave without a result.'
+        );
+
+        this.game.claimWin('player2');
+
+        expect(this.game.winner).toBe(this.player2.player);
+        expect(this.game.winReason).toBe('abandoned');
+        expect(this.log()).toContain('player2 claims the win as player1 has abandoned the game');
+    });
+
+    it('does not offer a claim before 5 minutes', function () {
+        this.awayFor(this.player1.player, minutes(4));
+
+        expect(this.game.checkAbandonment()).toBe(false);
+        expect(this.game.abandonedBy).toBeUndefined();
+    });
+
+    it('counts only the time the game has waited on the player', function () {
+        this.player1.endTurn();
+        this.awayFor(this.player1.player, minutes(20));
+        this.player2.player.awaitedSince = Date.now() - minutes(20);
+
+        expect(this.player1.player.awaitedSince).toBeUndefined();
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('starts counting when the game turns to the player', function () {
+        this.awayFor(this.player2.player, minutes(20));
+        this.player1.endTurn();
+
+        expect(this.player2.player.awaitedSince).toBeGreaterThan(Date.now() - 1000);
+        expect(this.game.findAbandonment()).toBeUndefined();
+
+        this.player2.player.awaitedSince -= minutes(5);
+        expect(this.game.findAbandonment()).toBe(this.player2.player);
+    });
+
+    it('offers nothing while both players are disconnected', function () {
+        this.awayFor(this.player1.player, minutes(10));
+        this.awayFor(this.player2.player, minutes(10));
+        this.player1.player.awaitedSince = Date.now() - minutes(10);
+
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('does not count the time of an outage', function () {
+        this.awayFor(this.player1.player, minutes(10));
+        this.player1.player.awaitedSince = Date.now() - minutes(10);
+        this.game.router.lastOutageAt = Date.now() - minutes(2);
+
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('offers nothing in a tournament game', function () {
+        this.awayFor(this.player1.player, minutes(10));
+        this.player1.player.awaitedSince = Date.now() - minutes(10);
+        this.game.challonge = { matchId: 1 };
+
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('withdraws the claim when the player comes back', function () {
+        this.awayFor(this.player1.player, minutes(6));
+        this.player1.player.awaitedSince = Date.now() - minutes(6);
+        this.game.checkAbandonment();
+
+        this.game.reconnect({ id: 'socket' }, 'player1');
+        this.game.claimWin('player2');
+
+        expect(this.game.abandonedBy).toBeUndefined();
+        expect(this.game.winner).toBeFalsy();
+    });
+
+    it('lets a player claim after their idle opponent is force-passed twice', function () {
+        this.game.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+
+        expect(this.game.checkAbandonment()).toBe(true);
+        expect(this.game.abandonedBy).toBe('player1');
+    });
+
+    it('does not let a player claim after a single force-pass', function () {
+        this.game.forcePassCount = 1;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('withdraws the claim when the idle player acts', function () {
+        this.game.forcePassCount = 2;
+        this.game.forcePassAvailable = true;
+        this.player1.player.inactive = true;
+        this.game.checkAbandonment();
+
+        this.game.notePlayerEvent('player1');
+
+        expect(this.game.abandonedBy).toBeUndefined();
+        expect(this.game.findAbandonment()).toBeUndefined();
+    });
+
+    it('does not let the absent player claim', function () {
+        this.awayFor(this.player1.player, minutes(6));
+        this.player1.player.awaitedSince = Date.now() - minutes(6);
+        this.game.checkAbandonment();
+
+        this.game.claimWin('player1');
+
+        expect(this.game.winner).toBeFalsy();
+    });
+
+    it('does not take a claim the table has not been offered', function () {
+        this.awayFor(this.player1.player, minutes(6));
+        this.player1.player.awaitedSince = Date.now() - minutes(6);
+
+        this.game.claimWin('player2');
+
+        expect(this.game.winner).toBeFalsy();
+    });
+
+    it('announces an abandonment only once until the player is back', function () {
+        this.awayFor(this.player1.player, minutes(6));
+        this.player1.player.awaitedSince = Date.now() - minutes(6);
+        this.game.checkAbandonment();
+        this.game.abandonedBy = undefined;
+        this.game.checkAbandonment();
+
+        const announcements = this.log().split('has kept the game waiting too long').length - 1;
+        expect(announcements).toBe(1);
+    });
+});

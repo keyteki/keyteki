@@ -52,6 +52,10 @@ class GameCommands {
         return this.game.clickProphecy(playerName, prophecyCardId);
     }
 
+    claimWin(playerName) {
+        return this.game.claimWin(playerName);
+    }
+
     clickTide(playerName) {
         return this.game.clickTide(playerName);
     }

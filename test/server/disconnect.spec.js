@@ -135,7 +135,9 @@ describe('the game node', function () {
         server = Object.assign(Object.create(GameServer.prototype), {
             configService: { getValue: () => 'secret' },
             games: {},
-            gameSocket: { send: vi.fn() }
+            gameSocket: { send: vi.fn() },
+            lastOutageAt: 0,
+            recentDrops: []
         });
         server.sendGameState = vi.fn();
         game = new GameFlowWrapper({}).game;
@@ -214,6 +216,49 @@ describe('the game node', function () {
             server.clearStaleAndFinishedGames();
 
             expect(server.games[game.id]).toBe(game);
+        });
+    });
+
+    describe('an outage', function () {
+        const addGames = (count) => {
+            for (let index = 0; index < count; index++) {
+                const other = new GameFlowWrapper({}).game;
+                other.id = `other${index}`;
+                for (const player of other.getPlayers()) {
+                    player.socket = { id: `${other.id}${player.name}` };
+                }
+                server.games[other.id] = other;
+            }
+        };
+
+        it('is noted when many players drop together', function () {
+            addGames(2);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(now + 3);
+        });
+
+        it('is not noted for a few drops among many players', function () {
+            addGames(10);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(now + index);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
+        });
+
+        it('is not noted for drops spread out over time', function () {
+            addGames(1);
+            const now = Date.now();
+            for (let index = 0; index < 4; index++) {
+                server.noteDrop(now + index * 60 * 1000);
+            }
+
+            expect(server.lastOutageAt).toBe(0);
         });
     });
 });

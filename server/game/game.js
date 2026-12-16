@@ -40,6 +40,8 @@ const DiscardOrder = require('./discardOrder');
 const GameStats = require('./GameStats');
 
 const abandonedAfter = 5 * 60 * 1000;
+const claimWinAfter = 5 * 60 * 1000;
+const claimWinAfterForcePasses = 2;
 
 /**
  * @import {EventName} from './Events/types');
@@ -148,6 +150,7 @@ class Game extends EventEmitter {
         this.inactivityThresholdMs = 5 * 60 * 1000; // 5 minutes
         this.forcePassCount = 0; // how many times force-pass has been used
         this.forcePassAvailable = false; // non-blocking flag exposed in game state
+        this.abandonedBy = undefined;
     }
 
     /*
@@ -200,6 +203,99 @@ class Game extends EventEmitter {
         if (this.forcePassAvailable && player === this.activePlayer) {
             this.forcePassAvailable = false;
         }
+
+        this.clearAbandonment(player);
+    }
+
+    /**
+     * The player who has kept the game waiting long enough for their opponent to claim the win, if any. Only the
+     * time the game waits on a player counts, so being away during the opponent's turn costs nothing.
+     * @returns {Player|undefined}
+     */
+    findAbandonment(now = Date.now()) {
+        if (this.finishedAt || !this.started || this.challonge) {
+            return undefined;
+        }
+
+        return this.getPlayers().find((player) => {
+            const opponent = this.getOtherPlayer(player);
+            if (player.left || !opponent || opponent.left || opponent.disconnectedAt) {
+                return false;
+            }
+
+            if (player.disconnectedAt) {
+                if (!player.awaitedSince) {
+                    return false;
+                }
+
+                // A drop that took many players at once is the site's fault, so its time doesn't count
+                const since = Math.max(
+                    player.disconnectedAt.getTime(),
+                    player.awaitedSince,
+                    this.router?.lastOutageAt ?? 0
+                );
+
+                return now - since >= claimWinAfter;
+            }
+
+            return (
+                player === this.activePlayer &&
+                player.inactive &&
+                this.forcePassAvailable &&
+                this.forcePassCount >= claimWinAfterForcePasses
+            );
+        });
+    }
+
+    /**
+     * Called periodically by the game server sweep, after checkInactivity.
+     * @returns {Boolean} true if game state changed (caller should push state)
+     */
+    checkAbandonment() {
+        const player = this.findAbandonment();
+        if (player?.name === this.abandonedBy) {
+            return false;
+        }
+
+        this.abandonedBy = player?.name;
+        if (player && !player.abandonmentAnnounced) {
+            player.abandonmentAnnounced = true;
+            this.addAlert(
+                'warning',
+                '{0} has kept the game waiting too long. {1} may claim the win, or leave without a result.',
+                player,
+                this.getOtherPlayer(player)
+            );
+        }
+
+        return true;
+    }
+
+    clearAbandonment(player) {
+        player.abandonmentAnnounced = false;
+        if (this.abandonedBy === player.name) {
+            this.abandonedBy = undefined;
+        }
+    }
+
+    /**
+     * Game command: a player whose opponent has abandoned the game takes the win.
+     * @param {String} playerName
+     */
+    claimWin(playerName) {
+        const player = this.getPlayerByName(playerName);
+        const absent = this.findAbandonment();
+        if (!player || !absent || absent === player || absent.name !== this.abandonedBy) {
+            return;
+        }
+
+        this.addAlert(
+            'warning',
+            '{0} claims the win as {1} has abandoned the game',
+            player,
+            absent
+        );
+        this.recordWinner(player, 'abandoned');
     }
 
     /**
@@ -1374,7 +1470,7 @@ class Game extends EventEmitter {
         const opponent = this.getPlayers().find((p) => p !== player);
         this.addAlert(
             'info',
-            '{0} has disconnected. {1} may wait for them to reconnect, or after 30 seconds may leave without recording a loss.',
+            '{0} has disconnected. {1} may wait for them to reconnect, or leave without a result.',
             player,
             opponent
         );
@@ -1437,6 +1533,7 @@ class Game extends EventEmitter {
         player.id = socket.id;
         player.socket = socket;
         player.disconnectedAt = undefined;
+        this.clearAbandonment(player);
 
         this.jsonForUsers[player.name] = undefined;
 
@@ -1804,6 +1901,7 @@ class Game extends EventEmitter {
             this.timeLimit.checkForTimeLimitReached();
 
             return {
+                abandonedBy: this.finishedAt ? undefined : this.abandonedBy,
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,

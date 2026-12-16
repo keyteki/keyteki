@@ -20,6 +20,10 @@ const appendDelta = (start, items) => ({
 const logger = require('../log');
 const resyncEvery = 1000;
 const disconnectAnnouncedAfter = 10 * 1000;
+// Wide enough for every socket to time out, as a silent drop is only noticed at the next missed ping
+const outageWindow = 45 * 1000;
+const outageMinDrops = 4;
+const outageShare = 0.3;
 const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
 const GameCommands = require('../game/GameCommands');
@@ -50,6 +54,8 @@ class GameServer {
 
         this.games = {};
         this.handledMessages = new WeakMap();
+        this.recentDrops = [];
+        this.lastOutageAt = 0;
         this.protocol = 'https';
 
         let privateKey;
@@ -294,7 +300,9 @@ class GameServer {
             if (game.finishedAt) {
                 continue;
             }
-            if (game.checkInactivity()) {
+            const inactive = game.checkInactivity();
+            const abandoned = game.checkAbandonment();
+            if (inactive || abandoned) {
                 this.runAndCatchErrors(game, () => {
                     game.continue();
                     this.sendGameState(game);
@@ -628,6 +636,10 @@ class GameServer {
         game.disconnect(socket.user.username);
 
         if (!isSpectator) {
+            if (!socket.tIsClosing) {
+                this.noteDrop();
+            }
+
             const since = player.disconnectedAt;
             setTimeout(() => {
                 if (
@@ -653,6 +665,25 @@ class GameServer {
         }
 
         this.sendGameState(game);
+    }
+
+    // Many players dropping together points to a fault here rather than with them, so no one may claim a win for it
+    noteDrop(now = Date.now()) {
+        this.recentDrops = this.recentDrops.filter((at) => now - at < outageWindow);
+        this.recentDrops.push(now);
+
+        const connected = Object.values(this.games)
+            .flatMap((game) => game.getPlayers())
+            .filter((player) => player.socket && !player.left).length;
+        const dropped = this.recentDrops.length;
+        if (dropped >= outageMinDrops && dropped >= outageShare * (connected + dropped)) {
+            if (now - this.lastOutageAt >= outageWindow) {
+                logger.info(
+                    `${dropped} players dropped within ${outageWindow / 1000}s, treating it as an outage`
+                );
+            }
+            this.lastOutageAt = now;
+        }
     }
 
     onTyping(socket) {
