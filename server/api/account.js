@@ -795,6 +795,14 @@ module.exports.init = function (server, options) {
             }
 
             if (user.username !== userToSet.username) {
+                // Games know their players by name, so a player renamed mid-game couldn't get back in
+                if (options.isUserInGame?.(user.username)) {
+                    return res.send({
+                        success: false,
+                        message: "You can't change your username while you're in a game"
+                    });
+                }
+
                 const userTest = await userService.doesUserExist(userToSet.username);
                 if (userTest) {
                     return res.send({

@@ -7,6 +7,8 @@ const DayMs = 24 * 60 * 60 * 1000;
 const DismissedRetentionDays = 183;
 const ActionedRetentionDays = 365;
 const UniqueViolation = '23505';
+// Any number, as long as nothing else takes advisory locks under it
+const ReportLimitLock = 5361;
 
 const ReportColumns = `r."Id"::text AS "id", r."Source" AS "source", r."Reference" AS "reference",
     r."GameId" AS "gameId", r."Reason" AS "reason", r."Details" AS "details", r."Snapshot" AS "snapshot",
@@ -31,7 +33,9 @@ class ReportService extends EventEmitter {
      */
     async createReport({
         reporter,
+        reporterId: givenReporterId,
         reportedUsername,
+        reportedUserId: givenReportedUserId,
         source,
         reference,
         gameId,
@@ -40,53 +44,69 @@ class ReportService extends EventEmitter {
         snapshot,
         now = new Date()
     }) {
-        if (reporter.toLowerCase() === reportedUsername.toLowerCase()) {
-            return { error: 'self' };
-        }
-
-        const users = await this.db.query(
-            'SELECT "Id", lower("Username") AS "Name" FROM "Users" WHERE lower("Username") = ANY($1)',
-            [[reporter.toLowerCase(), reportedUsername.toLowerCase()]]
-        );
-        const reporterId = users.find((user) => user.Name === reporter.toLowerCase())?.Id;
-        const reportedId = users.find((user) => user.Name === reportedUsername.toLowerCase())?.Id;
+        const reporterId = await this.findUserId(givenReporterId, reporter);
+        const reportedId = await this.findUserId(givenReportedUserId, reportedUsername);
         if (!reporterId || !reportedId) {
             return { error: 'unknownuser' };
         }
 
-        const recent = await this.db.query(
-            'SELECT count(*)::int AS "Count" FROM "Reports" WHERE "ReporterId" = $1 AND "CreatedAt" > $2',
-            [reporterId, new Date(now.getTime() - DayMs)]
-        );
-        if (recent[0].Count >= DailyReportLimit) {
-            return { error: 'limit' };
+        if (reporterId === reportedId) {
+            return { error: 'self' };
         }
 
-        const rows = await this.db.query(
-            `INSERT INTO "Reports" ("ReporterId", "ReportedUserId", "Source", "Reference", "GameId",
+        const result = await this.db.transaction(async (client) => {
+            await this.db.queryTran(client, 'SELECT pg_advisory_xact_lock($1, $2)', [
+                ReportLimitLock,
+                reporterId
+            ]);
+
+            const recent = await this.db.queryTran(
+                client,
+                'SELECT count(*)::int AS "Count" FROM "Reports" WHERE "ReporterId" = $1 AND "CreatedAt" > $2',
+                [reporterId, new Date(now.getTime() - DayMs)]
+            );
+            if (recent[0].Count >= DailyReportLimit) {
+                return { error: 'limit' };
+            }
+
+            const rows = await this.db.queryTran(
+                client,
+                `INSERT INTO "Reports" ("ReporterId", "ReportedUserId", "Source", "Reference", "GameId",
                 "Reason", "Details", "Snapshot", "CreatedAt")
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             ON CONFLICT ("ReporterId", "Source", "Reference") WHERE "Status" = 'open' DO NOTHING
             RETURNING "Id"::text AS "id"`,
-            [
-                reporterId,
-                reportedId,
-                source,
-                reference,
-                gameId ?? null,
-                reason,
-                details ?? null,
-                JSON.stringify(snapshot),
-                now
-            ]
-        );
-        if (rows.length === 0) {
-            return { error: 'duplicate' };
+                [
+                    reporterId,
+                    reportedId,
+                    source,
+                    reference,
+                    gameId ?? null,
+                    reason,
+                    details ?? null,
+                    JSON.stringify(snapshot),
+                    now
+                ]
+            );
+
+            return rows.length === 0 ? { error: 'duplicate' } : { id: rows[0].id };
+        });
+
+        if (result.id) {
+            this.emit('reportsChanged');
         }
 
-        this.emit('reportsChanged');
+        return result;
+    }
 
-        return { id: rows[0].id };
+    async findUserId(id, username) {
+        const rows = Number.isInteger(id)
+            ? await this.db.query('SELECT "Id" FROM "Users" WHERE "Id" = $1', [id])
+            : await this.db.query('SELECT "Id" FROM "Users" WHERE lower("Username") = lower($1)', [
+                  username
+              ]);
+
+        return rows[0]?.Id;
     }
 
     async listReports(status, { limit = 50, offset = 0 } = {}) {

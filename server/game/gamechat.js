@@ -29,6 +29,7 @@ class GameChat {
             id: randomUUID(),
             date: new Date(),
             from: player.name,
+            fromId: player.user?.id,
             message: formattedMessage,
             type: 'chat'
         });
@@ -44,6 +45,7 @@ class GameChat {
 
         return {
             from: reported.from,
+            fromId: reported.fromId,
             messages: chat
                 .slice(Math.max(0, index - ReportContextMessages), index + 1)
                 .map((message) => ({

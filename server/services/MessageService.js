@@ -60,7 +60,7 @@ class MessageService extends EventEmitter {
 
     async getReportSnapshot(messageId, reporterName) {
         const rows = await db.query(
-            'SELECT m."Id", m."Text", m."PostedTime", m."Deleted", u."Username" FROM "Messages" m ' +
+            'SELECT m."Id", m."Text", m."PostedTime", m."Deleted", m."PosterId", u."Username" FROM "Messages" m ' +
                 'JOIN "Users" u ON u."Id" = m."PosterId" ' +
                 'WHERE (m."PostedTime", m."Id") <= (SELECT "PostedTime", "Id" FROM "Messages" WHERE "Id" = $1) ' +
                 'ORDER BY m."PostedTime" DESC, m."Id" DESC LIMIT $2',
@@ -73,6 +73,7 @@ class MessageService extends EventEmitter {
 
         return {
             from: reported.Username,
+            fromId: reported.PosterId,
             messages: rows.reverse().map((row) => ({
                 id: row.Id,
                 from: row.Username,

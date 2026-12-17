@@ -393,7 +393,6 @@ describe('reports', function () {
 
             expect(this.lobby.users).toEqual({ alice: this.blocker, Nicer: nicer });
             expect(this.lobby.socketsByName).toEqual({ Nicer: this.socket });
-            expect(this.lobby.games[this.game.id]).toBeUndefined();
             expect(this.lobby.broadcastUserMessage).toHaveBeenCalledWith(this.renamed, 'userleft');
             expect(this.lobby.broadcastUserMessage).toHaveBeenCalledWith(nicer, 'newuser');
             expect(this.socket.disconnect).not.toHaveBeenCalled();

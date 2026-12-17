@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Button, Checkbox, toast } from '@heroui/react';
 import classNames from 'classnames';
@@ -267,6 +267,13 @@ const ReportsAdmin = () => {
     const [page, setPage] = useState(1);
     const { data, isLoading, isFetching, isError } = useGetReportsQuery({ status, page });
 
+    const lastPage = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+    useEffect(() => {
+        if (page > lastPage) {
+            setPage(lastPage);
+        }
+    }, [lastPage, page]);
+
     const chooseStatus = (value) => {
         setStatus(value);
         setPage(1);
@@ -296,12 +303,7 @@ const ReportsAdmin = () => {
                     ))}
                 </ul>
                 {data.total > data.pageSize && (
-                    <Pager
-                        page={page}
-                        total={Math.ceil(data.total / data.pageSize)}
-                        onChange={setPage}
-                        className='mt-4'
-                    />
+                    <Pager page={page} total={lastPage} onChange={setPage} className='mt-4' />
                 )}
             </>
         );

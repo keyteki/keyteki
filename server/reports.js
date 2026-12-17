@@ -69,10 +69,16 @@ function chatReportTarget(source, game, messageId, reporterName) {
         source,
         reference: messageId,
         reportedUsername: snapshot.from,
+        reportedUserId: snapshot.fromId,
         gameId: game.id,
         snapshot: { gameName: game.name, messages: snapshot.messages }
     };
 }
+
+const playerInGame = (game, username) =>
+    game?.playersAndSpectators?.[username] ??
+    game?.players?.[username] ??
+    game?.spectators?.[username];
 
 function userReportTarget(username, game) {
     if (typeof username !== 'string' || !username || username.length > MaxUsernameLength) {
@@ -83,6 +89,7 @@ function userReportTarget(username, game) {
         source: 'user',
         reference: username.toLowerCase(),
         reportedUsername: username,
+        reportedUserId: playerInGame(game, username)?.user?.id,
         gameId: game?.id,
         snapshot: { username, gameName: game?.name }
     };

@@ -197,6 +197,33 @@ describe('ReportService', function () {
         expect([oldDismissed, oldActioned]).not.toContain(open);
     });
 
+    it('should file a report against the account even after the player renames', async function () {
+        await db.query('UPDATE "Users" SET "Username" = \'Renamed\' WHERE "Id" = $1', [ids.bob]);
+
+        const { id } = await service.createReport(report({ reportedUserId: ids.bob }));
+
+        expect((await service.getReport(id)).reportedUser).toBe('Renamed');
+    });
+
+    it('should refuse a report about yourself under another name', async function () {
+        expect(
+            await service.createReport(
+                report({ reportedUsername: 'Someone', reportedUserId: ids.alice })
+            )
+        ).toEqual({ error: 'self' });
+    });
+
+    it('should keep to the daily limit when reports arrive together', async function () {
+        const results = await Promise.all(
+            Array.from({ length: DailyReportLimit + 5 }, (_, i) =>
+                service.createReport(report({ reference: String(i) }))
+            )
+        );
+
+        expect(results.filter((result) => result.id)).toHaveLength(DailyReportLimit);
+        expect(results.filter((result) => result.error === 'limit')).toHaveLength(5);
+    });
+
     describe('lobby message snapshots', function () {
         const post = async (posterId, text, time = now) => {
             const rows = await db.query(

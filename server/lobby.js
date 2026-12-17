@@ -69,6 +69,8 @@ class Lobby {
             }
         });
 
+        options.isUserInGame = (username) => !!this.findGameForUser(username);
+
         setInterval(() => this.clearStalePendingGames(), 60 * 1000); // every minute
         setInterval(() => this.clearOldRefreshTokens(), 2 * 60 * 60 * 1000); // every 2 hours
         setInterval(() => this.deckService.refreshDeckStats(), 60 * 60 * 1000); // every hour
@@ -1303,6 +1305,7 @@ class Lobby {
                 source: 'lobby',
                 reference: String(request.messageId),
                 reportedUsername: snapshot.from,
+                reportedUserId: snapshot.fromId,
                 snapshot: { messages: snapshot.messages }
             };
         } else if (request.source === 'pendinggame' && game && !game.started) {
@@ -1311,11 +1314,15 @@ class Lobby {
             target = userReportTarget(request.username, game);
         }
 
-        reply(await this.fileReport(username, target, report));
+        reply(await this.fileReport({ username, id: socket.user.id }, target, report));
     }
 
-    async onGameReport(identity, { requestId, reporter, target, report }) {
-        const result = await this.fileReport(reporter, target, parseReport(report).report);
+    async onGameReport(identity, { requestId, reporter, reporterId, target, report }) {
+        const result = await this.fileReport(
+            { username: reporter, id: reporterId },
+            target,
+            parseReport(report).report
+        );
 
         this.router.sendReportResult(identity, requestId, result);
     }
@@ -1327,7 +1334,12 @@ class Lobby {
 
         try {
             return reportResult(
-                await this.reportService.createReport({ reporter, ...target, ...report })
+                await this.reportService.createReport({
+                    reporter: reporter.username,
+                    reporterId: reporter.id,
+                    ...target,
+                    ...report
+                })
             );
         } catch (err) {
             logger.error('Failed to save report', err);
@@ -1460,11 +1472,6 @@ class Lobby {
         }
         if (!user) {
             return;
-        }
-
-        const game = this.findGameForUser(oldUsername);
-        if (game && !game.started) {
-            this.removeFromPendingGame(game, oldUsername);
         }
 
         for (const socket of sockets) {

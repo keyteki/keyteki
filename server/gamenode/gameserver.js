@@ -697,7 +697,13 @@ class GameServer {
         }, reportReplyTimeout);
         this.pendingReports.set(requestId, { reply, timer });
 
-        this.gameSocket.send('REPORT', { requestId, reporter: username, target, report });
+        this.gameSocket.send('REPORT', {
+            requestId,
+            reporter: username,
+            reporterId: socket.user.id,
+            target,
+            report
+        });
     }
 
     onReportResult({ requestId, ...result }) {
