@@ -5,6 +5,8 @@ const defaultState = {
     newGameInstance: 0,
     users: [],
     messages: [],
+    chatBannedNotices: 0,
+    reportCount: 0,
     windowBlurred: false
 };
 
@@ -107,6 +109,12 @@ const handleMessage = (state, message, args) => {
             break;
         case 'nochat':
             state.lobbyError = true;
+            break;
+        case 'chatbanned':
+            state.chatBannedNotices += 1;
+            break;
+        case 'reportcount':
+            state.reportCount = args[0];
             break;
         case 'lobbymessages':
             state.messages = args[0];

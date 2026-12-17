@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import moment from 'moment';
 import { Button, Table, toast } from '@heroui/react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { faSearch } from '@fortawesome/free-solid-svg-icons';
 
 import AdminPage from './AdminPage';
@@ -12,6 +13,7 @@ import Notice from '../Components/Site/Notice';
 import SaveBar from '../Components/Site/SaveBar';
 import SettingSwitch from '../Components/Site/SettingSwitch';
 import PendingButton from '../Components/Site/PendingButton';
+import RenameDialog from '../Components/Admin/RenameDialog';
 import { useFindUserQuery, useSaveUserMutation } from '../redux/api';
 import { clearUserSessions } from '../redux/slices/adminSlice';
 
@@ -88,11 +90,13 @@ const UserAdmin = () => {
     const currentUser = useSelector((state) => state.admin.currentUser);
     const user = useSelector((state) => state.account.user);
     const dispatch = useDispatch();
-    const [search, setSearch] = useState('');
-    const [searchUsername, setSearchUsername] = useState('');
+    const [searchParams] = useSearchParams();
+    const [search, setSearch] = useState(() => searchParams.get('username') || '');
+    const [searchUsername, setSearchUsername] = useState(search);
     const findUserState = useFindUserQuery(searchUsername, { skip: !searchUsername });
     const [saveUser, saveState] = useSaveUserMutation();
     const [isClearingSessions, setIsClearingSessions] = useState(false);
+    const [isRenaming, setIsRenaming] = useState(false);
     const [permissions, setPermissions] = useState(currentUser?.permissions || defaultPermissions);
     const [verified, setVerified] = useState(!!currentUser?.verified);
     const [disabled, setDisabled] = useState(!!currentUser?.disabled);
@@ -208,6 +212,16 @@ const UserAdmin = () => {
                 </PendingButton>
             </form>
             {findError && <Notice kind='error'>{findError}</Notice>}
+            {isRenaming && (
+                <RenameDialog
+                    username={currentUser.username}
+                    onClose={() => setIsRenaming(false)}
+                    onRenamed={(username) => {
+                        setSearch(username);
+                        setSearchUsername(username);
+                    }}
+                />
+            )}
             {showUser && (
                 <form
                     id='user-admin'
@@ -217,7 +231,14 @@ const UserAdmin = () => {
                         saveUser({ ...currentUser, disabled, permissions, verified });
                     }}
                 >
-                    <Group title='Account'>
+                    <Group
+                        title='Account'
+                        badge={
+                            <Button size='sm' variant='ghost' onPress={() => setIsRenaming(true)}>
+                                Rename
+                            </Button>
+                        }
+                    >
                         <SwitchGrid>
                             <SettingSwitch
                                 label='Disabled'

@@ -13,6 +13,7 @@ import { useBoardLayoutMode } from './boardLayoutStore';
 import AppRoutes from './AppRoutes';
 import { tryParseJSON } from './util.jsx';
 import AlertPanel from './Components/Site/AlertPanel';
+import TermsNotice from './Components/Site/TermsNotice';
 import { authActions, setAuthTokens } from './redux/slices/authSlice';
 import {
     useGetCardsQuery,
@@ -39,6 +40,8 @@ const Application = () => {
     const user = useSelector((state) => state.account.user);
     const windowBlurred = useSelector((state) => state.lobby.windowBlurred);
     const loginExpired = useSelector((state) => state.auth.expired);
+    const chatBannedNotices = useSelector((state) => state.lobby.chatBannedNotices);
+    const renamedTo = useSelector((state) => state.auth.renamedTo);
 
     const expiredByRedirect = new URLSearchParams(location.search).has('expired');
 
@@ -53,6 +56,24 @@ const Application = () => {
             navigate(location.pathname, { replace: true });
         }
     }, [dispatch, expiredByRedirect, location.pathname, loginExpired, navigate, t]);
+
+    useEffect(() => {
+        if (renamedTo) {
+            toast.warning(
+                t('A moderator changed your username to {{name}}. Please log in again.', {
+                    name: renamedTo
+                }),
+                { timeout: 0 }
+            );
+            dispatch(authActions.renameNoticed());
+        }
+    }, [dispatch, renamedTo, t]);
+
+    useEffect(() => {
+        if (chatBannedNotices > 0) {
+            toast.danger(t('A moderator has stopped you from chatting'));
+        }
+    }, [chatBannedNotices, t]);
 
     const [verifyAuthentication] = useVerifyAuthenticationMutation();
     useGetCardsQuery();
@@ -209,6 +230,7 @@ const Application = () => {
                     </ErrorBoundary>
                 </div>
             </main>
+            <TermsNotice user={user} />
         </>
     );
 };

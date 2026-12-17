@@ -10,6 +10,7 @@ const DeckService = require('./services/DeckService');
 const UserService = require('./services/UserService');
 const ConfigService = require('./services/ConfigService');
 const User = require('./models/User');
+const { chatReportTarget, parseReport, reportResult, userReportTarget } = require('./reports');
 const { sortBy } = require('./Array');
 
 class Lobby {
@@ -25,6 +26,7 @@ class Lobby {
         this.deckService =
             options.deckService || new DeckService(this.configService, this.cardService);
         this.router = options.router || new GameRouter(this.configService);
+        this.reportService = options.reportService || ServiceFactory.reportService();
 
         this.router.on('onGameClosed', this.onGameClosed.bind(this));
         this.router.on('onGameRematch', this.onGameRematch.bind(this));
@@ -32,9 +34,16 @@ class Lobby {
         this.router.on('onPlayerLeft', this.onPlayerLeft.bind(this));
         this.router.on('onWorkerTimedOut', this.onWorkerTimedOut.bind(this));
         this.router.on('onNodeReconnected', this.onNodeReconnected.bind(this));
+        this.router.on('onNodeReconnected', (nodeName, games) =>
+            this.syncChatBans(nodeName, Object.values(games))
+        );
         this.router.on('onWorkerStarted', this.onWorkerStarted.bind(this));
+        this.router.on('onReport', this.onGameReport.bind(this));
 
         this.userService.on('onBlocklistChanged', this.onBlocklistChanged.bind(this));
+        this.userService.on('onChatBanChanged', this.onChatBanChanged.bind(this));
+        this.userService.on('onUserRenamed', this.onUserRenamed.bind(this));
+        this.reportService.on('reportsChanged', () => this.broadcastReportCount());
 
         this.io =
             options.io ||
@@ -63,9 +72,12 @@ class Lobby {
             }
         });
 
+        options.isUserInGame = (username) => !!this.findGameForUser(username);
+
         setInterval(() => this.clearStalePendingGames(), 60 * 1000); // every minute
         setInterval(() => this.clearOldRefreshTokens(), 2 * 60 * 60 * 1000); // every 2 hours
         setInterval(() => this.deckService.refreshDeckStats(), 60 * 60 * 1000); // every hour
+        setInterval(() => this.purgeOldReports(), 24 * 60 * 60 * 1000); // every day
     }
 
     async init() {
@@ -73,6 +85,8 @@ class Lobby {
         await this.cardService.getAllCards();
         // deck records are otherwise only refreshed hourly, which each restart would delay
         this.deckService.refreshDeckStats();
+        // A lobby restarted more often than daily would otherwise never purge
+        this.purgeOldReports();
         this.cardService.subscribeToUpdates(() => {
             logger.info('Card data updated by fetchdata, clearing cache');
             this.cardService.clearCache();
@@ -381,6 +395,7 @@ class Lobby {
         socket.registerEvent('motd', this.onMotdChange.bind(this));
         socket.registerEvent('newgame', this.onNewGame.bind(this));
         socket.registerEvent('removegame', this.onRemoveGame.bind(this));
+        socket.registerEvent('report', this.onReport.bind(this));
         socket.registerEvent('restartnode', this.onRestartNode.bind(this));
         socket.registerEvent('selectdeck', this.onSelectDeck.bind(this));
         socket.registerEvent('startgame', this.onStartGame.bind(this));
@@ -443,6 +458,7 @@ class Lobby {
         this.sendUserListFilteredWithBlockList(socket, this.getUserList());
 
         this.broadcastGameList(socket);
+        this.sendReportCount(socket);
 
         const game = this.findGameForUser(user.username);
         if (game && game.started) {
@@ -718,9 +734,13 @@ class Lobby {
             return;
         }
 
-        game.leave(socket.user.username);
         socket.send('cleargamestate');
         socket.leaveChannel(game.id);
+        this.removeFromPendingGame(game, socket.user.username);
+    }
+
+    removeFromPendingGame(game, username) {
+        game.leave(username);
 
         if (game.isEmpty() && !game.tournament) {
             delete this.games[game.id];
@@ -741,12 +761,22 @@ class Lobby {
             return;
         }
 
+        if (socket.user.chatBanned) {
+            socket.send('chatbanned');
+            return;
+        }
+
         game.chat(socket.user.username, message);
         this.sendGameState(game);
     }
 
     async onLobbyChat(socket, message) {
         if (typeof message !== 'string' || !message.trim()) {
+            return;
+        }
+
+        if (socket.user.chatBanned) {
+            socket.send('chatbanned');
             return;
         }
 
@@ -1254,6 +1284,218 @@ class Lobby {
         }
     }
 
+    async onReport(socket, request, ack) {
+        const reply = typeof ack === 'function' ? ack : () => {};
+        const { report, error } = parseReport(request);
+        if (error) {
+            reply({ success: false, message: error });
+            return;
+        }
+
+        const username = socket.user.username;
+        const game = this.findGameForUser(username);
+        let target;
+        if (request.source === 'lobby' && Number.isInteger(request.messageId)) {
+            let snapshot;
+            try {
+                snapshot = await this.messageService.getReportSnapshot(request.messageId, username);
+            } catch (err) {
+                logger.error('Failed to look up a reported lobby message', err);
+                reply(reportResult({ error: 'failed' }));
+                return;
+            }
+            target = snapshot && {
+                source: 'lobby',
+                reference: String(request.messageId),
+                reportedUsername: snapshot.from,
+                reportedUserId: snapshot.fromId,
+                snapshot: { messages: snapshot.messages }
+            };
+        } else if (request.source === 'pendinggame' && game && !game.started) {
+            target = chatReportTarget('pendinggame', game, request.messageId, username);
+        } else if (request.source === 'user') {
+            target = userReportTarget(request.username, game);
+        }
+
+        reply(await this.fileReport({ username, id: socket.user.id }, target, report));
+    }
+
+    async onGameReport(identity, { requestId, reporter, reporterId, target, report }) {
+        const result = await this.fileReport(
+            { username: reporter, id: reporterId },
+            target,
+            parseReport(report).report
+        );
+
+        this.router.sendReportResult(identity, requestId, result);
+    }
+
+    async fileReport(reporter, target, report) {
+        if (!target || !report) {
+            return reportResult({ error: 'notfound' });
+        }
+
+        try {
+            return reportResult(
+                await this.reportService.createReport({
+                    reporter: reporter.username,
+                    reporterId: reporter.id,
+                    ...target,
+                    ...report
+                })
+            );
+        } catch (err) {
+            logger.error('Failed to save report', err);
+
+            return reportResult({ error: 'failed' });
+        }
+    }
+
+    async sendReportCount(socket) {
+        if (!socket.user?.permissions?.canModerateChat) {
+            return;
+        }
+
+        try {
+            socket.send('reportcount', await this.reportService.countOpen());
+        } catch (err) {
+            logger.error('Failed to count open reports', err);
+        }
+    }
+
+    async broadcastReportCount() {
+        const moderators = Object.values(this.sockets).filter(
+            (socket) => socket.user?.permissions?.canModerateChat
+        );
+        if (moderators.length === 0) {
+            return;
+        }
+
+        try {
+            const count = await this.reportService.countOpen();
+            for (const socket of moderators) {
+                socket.send('reportcount', count);
+            }
+        } catch (err) {
+            logger.error('Failed to count open reports', err);
+        }
+    }
+
+    async purgeOldReports() {
+        try {
+            const purged = await this.reportService.purgeOldReports();
+            if (purged > 0) {
+                logger.info(`Deleted ${purged} reports past their retention period`);
+            }
+        } catch (err) {
+            logger.error('Failed to delete old reports', err);
+        }
+    }
+
+    // The lobby can hold more than one copy of a user, as each socket and game keeps the one it was given
+    onChatBanChanged({ username, chatBanned }) {
+        const copies = new Set();
+        if (this.users[username]) {
+            copies.add(this.users[username]);
+        }
+
+        for (const socket of Object.values(this.sockets)) {
+            if (socket.user?.username === username) {
+                copies.add(socket.user);
+            }
+        }
+
+        for (const game of Object.values(this.games)) {
+            const player = game.getPlayerOrSpectator(username);
+            if (player) {
+                copies.add(player.user);
+            }
+        }
+
+        for (const user of copies) {
+            user.chatBanned = chatBanned;
+        }
+
+        this.router.setChatBanned(username, chatBanned);
+    }
+
+    onUserRenamed({ oldUsername, newUsername, forced }) {
+        const oldEntry = oldUsername.toLowerCase();
+        const newEntry = newUsername.toLowerCase();
+        const users = new Set([
+            ...Object.values(this.users),
+            ...Object.values(this.sockets).map((socket) => socket.user)
+        ]);
+        const blockers = new Set();
+        for (const user of users) {
+            if (user?.blockList.includes(oldEntry)) {
+                user.blockList = user.blockList.map((entry) =>
+                    entry === oldEntry ? newEntry : entry
+                );
+                blockers.add(user.username);
+            }
+        }
+        for (const socket of Object.values(this.sockets)) {
+            if (blockers.has(socket.user?.username)) {
+                socket.send('blockedplayerrenamed', { from: oldEntry, to: newEntry });
+            }
+        }
+
+        if (!forced) {
+            this.moveSessionsToNewName(oldUsername);
+            return;
+        }
+
+        logger.info(`${oldUsername} was renamed to ${newUsername} by a moderator`);
+
+        const game = this.findGameForUser(oldUsername);
+        if (game && !game.started) {
+            this.removeFromPendingGame(game, oldUsername);
+        } else if (game?.spectators[oldUsername]) {
+            this.router.removeSpectator(game, oldUsername);
+        } else if (game) {
+            this.router.closeGame(game);
+        }
+
+        for (const socket of Object.values(this.sockets)) {
+            if (socket.user?.username === oldUsername) {
+                socket.send('renamed', newUsername);
+                socket.disconnect();
+            }
+        }
+    }
+
+    async moveSessionsToNewName(oldUsername) {
+        const sockets = Object.values(this.sockets).filter(
+            (socket) => socket.user?.username === oldUsername
+        );
+        if (sockets.length === 0) {
+            return;
+        }
+
+        const oldUser = sockets[0].user;
+        let user;
+        try {
+            user = await this.userService.getUserById(oldUser.id);
+        } catch (err) {
+            logger.error('Failed to look up a renamed user', err);
+        }
+        if (!user) {
+            return;
+        }
+
+        for (const socket of sockets) {
+            socket.user = user;
+        }
+        delete this.users[oldUsername];
+        delete this.socketsByName[oldUsername];
+        this.users[user.username] = user;
+        this.socketsByName[user.username] = sockets.at(-1);
+
+        this.broadcastUserMessage(oldUser, 'userleft');
+        this.broadcastUserMessage(user, 'newuser');
+    }
+
     onBlocklistChanged(user) {
         const updatedUser = this.users[user.username];
 
@@ -1273,11 +1515,18 @@ class Lobby {
         const added = newBlockList.filter((entry) => !oldBlockList.includes(entry));
         const removed = oldBlockList.filter((entry) => !newBlockList.includes(entry));
 
-        // Snapshot game visibility before the update
-        const gameVisibilityBefore = {};
-        for (const game of Object.values(this.games)) {
-            gameVisibilityBefore[game.id] = game.isVisibleFor(updatedUser);
-        }
+        // Blocks hide games both ways, so the other player's list can change too
+        const affected = [...added, ...removed]
+            .map((name) =>
+                Object.values(this.users).find((other) => other.username.toLowerCase() === name)
+            )
+            .filter(Boolean);
+        const visibleBefore = new Map(
+            [updatedUser, ...affected].map((viewer) => [
+                viewer,
+                Object.values(this.games).filter((game) => game.isVisibleFor(viewer))
+            ])
+        );
 
         updatedUser.blockList = user.blockList;
 
@@ -1301,19 +1550,19 @@ class Lobby {
             }
         }
 
-        // Send targeted game removals/additions based on visibility changes
-        const gamesToRemove = [];
-        const gamesToAdd = [];
-        for (const game of Object.values(this.games)) {
-            const wasVisible = gameVisibilityBefore[game.id];
-            const isVisible = game.isVisibleFor(updatedUser);
-
-            if (wasVisible && !isVisible) {
-                gamesToRemove.push(game);
-            } else if (!wasVisible && isVisible) {
-                gamesToAdd.push(game);
+        for (const [viewer, before] of visibleBefore) {
+            const viewerSocket =
+                viewer === updatedUser ? socket : this.socketsByName[viewer.username];
+            if (viewerSocket) {
+                this.sendGameVisibilityChanges(viewerSocket, viewer, before);
             }
         }
+    }
+
+    sendGameVisibilityChanges(socket, viewer, visibleBefore) {
+        const visibleNow = Object.values(this.games).filter((game) => game.isVisibleFor(viewer));
+        const gamesToRemove = visibleBefore.filter((game) => !visibleNow.includes(game));
+        const gamesToAdd = visibleNow.filter((game) => !visibleBefore.includes(game));
 
         if (gamesToRemove.length > 0) {
             socket.send(
@@ -1371,6 +1620,32 @@ class Lobby {
                 socket.disconnect();
             }
         });
+    }
+
+    async syncChatBans(nodeName, games) {
+        const people = games.flatMap((game) => [
+            ...Object.values(game.players),
+            ...Object.values(game.spectators)
+        ]);
+        const ids = people.map((person) => person.user?.id).filter(Boolean);
+        if (ids.length === 0) {
+            return;
+        }
+
+        let bans;
+        try {
+            bans = await this.userService.getChatBans(ids);
+        } catch (err) {
+            logger.error('Failed to look up chat bans for a reconnected node', err);
+            return;
+        }
+
+        for (const person of people) {
+            const banned = bans.get(person.user?.id);
+            if (banned !== undefined && banned !== !!person.user.chatBanned) {
+                this.router.setChatBanned(person.name, banned, nodeName);
+            }
+        }
     }
 
     onNodeReconnected(nodeName, games) {

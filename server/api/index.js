@@ -11,6 +11,7 @@ const banlist = require('./banlist');
 const challonge = require('./challonge');
 const stats = require('./stats');
 const unsubscribe = require('./unsubscribe');
+const reports = require('./reports');
 
 module.exports.init = function (server, options) {
     account.init(server, options);
@@ -26,4 +27,5 @@ module.exports.init = function (server, options) {
     challonge.init(server);
     stats.init(server);
     unsubscribe.init(server);
+    reports.init(server, options);
 };

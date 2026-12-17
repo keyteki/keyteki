@@ -9,6 +9,11 @@ const accountSlice = createSlice({
     reducers: {
         clearLinkStatus: (state) => {
             state.accountLinked = undefined;
+        },
+        termsAccepted: (state) => {
+            if (state.user) {
+                state.user.mustAcceptTerms = false;
+            }
         }
     },
     extraReducers: (builder) => {

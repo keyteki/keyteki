@@ -1,7 +1,9 @@
 import { faEye, faEyeSlash, faSearch } from '@fortawesome/free-solid-svg-icons';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
 import classNames from 'classnames';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import Icon from '../../Icon';
 import Button from '../../Site/Button';
@@ -33,8 +35,9 @@ export const useSpectatorPreview = (spectators) => {
     });
 };
 
-export const SpectatorList = ({ spectators }) => {
+export const SpectatorList = ({ spectators, onReport }) => {
     const { t } = useTranslation();
+    const username = useSelector((state) => state.account.user?.username);
     const [search, setSearch] = useState('');
     const shown = findSpectators(spectators, search);
 
@@ -62,9 +65,21 @@ export const SpectatorList = ({ spectators }) => {
                     {shown.map((spectator) => (
                         <li
                             key={spectator.id ?? spectator.name}
-                            className='shrink-0 truncate py-0.5 text-ink'
+                            className='group/line flex shrink-0 items-center gap-1 py-0.5 text-ink'
                         >
-                            {spectator.name}
+                            <span className='min-w-0 flex-1 truncate'>{spectator.name}</span>
+                            {onReport && username && spectator.name !== username && (
+                                <Button
+                                    isIconOnly
+                                    size='sm'
+                                    variant='ghost'
+                                    aria-label={t('Report {{name}}', { name: spectator.name })}
+                                    className='h-6 w-6 min-w-6 shrink-0 text-ink-faint focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:hover)]:opacity-0'
+                                    onPress={() => onReport(spectator.name)}
+                                >
+                                    <Icon icon={faFlag} />
+                                </Button>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -73,7 +88,14 @@ export const SpectatorList = ({ spectators }) => {
     );
 };
 
-export const SpectatorDialog = ({ isOpen, onOpenChange, spectators, muted, onToggleMute }) => {
+export const SpectatorDialog = ({
+    isOpen,
+    onOpenChange,
+    spectators,
+    muted,
+    onToggleMute,
+    onReport
+}) => {
     const { t } = useTranslation();
     return (
         <Dialog
@@ -97,7 +119,7 @@ export const SpectatorDialog = ({ isOpen, onOpenChange, spectators, muted, onTog
                     </Button>
                 </div>
             )}
-            <SpectatorList spectators={spectators} />
+            <SpectatorList spectators={spectators} onReport={onReport} />
         </Dialog>
     );
 };

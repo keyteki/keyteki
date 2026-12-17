@@ -1,4 +1,5 @@
 const Settings = require('../settings');
+const { mustAcceptTerms } = require('../terms');
 
 class User {
     constructor(userData) {
@@ -12,6 +13,18 @@ class User {
 
     get disabled() {
         return this.userData.disabled;
+    }
+
+    get chatBanned() {
+        return !!this.userData.chatBanned;
+    }
+
+    get mustAcceptTerms() {
+        return mustAcceptTerms(this.userData.termsVersion);
+    }
+
+    set chatBanned(value) {
+        this.userData.chatBanned = value;
     }
 
     get username() {
@@ -156,7 +169,8 @@ class User {
             settings: this.userData.settings,
             permissions: this.userData.permissions,
             verified: this.userData.verified,
-            challonge: this.userData.challonge
+            challonge: this.userData.challonge,
+            mustAcceptTerms: this.mustAcceptTerms
         };
 
         user = Settings.getUserWithDefaultsSet(user);
@@ -192,7 +206,8 @@ class User {
             emailHash: this.userData.emailHash,
             settings: this.userData.settings,
             permissions: this.userData.permissions,
-            blockList: this.userData.blockList
+            blockList: this.userData.blockList,
+            chatBanned: !!this.userData.chatBanned
         });
 
         user.role = this.role;
@@ -210,6 +225,7 @@ class User {
         user = Settings.getUserWithDefaultsSet(user);
         user.role = this.role;
         user.avatar = this.avatar;
+        user.mustAcceptTerms = this.mustAcceptTerms;
 
         return user;
     }

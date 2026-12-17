@@ -1,8 +1,9 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Button, toast } from '@heroui/react';
 import { faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
 
 import Frame from '../Site/Frame';
 import Group from '../Site/Group';
@@ -19,6 +20,9 @@ import {
     lobbyStartGameRequested
 } from '../../redux/socketActions';
 import PendingGamePlayers from './PendingGamePlayers';
+import ReportDialog from '../Reports/ReportDialog';
+import { useBlockedNames } from '../Reports/useBlockedNames';
+import { isFromBlockedUser } from '../GameBoard/chatMessages';
 import { isBot } from '../Site/BotTag';
 import { gameTypeDescriptions } from './GameTypes';
 import { gameFormatLabels, gameTypeLabels } from './GameList';
@@ -60,8 +64,17 @@ const PendingGame = () => {
     const [isLeaving, setIsLeaving] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [playerCount, setPlayerCount] = useState(0);
+    const [reportTarget, setReportTarget] = useState();
     const dispatch = useDispatch();
     const { t } = useTranslation();
+    const blockedNames = useBlockedNames();
+    const messages = useMemo(
+        () =>
+            (currentGame?.messages || []).filter(
+                (message) => !isFromBlockedUser(message, blockedNames)
+            ),
+        [blockedNames, currentGame?.messages]
+    );
 
     useEffect(() => {
         if (!user) {
@@ -247,13 +260,41 @@ const PendingGame = () => {
                             currentGame={currentGame}
                             user={user}
                             onSelectDeck={() => setShowModal(true)}
+                            onReportPlayer={(username) =>
+                                setReportTarget({ source: 'user', username })
+                            }
                         />
                         {currentGame.spectators.length > 0 && (
                             <p className='mt-3 text-sm text-ink-faint'>
                                 {t('Watching:')}{' '}
-                                <span className='text-ink-dim'>
-                                    {currentGame.spectators.map((s) => s.name).join(', ')}
-                                </span>
+                                {currentGame.spectators.map((spectator, index) => (
+                                    <span
+                                        key={spectator.name}
+                                        className='inline-flex items-center text-ink-dim'
+                                    >
+                                        {spectator.name}
+                                        {user && spectator.name !== user.username && (
+                                            <Button
+                                                isIconOnly
+                                                size='sm'
+                                                variant='ghost'
+                                                aria-label={t('Report {{name}}', {
+                                                    name: spectator.name
+                                                })}
+                                                className='h-6 w-6 min-w-6 text-ink-faint'
+                                                onPress={() =>
+                                                    setReportTarget({
+                                                        source: 'user',
+                                                        username: spectator.name
+                                                    })
+                                                }
+                                            >
+                                                <Icon icon={faFlag} />
+                                            </Button>
+                                        )}
+                                        {index < currentGame.spectators.length - 1 && ','}
+                                    </span>
+                                ))}
                             </p>
                         )}
                     </Group>
@@ -283,15 +324,23 @@ const PendingGame = () => {
                             wrapper: 'h-72 overflow-hidden border border-gold-hair bg-well',
                             messages: 'flex flex-col gap-1.5 p-3 text-sm'
                         }}
-                        messageCount={currentGame.messages.length}
+                        messageCount={messages.length}
                         onSendMessage={(message) => dispatch(lobbySendMessage('chat', message))}
                         placeholder={t('Send a message')}
                         maxInputLength={512}
                     >
-                        <Messages messages={currentGame.messages} />
+                        <Messages
+                            messages={messages}
+                            onReport={(message) =>
+                                setReportTarget({ ...message, source: 'pendinggame' })
+                            }
+                        />
                     </ChatArea>
                 </Group>
             </div>
+            {reportTarget && (
+                <ReportDialog target={reportTarget} onClose={() => setReportTarget(undefined)} />
+            )}
             {showModal && (
                 <SelectDeckModal
                     expansions={expansions}

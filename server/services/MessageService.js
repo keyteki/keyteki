@@ -3,6 +3,8 @@ const EventEmitter = require('events');
 const logger = require('../log.js');
 const db = require('../db');
 
+const ReportContextMessages = 20;
+
 class MessageService extends EventEmitter {
     async addMessage(message, user) {
         let ret;
@@ -54,6 +56,33 @@ class MessageService extends EventEmitter {
         }
 
         return messages.map((m) => this.mapMessage(m, user));
+    }
+
+    async getReportSnapshot(messageId, reporterName) {
+        const rows = await db.query(
+            'SELECT m."Id", m."Text", m."PostedTime", m."Deleted", m."PosterId", u."Username" FROM "Messages" m ' +
+                'JOIN "Users" u ON u."Id" = m."PosterId" ' +
+                'WHERE (m."PostedTime", m."Id") <= (SELECT "PostedTime", "Id" FROM "Messages" WHERE "Id" = $1) ' +
+                'ORDER BY m."PostedTime" DESC, m."Id" DESC LIMIT $2',
+            [messageId, ReportContextMessages + 1]
+        );
+        const reported = rows.find((row) => row.Id === messageId);
+        if (!reported || reported.Username === reporterName) {
+            return undefined;
+        }
+
+        return {
+            from: reported.Username,
+            fromId: reported.PosterId,
+            messages: rows.reverse().map((row) => ({
+                id: row.Id,
+                from: row.Username,
+                text: row.Text,
+                time: row.PostedTime,
+                deleted: !!row.Deleted,
+                reported: row === reported
+            }))
+        };
     }
 
     async removeMessage(messageId, user) {
