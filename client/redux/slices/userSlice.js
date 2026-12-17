@@ -36,7 +36,7 @@ const userSlice = createSlice({
             })
             .addMatcher(api.endpoints.addBlockListEntry.matchFulfilled, (state, action) => {
                 state.blockListAdded = true;
-                if (state.blockList) {
+                if (state.blockList && action.payload.success) {
                     state.blockList.push(action.payload.username);
                 }
             })

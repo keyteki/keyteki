@@ -9,6 +9,7 @@ import PendingButton from '../Site/PendingButton';
 import { TextAreaField } from '../Site/Field';
 import { sendReport } from '../../redux/middleware/socket-middleware';
 import { useAddBlockListEntryMutation } from '../../redux/api';
+import { useBlockedNames } from './useBlockedNames';
 
 // Must stay in step with ReportReasons in server/reports.js
 export const ReportReasons = [
@@ -27,11 +28,10 @@ const MaxDetailsLength = 1000;
 const ReportDialog = ({ target, onClose }) => {
     const { t } = useTranslation();
     const user = useSelector((state) => state.account.user);
-    const blockList = useSelector((state) => state.user.blockList);
     const [addBlockListEntry] = useAddBlockListEntryMutation();
     const [reason, setReason] = useState(target.source === 'user' ? 'username' : undefined);
     const [details, setDetails] = useState('');
-    const alreadyBlocked = (blockList || []).includes(target.username.toLowerCase());
+    const alreadyBlocked = useBlockedNames().has(target.username.toLowerCase());
     const [block, setBlock] = useState(!alreadyBlocked);
     const [isSending, setIsSending] = useState(false);
 

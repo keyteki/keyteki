@@ -5,11 +5,11 @@ import { useGetBlockListQuery } from '../../redux/api';
 
 export const useBlockedNames = () => {
     const username = useSelector((state) => state.account.user?.username);
-    useGetBlockListQuery(username, { skip: !username });
-    const blockList = useSelector((state) => state.user.blockList);
+    const { data } = useGetBlockListQuery(username, { skip: !username });
+    const blockList = username ? data?.blockList : undefined;
 
     return useMemo(
-        () => new Set((username ? blockList || [] : []).map((name) => name.toLowerCase())),
-        [blockList, username]
+        () => new Set((blockList || []).filter(Boolean).map((name) => name.toLowerCase())),
+        [blockList]
     );
 };
