@@ -4,7 +4,7 @@ const { spawnSync } = require('child_process');
 const config = require('config');
 const logger = require('../log.js');
 const RedisClientFactory = require('../services/RedisClientFactory');
-const { detectBinary } = require('../util');
+const { detectBinary, parseCardSet } = require('../util');
 
 const CardRetryDelay = 5000;
 
@@ -51,6 +51,11 @@ class GameSocket extends EventEmitter {
                 // Subscribed first so an update published during the first read isn't missed
                 this.loadCards();
                 this.onConnect('allnodes');
+            })
+            .catch((err) => {
+                // Without these subscriptions the node never loads cards or hears from the lobby
+                logger.error('Failed to subscribe to redis, exiting', err);
+                process.exit(1);
             });
 
         this.publisher.connect();
@@ -81,17 +86,22 @@ class GameSocket extends EventEmitter {
 
     async readCardsUntilFound() {
         for (;;) {
+            let cardsJson;
             try {
-                const cards = await this.redis.get('cards');
+                cardsJson = await this.redis.get('cards');
+            } catch (err) {
+                logger.error('Error loading cards from redis, retrying', err);
+            }
+
+            if (cardsJson !== undefined) {
+                const cards = parseCardSet(cardsJson);
                 if (cards) {
-                    this.emit('onCardData', JSON.parse(cards));
+                    this.emit('onCardData', cards);
                     return;
                 }
 
-                logger.error('No cards found in redis, asking the lobby to restore them');
+                logger.error('No usable cards found in redis, asking the lobby to restore them');
                 this.publisher.publish('carddata:missing', '');
-            } catch (err) {
-                logger.error('Error loading cards from redis, retrying', err);
             }
 
             await new Promise((resolve) => setTimeout(resolve, CardRetryDelay));
@@ -126,13 +136,10 @@ class GameSocket extends EventEmitter {
     }
 
     onGameSync(games) {
-        // Without card data the lobby would send this node games it can't run
-        if (!this.hasCardData) {
-            return;
-        }
-
+        // Until cards load, announce no capacity so the lobby replaces any record of this node's
+        // previous process and sends it no games
         const helloData = {
-            maxGames: this.isDraining ? 0 : config.maxGames,
+            maxGames: this.isDraining || !this.hasCardData ? 0 : config.maxGames,
             version: this.version,
             port:
                 process.env.NODE_ENV === 'production'

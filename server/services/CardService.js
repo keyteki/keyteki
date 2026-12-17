@@ -2,6 +2,7 @@ const logger = require('../log.js');
 const db = require('../db');
 const RedisClientFactory = require('./RedisClientFactory');
 const { expand, flatten } = require('../Array');
+const { parseCardSet } = require('../util');
 const { compareByRelease, getExpansion } = require('../../master-vault-data/src/expansions');
 
 // Keeps each bulk insert well under postgres' limit of 65535 parameters
@@ -191,11 +192,11 @@ class CardService {
             return this.cardCache;
         }
 
-        const redisCards = await this.redis.get('cards');
+        const redisCards = parseCardSet(await this.redis.get('cards'));
         if (redisCards) {
             logger.info('Found cached cards in redis');
 
-            this.cardCache = JSON.parse(redisCards);
+            this.cardCache = redisCards;
 
             return this.cardCache;
         }
@@ -209,8 +210,15 @@ class CardService {
             return [];
         }
 
+        if (Object.keys(retCards).length === 0) {
+            logger.error('No cards found in the database');
+
+            return retCards;
+        }
+
         logger.info('Cards loaded from database, sending to redis');
-        await this.redis.set('cards', JSON.stringify(retCards));
+        // NX so a newer copy written by fetchdata while this load ran isn't overwritten
+        await this.redis.set('cards', JSON.stringify(retCards), { NX: true });
         this.cardCache = retCards;
 
         return retCards;
@@ -307,6 +315,16 @@ class CardService {
 
     async restoreRedisCards() {
         try {
+            const current = await this.redis.get('cards');
+            if (parseCardSet(current)) {
+                return;
+            }
+
+            if (current) {
+                logger.error('Card data in redis is unusable, replacing it');
+                await this.redis.del('cards');
+            }
+
             if (!this.cardCache) {
                 // A cold load writes the cards back to redis itself
                 await this.getAllCards();
