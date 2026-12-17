@@ -150,8 +150,19 @@ function detectBinary(state, path = '', results = []) {
     return results;
 }
 
+// Returns null for a missing, corrupt or empty card set, so callers treat all three as missing
+function parseCardSet(json) {
+    try {
+        const cards = json ? JSON.parse(json) : null;
+        return cards && Object.keys(cards).length > 0 ? cards : null;
+    } catch {
+        return null;
+    }
+}
+
 module.exports = {
     detectBinary: detectBinary,
     httpRequest: httpRequest,
+    parseCardSet: parseCardSet,
     wrapAsync: wrapAsync
 };

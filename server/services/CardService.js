@@ -2,10 +2,25 @@ const logger = require('../log.js');
 const db = require('../db');
 const RedisClientFactory = require('./RedisClientFactory');
 const { expand, flatten } = require('../Array');
+const { parseCardSet } = require('../util');
 const { compareByRelease, getExpansion } = require('../../master-vault-data/src/expansions');
 
 // Keeps each bulk insert well under postgres' limit of 65535 parameters
 const InsertChunkSize = 1000;
+
+// Must match the fields mapCard returns for the short form
+const ShortFormFields = [
+    'id',
+    'name',
+    'type',
+    'house',
+    'rarity',
+    'number',
+    'image',
+    'amber',
+    'traits',
+    'locale'
+];
 
 function splitList(value) {
     return value ? value.split(',') : [];
@@ -26,6 +41,7 @@ class CardService {
         this.redis.connect();
 
         this.cardExpansionCache = {};
+        this.cacheGeneration = 0;
     }
 
     /**
@@ -174,6 +190,7 @@ class CardService {
 
         // Build the cache from the database so it has the same shape as a cold load
         const cardsById = await this.loadCards();
+        this.clearCache();
         this.cardCache = cardsById;
 
         await this.redis.set('cards', JSON.stringify(cardsById));
@@ -187,33 +204,74 @@ class CardService {
     }
 
     async getAllCards(options) {
-        if (this.cardCache) {
-            return this.cardCache;
+        const cards = this.cardCache || (await this.loadAllCards());
+        if (!options?.shortForm) {
+            return cards;
         }
 
-        const redisCards = await this.redis.get('cards');
-        if (redisCards) {
-            logger.info('Found cached cards in redis');
-
-            this.cardCache = JSON.parse(redisCards);
-
-            return this.cardCache;
+        if (cards !== this.cardCache) {
+            return this.toShortForm(cards);
         }
 
-        let retCards;
-        try {
-            retCards = await this.loadCards(options);
-        } catch (err) {
-            logger.error('Failed to lookup cards', err);
+        this.shortCardCache ??= this.toShortForm(cards);
 
-            return [];
+        return this.shortCardCache;
+    }
+
+    async loadAllCards() {
+        const generation = this.cacheGeneration;
+
+        for (;;) {
+            const current = await this.redis.get('cards');
+            const redisCards = parseCardSet(current);
+            if (redisCards) {
+                logger.info('Found cached cards in redis');
+
+                return this.setCardCache(redisCards, generation);
+            }
+
+            let dbCards;
+            try {
+                dbCards = await this.loadCards();
+            } catch (err) {
+                logger.error('Failed to lookup cards', err);
+
+                return [];
+            }
+
+            if (Object.keys(dbCards).length === 0) {
+                logger.error('No cards found in the database');
+
+                return dbCards;
+            }
+
+            // Only replaces the value read above, so a newer set written by fetchdata meanwhile wins
+            if (await this.redis.compareAndSet('cards', current, JSON.stringify(dbCards))) {
+                logger.info('Cards loaded from database and sent to redis');
+
+                return this.setCardCache(dbCards, generation);
+            }
+
+            logger.info('Card data in redis changed while loading, reading it again');
+        }
+    }
+
+    setCardCache(cards, generation) {
+        // An update that cleared the cache during the load means these cards may be out of date
+        if (generation === this.cacheGeneration) {
+            this.cardCache = cards;
         }
 
-        logger.info('Cards loaded from database, sending to redis');
-        await this.redis.set('cards', JSON.stringify(retCards));
-        this.cardCache = retCards;
+        return cards;
+    }
 
-        return retCards;
+    toShortForm(cards) {
+        return Object.fromEntries(
+            Object.entries(cards).map(([id, card]) => [
+                id,
+                Object.fromEntries(ShortFormFields.map((field) => [field, card[field]]))
+            ])
+        );
     }
 
     async getCardsForExpansionById(options, expansionId) {
@@ -291,6 +349,8 @@ class CardService {
 
     clearCache() {
         this.cardCache = null;
+        this.shortCardCache = null;
+        this.cacheGeneration++;
         this.cardExpansionCache = {};
     }
 
@@ -298,8 +358,35 @@ class CardService {
         const factory = new RedisClientFactory(this.configService);
         this.subscriber = factory.createClient();
         this.subscriber.connect().then(() => {
-            return this.subscriber.subscribe('carddata:updated', callback);
+            return Promise.all([
+                this.subscriber.subscribe('carddata:updated', callback),
+                this.subscriber.subscribe('carddata:missing', () => this.restoreRedisCards())
+            ]);
         });
+    }
+
+    async restoreRedisCards() {
+        try {
+            const current = await this.redis.get('cards');
+            if (parseCardSet(current)) {
+                return;
+            }
+
+            if (!this.cardCache) {
+                // A cold load writes the cards back to redis itself
+                await this.getAllCards();
+                return;
+            }
+
+            if (current) {
+                logger.error('Card data in redis is unusable, replacing it');
+            }
+
+            // Only replaces the value read above, so a newer set written by fetchdata meanwhile wins
+            await this.redis.compareAndSet('cards', current, JSON.stringify(this.cardCache));
+        } catch (err) {
+            logger.error('Failed to restore cards to redis', err);
+        }
     }
 
     async shutdown() {
