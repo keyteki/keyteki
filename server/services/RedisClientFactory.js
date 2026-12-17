@@ -1,6 +1,16 @@
 const redis = require('redis');
 const logger = require('../log.js');
 
+// A missing key compares equal to an empty expected value
+const CompareAndSetScript = `
+local current = redis.call('GET', KEYS[1])
+if (current or '') ~= ARGV[1] then
+    return 0
+end
+redis.call('SET', KEYS[1], ARGV[2])
+return 1
+`;
+
 class RedisClientFactory {
     constructor(configService) {
         this.configService = configService;
@@ -49,6 +59,15 @@ class RedisClientFactory {
             return originalDel(
                 Array.isArray(keys) ? keys.map((key) => prefix + key) : prefix + keys
             );
+        };
+
+        client.compareAndSet = async function (key, expected, value) {
+            const result = await client.eval(CompareAndSetScript, {
+                keys: [prefix + key],
+                arguments: [expected ?? '', value]
+            });
+
+            return result === 1;
         };
 
         client.publish = async function (channel, message) {

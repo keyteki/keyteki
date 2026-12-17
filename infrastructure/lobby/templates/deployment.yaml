@@ -1,3 +1,7 @@
+{{- $redisUrl := urlParse (.Values.nodeConfig.redisUrl | default "redis://redis.shared-services.svc.cluster.local:6379") }}
+{{- $redisHost := split ":" $redisUrl.host }}
+{{- $dbHost := .Values.nodeConfig.dbHost | default "postgres.shared-services.svc.cluster.local" }}
+{{- $dbPort := .Values.nodeConfig.dbPort | default 5432 }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,7 +30,7 @@ spec:
                       - sh
                       - -c
                       - |
-                          until pg_isready -h postgres.shared-services.svc.cluster.local -p 5432 -t 3; do
+                          until pg_isready -h {{ $dbHost }} -p {{ $dbPort }} -t 3; do
                               echo 'Waiting for postgres...'; sleep 2
                           done
                 - name: wait-for-redis
@@ -36,7 +40,7 @@ spec:
                       - sh
                       - -c
                       - |
-                          until timeout 3 redis-cli -h redis.shared-services.svc.cluster.local ping 2>&1 | grep -qE 'PONG|NOAUTH'; do
+                          until timeout 3 redis-cli -h {{ $redisHost._0 }} -p {{ $redisHost._1 | default "6379" }} ping 2>&1 | grep -qE 'PONG|NOAUTH'; do
                               echo 'Waiting for redis...'; sleep 2
                           done
             containers:

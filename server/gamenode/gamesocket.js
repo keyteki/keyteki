@@ -192,6 +192,14 @@ class GameSocket extends EventEmitter {
                 this.send('PONG');
                 break;
             case 'STARTGAME':
+                if (!this.hasCardData) {
+                    // Sent before the lobby saw this node's no-capacity HELLO. Resending it makes
+                    // the lobby drop the game, which this node can't run without cards.
+                    logger.warn(`Refusing game ${message.arg.id} until card data has loaded`);
+                    this.emit('onGameSync', this.onGameSync.bind(this));
+                    break;
+                }
+
                 this.emit('onStartGame', message.arg);
                 break;
             case 'SPECTATOR':
