@@ -34,6 +34,9 @@ class Lobby {
         this.router.on('onPlayerLeft', this.onPlayerLeft.bind(this));
         this.router.on('onWorkerTimedOut', this.onWorkerTimedOut.bind(this));
         this.router.on('onNodeReconnected', this.onNodeReconnected.bind(this));
+        this.router.on('onNodeReconnected', (nodeName, games) =>
+            this.syncChatBans(nodeName, Object.values(games))
+        );
         this.router.on('onWorkerStarted', this.onWorkerStarted.bind(this));
         this.router.on('onReport', this.onGameReport.bind(this));
 
@@ -1434,7 +1437,7 @@ class Lobby {
         }
         for (const socket of Object.values(this.sockets)) {
             if (blockers.has(socket.user?.username)) {
-                socket.send('blocklistchanged');
+                socket.send('blockedplayerrenamed', { from: oldEntry, to: newEntry });
             }
         }
 
@@ -1512,11 +1515,18 @@ class Lobby {
         const added = newBlockList.filter((entry) => !oldBlockList.includes(entry));
         const removed = oldBlockList.filter((entry) => !newBlockList.includes(entry));
 
-        // Snapshot game visibility before the update
-        const gameVisibilityBefore = {};
-        for (const game of Object.values(this.games)) {
-            gameVisibilityBefore[game.id] = game.isVisibleFor(updatedUser);
-        }
+        // Blocks hide games both ways, so the other player's list can change too
+        const affected = [...added, ...removed]
+            .map((name) =>
+                Object.values(this.users).find((other) => other.username.toLowerCase() === name)
+            )
+            .filter(Boolean);
+        const visibleBefore = new Map(
+            [updatedUser, ...affected].map((viewer) => [
+                viewer,
+                Object.values(this.games).filter((game) => game.isVisibleFor(viewer))
+            ])
+        );
 
         updatedUser.blockList = user.blockList;
 
@@ -1540,19 +1550,19 @@ class Lobby {
             }
         }
 
-        // Send targeted game removals/additions based on visibility changes
-        const gamesToRemove = [];
-        const gamesToAdd = [];
-        for (const game of Object.values(this.games)) {
-            const wasVisible = gameVisibilityBefore[game.id];
-            const isVisible = game.isVisibleFor(updatedUser);
-
-            if (wasVisible && !isVisible) {
-                gamesToRemove.push(game);
-            } else if (!wasVisible && isVisible) {
-                gamesToAdd.push(game);
+        for (const [viewer, before] of visibleBefore) {
+            const viewerSocket =
+                viewer === updatedUser ? socket : this.socketsByName[viewer.username];
+            if (viewerSocket) {
+                this.sendGameVisibilityChanges(viewerSocket, viewer, before);
             }
         }
+    }
+
+    sendGameVisibilityChanges(socket, viewer, visibleBefore) {
+        const visibleNow = Object.values(this.games).filter((game) => game.isVisibleFor(viewer));
+        const gamesToRemove = visibleBefore.filter((game) => !visibleNow.includes(game));
+        const gamesToAdd = visibleNow.filter((game) => !visibleBefore.includes(game));
 
         if (gamesToRemove.length > 0) {
             socket.send(
@@ -1610,6 +1620,32 @@ class Lobby {
                 socket.disconnect();
             }
         });
+    }
+
+    async syncChatBans(nodeName, games) {
+        const people = games.flatMap((game) => [
+            ...Object.values(game.players),
+            ...Object.values(game.spectators)
+        ]);
+        const ids = people.map((person) => person.user?.id).filter(Boolean);
+        if (ids.length === 0) {
+            return;
+        }
+
+        let bans;
+        try {
+            bans = await this.userService.getChatBans(ids);
+        } catch (err) {
+            logger.error('Failed to look up chat bans for a reconnected node', err);
+            return;
+        }
+
+        for (const person of people) {
+            const banned = bans.get(person.user?.id);
+            if (banned !== undefined && banned !== !!person.user.chatBanned) {
+                this.router.setChatBanned(person.name, banned, nodeName);
+            }
+        }
     }
 
     onNodeReconnected(nodeName, games) {

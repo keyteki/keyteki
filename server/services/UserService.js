@@ -430,6 +430,14 @@ class UserService extends EventEmitter {
         );
     }
 
+    async getChatBans(userIds) {
+        const rows = await db.query('SELECT "Id", "ChatBanned" FROM "Users" WHERE "Id" = ANY($1)', [
+            userIds
+        ]);
+
+        return new Map(rows.map((row) => [row.Id, row.ChatBanned]));
+    }
+
     async setChatBanned(username, chatBanned) {
         const rows = await db.query(
             'UPDATE "Users" SET "ChatBanned" = $2 WHERE lower("Username") = lower($1) RETURNING "Username"',

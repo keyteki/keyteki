@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Button, toast } from '@heroui/react';
 import { faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
 
 import Frame from '../Site/Frame';
 import Group from '../Site/Group';
@@ -266,9 +267,34 @@ const PendingGame = () => {
                         {currentGame.spectators.length > 0 && (
                             <p className='mt-3 text-sm text-ink-faint'>
                                 {t('Watching:')}{' '}
-                                <span className='text-ink-dim'>
-                                    {currentGame.spectators.map((s) => s.name).join(', ')}
-                                </span>
+                                {currentGame.spectators.map((spectator, index) => (
+                                    <span
+                                        key={spectator.name}
+                                        className='inline-flex items-center text-ink-dim'
+                                    >
+                                        {spectator.name}
+                                        {user && spectator.name !== user.username && (
+                                            <Button
+                                                isIconOnly
+                                                size='sm'
+                                                variant='ghost'
+                                                aria-label={t('Report {{name}}', {
+                                                    name: spectator.name
+                                                })}
+                                                className='h-6 w-6 min-w-6 text-ink-faint'
+                                                onPress={() =>
+                                                    setReportTarget({
+                                                        source: 'user',
+                                                        username: spectator.name
+                                                    })
+                                                }
+                                            >
+                                                <Icon icon={faFlag} />
+                                            </Button>
+                                        )}
+                                        {index < currentGame.spectators.length - 1 && ','}
+                                    </span>
+                                ))}
                             </p>
                         )}
                     </Group>

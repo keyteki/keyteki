@@ -363,8 +363,14 @@ describe('reports', function () {
             });
 
             expect(this.blocker.blockList).toEqual(['nicer', 'carol']);
-            expect(this.lobby.sockets.s2.send).toHaveBeenCalledWith('blocklistchanged');
-            expect(this.socket.send).not.toHaveBeenCalledWith('blocklistchanged');
+            expect(this.lobby.sockets.s2.send).toHaveBeenCalledWith('blockedplayerrenamed', {
+                from: 'rudename',
+                to: 'nicer'
+            });
+            expect(this.socket.send).not.toHaveBeenCalledWith(
+                'blockedplayerrenamed',
+                expect.anything()
+            );
             expect(this.socket.disconnect).not.toHaveBeenCalled();
         });
 
@@ -433,6 +439,38 @@ describe('reports', function () {
         });
     });
 
+    describe('syncChatBans', function () {
+        it('tells a reconnected node about bans that changed while it was away', async function () {
+            const lobby = Object.assign(Object.create(Lobby.prototype), {
+                userService: {
+                    getChatBans: vi.fn().mockResolvedValue(
+                        new Map([
+                            [1, true],
+                            [2, false],
+                            [3, false]
+                        ])
+                    )
+                },
+                router: { setChatBanned: vi.fn() }
+            });
+
+            await lobby.syncChatBans('node1', [
+                {
+                    players: {
+                        bob: { name: 'bob', user: { id: 1, chatBanned: false } },
+                        carol: { name: 'carol', user: { id: 2, chatBanned: true } }
+                    },
+                    spectators: { dan: { name: 'dan', user: { id: 3, chatBanned: false } } }
+                }
+            ]);
+
+            expect(lobby.router.setChatBanned.mock.calls).toEqual([
+                ['bob', true, 'node1'],
+                ['carol', false, 'node1']
+            ]);
+        });
+    });
+
     describe('canRename', function () {
         const moderator = { permissions: { canModerateChat: true } };
         const userManager = { permissions: { canManageUsers: true } };
@@ -452,6 +490,25 @@ describe('reports', function () {
     });
 
     describe('blocking', function () {
+        it("takes the blocker's game off the blocked player's list too", function () {
+            const alice = person('alice');
+            const bob = person('bob');
+            const game = new PendingGame(alice, { name: 'Friendly' });
+            game.newGame('a', alice, undefined, true);
+            const aliceSocket = { send: vi.fn() };
+            const bobSocket = { send: vi.fn() };
+            const lobby = Object.assign(Object.create(Lobby.prototype), {
+                users: { alice, bob },
+                socketsByName: { alice: aliceSocket, bob: bobSocket },
+                games: { [game.id]: game }
+            });
+
+            lobby.onBlocklistChanged({ username: 'alice', blockList: ['bob'] });
+
+            expect(bobSocket.send).toHaveBeenCalledWith('removegame', [game.getSummary()]);
+            expect(aliceSocket.send).toHaveBeenCalledWith('userleft', bob.getShortSummary());
+        });
+
         it('stops a user joining a game whose owner they blocked', function () {
             const owner = person('owner');
             const game = new PendingGame(owner, { name: 'Friendly' });

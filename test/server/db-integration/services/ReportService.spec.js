@@ -274,5 +274,19 @@ describe('ReportService', function () {
         it('should say when there is no such user', async function () {
             expect(await new UserService().setChatBanned('Nobody', true)).toBe(false);
         });
+
+        it('should look up who is banned from chat by account', async function () {
+            const userService = new UserService();
+            await userService.setChatBanned('Bob', true);
+
+            const bans = await userService.getChatBans([ids.alice, ids.bob]);
+
+            expect(bans).toEqual(
+                new Map([
+                    [ids.alice, false],
+                    [ids.bob, true]
+                ])
+            );
+        });
     });
 });

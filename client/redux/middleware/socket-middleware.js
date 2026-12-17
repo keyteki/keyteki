@@ -4,6 +4,7 @@ import * as jsondiffpatch from 'jsondiffpatch';
 
 import { gamesActions } from '../slices/gamesSlice';
 import { lobbyActions } from '../slices/lobbySlice';
+import { userActions } from '../slices/userSlice';
 import { adminActions } from '../slices/adminSlice';
 import {
     gameCloseRequested,
@@ -229,7 +230,8 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(api.util.invalidateTags([TAG_TYPES.REPORTS]));
         });
 
-        lobbySocket.on('blocklistchanged', () => {
+        lobbySocket.on('blockedplayerrenamed', (rename) => {
+            store.dispatch(userActions.blockedPlayerRenamed(rename));
             store.dispatch(api.util.invalidateTags([TAG_TYPES.BLOCKLIST]));
         });
 

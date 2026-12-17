@@ -200,8 +200,8 @@ class GameRouter extends EventEmitter {
         this.sendCommand(game.node.identity, 'REMOVESPECTATOR', { gameId: game.id, username });
     }
 
-    setChatBanned(username, chatBanned) {
-        this.sendCommand('allnodes', 'CHATBAN', { username, chatBanned });
+    setChatBanned(username, chatBanned, nodeName = 'allnodes') {
+        this.sendCommand(nodeName, 'CHATBAN', { username, chatBanned });
     }
 
     sendReportResult(nodeName, requestId, result) {
