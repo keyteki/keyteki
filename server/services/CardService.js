@@ -298,8 +298,26 @@ class CardService {
         const factory = new RedisClientFactory(this.configService);
         this.subscriber = factory.createClient();
         this.subscriber.connect().then(() => {
-            return this.subscriber.subscribe('carddata:updated', callback);
+            return Promise.all([
+                this.subscriber.subscribe('carddata:updated', callback),
+                this.subscriber.subscribe('carddata:missing', () => this.restoreRedisCards())
+            ]);
         });
+    }
+
+    async restoreRedisCards() {
+        try {
+            if (!this.cardCache) {
+                // A cold load writes the cards back to redis itself
+                await this.getAllCards();
+                return;
+            }
+
+            // NX so a newer copy written by fetchdata in the meantime isn't overwritten
+            await this.redis.set('cards', JSON.stringify(this.cardCache), { NX: true });
+        } catch (err) {
+            logger.error('Failed to restore cards to redis', err);
+        }
     }
 
     async shutdown() {

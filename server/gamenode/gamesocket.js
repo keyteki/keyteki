@@ -33,6 +33,7 @@ class GameSocket extends EventEmitter {
 
         this.hasCardData = false;
         this.isLoadingCards = false;
+        this.isCardReloadPending = false;
 
         this.subscriber
             .connect()
@@ -47,36 +48,27 @@ class GameSocket extends EventEmitter {
                 ]);
             })
             .then(() => {
+                // Subscribed first so an update published during the first read isn't missed
+                this.loadCards();
                 this.onConnect('allnodes');
             });
 
         this.publisher.connect();
         this.redis.connect();
-        this.loadCards();
     }
 
     async loadCards() {
         if (this.isLoadingCards) {
+            this.isCardReloadPending = true;
             return;
         }
 
         this.isLoadingCards = true;
 
-        for (;;) {
-            try {
-                const cards = await this.redis.get('cards');
-                if (cards) {
-                    this.emit('onCardData', JSON.parse(cards));
-                    break;
-                }
-
-                logger.error('No cards found in redis, retrying');
-            } catch (err) {
-                logger.error('Error loading cards from redis, retrying', err);
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, CardRetryDelay));
-        }
+        do {
+            this.isCardReloadPending = false;
+            await this.readCardsUntilFound();
+        } while (this.isCardReloadPending);
 
         this.isLoadingCards = false;
 
@@ -84,6 +76,25 @@ class GameSocket extends EventEmitter {
             this.hasCardData = true;
             logger.info('Card data loaded');
             this.emit('onGameSync', this.onGameSync.bind(this));
+        }
+    }
+
+    async readCardsUntilFound() {
+        for (;;) {
+            try {
+                const cards = await this.redis.get('cards');
+                if (cards) {
+                    this.emit('onCardData', JSON.parse(cards));
+                    return;
+                }
+
+                logger.error('No cards found in redis, asking the lobby to restore them');
+                this.publisher.publish('carddata:missing', '');
+            } catch (err) {
+                logger.error('Error loading cards from redis, retrying', err);
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, CardRetryDelay));
         }
     }
 
