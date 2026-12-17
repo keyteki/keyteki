@@ -28,6 +28,18 @@ spec:
                 deployTime: {{ .Values.deployTime | default "0" | quote }}
         spec:
             terminationGracePeriodSeconds: 7200
+            # NOAUTH means Redis is up and only wants a password, so this needs no secrets
+            initContainers:
+                - name: wait-for-redis
+                  image: redis:7
+                  imagePullPolicy: IfNotPresent
+                  command:
+                      - sh
+                      - -c
+                      - |
+                          until timeout 3 redis-cli -h redis.shared-services.svc.cluster.local ping 2>&1 | grep -qE 'PONG|NOAUTH'; do
+                              echo 'Waiting for redis...'; sleep 2
+                          done
             containers:
                 - name: keyteki-node
                   image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}'

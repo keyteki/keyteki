@@ -19,9 +19,6 @@ class GameRouter extends EventEmitter {
         this.subscriber = factory.createClient();
         this.publisher = factory.createClient();
 
-        this.subscriber.on('error', this.onError);
-        this.publisher.on('error', this.onError);
-
         this.subscriber
             .connect()
             .then(() => {
@@ -209,13 +206,6 @@ class GameRouter extends EventEmitter {
     }
 
     // Events
-    /**
-     * @param {Error} err
-     */
-    onError(err) {
-        logger.error('Redis error: ', err);
-    }
-
     /**
      * @param {string} channel
      * @param {string} msg

@@ -1,4 +1,5 @@
 const redis = require('redis');
+const logger = require('../log.js');
 
 class RedisClientFactory {
     constructor(configService) {
@@ -13,6 +14,9 @@ class RedisClientFactory {
             // node-redis 6 rejects queued commands after 5s; keep them queued until Redis is back
             commandOptions: { timeout: undefined }
         });
+
+        // node-redis only keeps retrying a failed connection if something is listening for 'error'
+        client.on('error', (err) => logger.error('Redis error: ', err));
 
         return this.wrapClient(client);
     }

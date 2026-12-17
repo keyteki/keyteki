@@ -101,7 +101,8 @@ class HealthServer {
     }
 
     handleReady(res) {
-        const isReady = !this.isDraining;
+        const hasCardData = !!this.gameServer?.gameSocket?.hasCardData;
+        const isReady = hasCardData && !this.isDraining;
         const statusCode = isReady ? 200 : 503;
 
         res.writeHead(statusCode, { 'Content-Type': 'application/json' });
@@ -109,6 +110,7 @@ class HealthServer {
             JSON.stringify({
                 ready: isReady,
                 draining: this.isDraining,
+                hasCardData: hasCardData,
                 numGames: this.getNumGames()
             })
         );
