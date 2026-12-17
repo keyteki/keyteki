@@ -251,6 +251,8 @@ class GameRouter extends EventEmitter {
                 this.workers[identity] = {
                     identity: identity,
                     numGames: 0,
+                    // A node says hello again whenever it resyncs, which mustn't undo an admin's disable
+                    disabled: !!this.workers[identity]?.disabled,
                     ...message.arg
                 };
                 worker = this.workers[identity];
