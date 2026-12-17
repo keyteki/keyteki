@@ -1,5 +1,7 @@
-{{- $redisUrl := urlParse (.Values.nodeConfig.redisUrl | default "redis://redis.shared-services.svc.cluster.local:6379") }}
-{{- $redisHost := split ":" $redisUrl.host }}
+{{- /* Not urlParse: Go rejects passwords that node-redis accepts. Takes host:port after the last @. */}}
+{{- $redisUrl := .Values.nodeConfig.redisUrl | default "redis://redis.shared-services.svc.cluster.local:6379" }}
+{{- $redisHostPort := regexReplaceAll "/.*$" (regexReplaceAll "^.*@" (regexReplaceAll "^[a-z]+://" $redisUrl "") "") "" }}
+{{- $redisHost := split ":" $redisHostPort }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
