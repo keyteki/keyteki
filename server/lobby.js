@@ -1423,11 +1423,18 @@ class Lobby {
             ...Object.values(this.users),
             ...Object.values(this.sockets).map((socket) => socket.user)
         ]);
+        const blockers = new Set();
         for (const user of users) {
             if (user?.blockList.includes(oldEntry)) {
                 user.blockList = user.blockList.map((entry) =>
                     entry === oldEntry ? newEntry : entry
                 );
+                blockers.add(user.username);
+            }
+        }
+        for (const socket of Object.values(this.sockets)) {
+            if (blockers.has(socket.user?.username)) {
+                socket.send('blocklistchanged');
             }
         }
 

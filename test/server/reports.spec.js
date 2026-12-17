@@ -339,7 +339,10 @@ describe('reports', function () {
             this.socket = { user: this.renamed, send: vi.fn(), disconnect: vi.fn() };
             this.lobby = Object.assign(Object.create(Lobby.prototype), {
                 users: { alice: this.blocker, RudeName: this.renamed },
-                sockets: { s1: this.socket, s2: { user: this.blocker, disconnect: vi.fn() } },
+                sockets: {
+                    s1: this.socket,
+                    s2: { user: this.blocker, send: vi.fn(), disconnect: vi.fn() }
+                },
                 games: { [this.game.id]: this.game },
                 broadcastGameMessage: vi.fn(),
                 sendGameState: vi.fn(),
@@ -360,6 +363,8 @@ describe('reports', function () {
             });
 
             expect(this.blocker.blockList).toEqual(['nicer', 'carol']);
+            expect(this.lobby.sockets.s2.send).toHaveBeenCalledWith('blocklistchanged');
+            expect(this.socket.send).not.toHaveBeenCalledWith('blocklistchanged');
             expect(this.socket.disconnect).not.toHaveBeenCalled();
         });
 

@@ -229,6 +229,10 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(api.util.invalidateTags([TAG_TYPES.REPORTS]));
         });
 
+        lobbySocket.on('blocklistchanged', () => {
+            store.dispatch(api.util.invalidateTags([TAG_TYPES.BLOCKLIST]));
+        });
+
         lobbySocket.on('renamed', (username) => {
             store.dispatch(authActions.clearAuthTokens({ renamedTo: username }));
         });
