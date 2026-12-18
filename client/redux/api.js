@@ -648,14 +648,15 @@ export const api = createApi({
             invalidatesTags: [TAG_TYPES.REPORTS]
         }),
         warnFromReport: builder.mutation({
-            query: ({ id, term, message, note }) => ({
+            query: ({ id, term, message, note, deleteMessage }) => ({
                 url: `/reports/${id}/warn`,
                 method: 'POST',
-                body: { term, message, note }
+                body: { term, message, note, deleteMessage }
             }),
             invalidatesTags: [TAG_TYPES.REPORTS]
         }),
         getPendingWarning: builder.query({
+            // Keyed by user ID, which the request doesn't need, so accounts never share a result
             query: () => '/warnings/pending',
             providesTags: [TAG_TYPES.WARNINGS]
         }),

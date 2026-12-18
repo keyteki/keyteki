@@ -25,7 +25,10 @@ const ReportColumns = `r."Id"::text AS "id", r."Source" AS "source", r."Referenc
         WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id") AS "otherReporters",
     (SELECT count(*)::int FROM "Warnings" w WHERE w."UserId" = r."ReportedUserId") AS "warnings",
     (SELECT max(w."CreatedAt") FROM "Warnings" w WHERE w."UserId" = r."ReportedUserId") AS "lastWarnedAt",
-    (SELECT w."Term" FROM "Warnings" w WHERE w."ReportId" = r."Id" ORDER BY w."Id" DESC LIMIT 1) AS "warningTerm"`;
+    (SELECT w."Term" FROM "Warnings" w
+        -- Only a warning given as the report was closed, not one from before it was reopened
+        WHERE w."ReportId" = r."Id" AND r."Status" = 'actioned' AND w."CreatedAt" = r."HandledAt"
+        ORDER BY w."Id" DESC LIMIT 1) AS "warningTerm"`;
 
 const ReportJoins = `JOIN "Users" reporter ON reporter."Id" = r."ReporterId"
     JOIN "Users" reported ON reported."Id" = r."ReportedUserId"

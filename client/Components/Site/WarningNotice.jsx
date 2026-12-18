@@ -13,10 +13,10 @@ const ReadablePaths = ['/terms', '/privacy', '/logout'];
 
 const termKey = (term) => (term === 'accounts' ? 'terms.accounts' : `terms.notallowed.${term}`);
 
-const WarningNotice = () => {
+const WarningNotice = ({ userId }) => {
     const { t } = useTranslation();
     const location = useLocation();
-    const { data } = useGetPendingWarningQuery();
+    const { data } = useGetPendingWarningQuery(userId, { refetchOnMountOrArgChange: true });
     const [acknowledgeWarning, { isLoading }] = useAcknowledgeWarningMutation();
     const warning = data?.warning;
 

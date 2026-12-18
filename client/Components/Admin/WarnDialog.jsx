@@ -28,7 +28,7 @@ const TermForReason = {
 
 const MaxMessageLength = 500;
 
-const WarnDialog = ({ report, note, onClose }) => {
+const WarnDialog = ({ report, note, deleteMessage, onClose }) => {
     const [term, setTerm] = useState(TermForReason[report.reason] ?? null);
     const [message, setMessage] = useState('');
     const [error, setError] = useState();
@@ -36,7 +36,7 @@ const WarnDialog = ({ report, note, onClose }) => {
 
     const warn = async () => {
         try {
-            await warnFromReport({ id: report.id, term, message, note }).unwrap();
+            await warnFromReport({ id: report.id, term, message, note, deleteMessage }).unwrap();
             toast.success(`${report.reportedUser} has been warned`);
             onClose();
         } catch (err) {

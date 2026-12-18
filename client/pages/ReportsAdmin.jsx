@@ -290,7 +290,12 @@ const ReportRow = ({ report, canManageUsers }) => {
                 )}
             </div>
             {isWarning && (
-                <WarnDialog report={report} note={note} onClose={() => setIsWarning(false)} />
+                <WarnDialog
+                    report={report}
+                    note={note}
+                    deleteMessage={canDeleteMessage && deleteMessage}
+                    onClose={() => setIsWarning(false)}
+                />
             )}
             {isRenaming && (
                 <RenameDialog username={report.reportedUser} onClose={() => setIsRenaming(false)} />

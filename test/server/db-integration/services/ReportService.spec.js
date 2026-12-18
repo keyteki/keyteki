@@ -330,6 +330,19 @@ describe('ReportService', function () {
             expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
         });
 
+        it('should not say a report was warned once it is reopened and closed another way', async function () {
+            const { id } = await service.createReport(report());
+            await service.warnFromReport(id, warning, moderator(), daysAgo(1));
+            await service.resolveReport(id, { status: 'open', note: null }, moderator());
+            expect((await service.getReport(id)).warningTerm).toBeNull();
+
+            await service.resolveReport(id, { status: 'actioned', note: null }, moderator(), now);
+
+            expect(await service.getReport(id)).toEqual(
+                expect.objectContaining({ status: 'actioned', warningTerm: null, warnings: 1 })
+            );
+        });
+
         it('should show warnings oldest first until each is acknowledged by its player', async function () {
             const first = await service.createReport(report());
             const second = await service.createReport(report({ reference: '2' }));
