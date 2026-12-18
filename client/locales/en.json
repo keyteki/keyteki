@@ -1453,5 +1453,11 @@
     "termsnotice.reporting": "Use the flag beside a message or player to report them, and block anyone you don't want to hear from.",
     "termsnotice.moderation": "Moderators can remove messages, stop players chatting and close accounts that break these rules.",
     "termsnotice.read": "Please read the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "A moderator changed your username to {{name}}. Please log in again."
+    "A moderator changed your username to {{name}}. Please log in again.": "A moderator changed your username to {{name}}. Please log in again.",
+    "warningnotice.title": "A warning from the moderators",
+    "warningnotice.intro": "A moderator has warned you for breaking this part of our terms of use:",
+    "warningnotice.message": "They added:",
+    "warningnotice.next": "Please read the <terms>terms of use</terms> again. If it happens again, you may be stopped from chatting or your account may be closed.",
+    "I understand": "I understand",
+    "privacy.warnings": "If a moderator warns you, we keep the warning, which part of the terms it was for and any message with it for a year, so that moderators can see it if you are reported again."
 }

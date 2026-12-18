@@ -230,6 +230,10 @@ export const socketMiddleware = (store) => (next) => (action) => {
             store.dispatch(api.util.invalidateTags([TAG_TYPES.REPORTS]));
         });
 
+        lobbySocket.on('warned', () => {
+            store.dispatch(api.util.invalidateTags([TAG_TYPES.WARNINGS]));
+        });
+
         lobbySocket.on('blockedplayerrenamed', (rename) => {
             store.dispatch(userActions.blockedPlayerRenamed(rename));
             store.dispatch(api.util.invalidateTags([TAG_TYPES.BLOCKLIST]));

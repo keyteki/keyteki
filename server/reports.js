@@ -11,9 +11,12 @@ const ReportReasons = [
     'other'
 ];
 const ReportStatuses = ['open', 'actioned', 'dismissed'];
+// Must stay in step with the check on "Warnings" in the warnings migration, and name terms.* keys in the client
+const WarningTerms = ['harassment', 'hate', 'sexual', 'selfharm', 'spam', 'illegal', 'accounts'];
 
 const MaxDetailsLength = 1000;
 const MaxNoteLength = 1000;
+const MaxWarningMessageLength = 500;
 const MaxUsernameLength = 50;
 
 const ReportErrors = {
@@ -49,6 +52,24 @@ function parseResolution(body) {
     }
 
     return { resolution: { status: body.status, note: note || null } };
+}
+
+function parseWarning(body) {
+    if (!body || !WarningTerms.includes(body.term)) {
+        return { error: 'Choose the term that was broken' };
+    }
+
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (message.length > MaxWarningMessageLength) {
+        return { error: `Messages can be at most ${MaxWarningMessageLength} characters` };
+    }
+
+    const { resolution, error } = parseResolution({ status: 'actioned', note: body.note });
+    if (error) {
+        return { error };
+    }
+
+    return { warning: { term: body.term, message: message || null, note: resolution.note } };
 }
 
 /**
@@ -103,9 +124,11 @@ module.exports = {
     ReportSources,
     ReportReasons,
     ReportStatuses,
+    WarningTerms,
     ReportErrors,
     parseReport,
     parseResolution,
+    parseWarning,
     chatReportTarget,
     userReportTarget,
     reportResult

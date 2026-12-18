@@ -6,6 +6,7 @@ const DailyReportLimit = 10;
 const DayMs = 24 * 60 * 60 * 1000;
 const DismissedRetentionDays = 183;
 const ActionedRetentionDays = 365;
+const WarningRetentionDays = 365;
 const UniqueViolation = '23505';
 // Any number, as long as nothing else takes advisory locks under it
 const ReportLimitLock = 5361;
@@ -15,7 +16,21 @@ const ReportColumns = `r."Id"::text AS "id", r."Source" AS "source", r."Referenc
     r."Status" AS "status", r."CreatedAt" AS "createdAt", r."HandledAt" AS "handledAt",
     r."ModeratorNote" AS "moderatorNote", reporter."Username" AS "reporter",
     reported."Username" AS "reportedUser", reported."ChatBanned" AS "reportedUserChatBanned",
-    reported."Disabled" AS "reportedUserDisabled", handler."Username" AS "handledBy"`;
+    reported."Disabled" AS "reportedUserDisabled", handler."Username" AS "handledBy",
+    (SELECT count(*)::int FROM "Reports" o
+        WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id") AS "otherReports",
+    (SELECT count(*)::int FROM "Reports" o
+        WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id" AND o."Status" = 'actioned') AS "otherReportsActioned",
+    (SELECT count(DISTINCT o."ReporterId")::int FROM "Reports" o
+        WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id") AS "otherReporters",
+    (SELECT count(*)::int FROM "Warnings" w
+        WHERE w."UserId" = r."ReportedUserId" AND w."ReportId" IS DISTINCT FROM r."Id") AS "otherWarnings",
+    (SELECT max(w."CreatedAt") FROM "Warnings" w
+        WHERE w."UserId" = r."ReportedUserId" AND w."ReportId" IS DISTINCT FROM r."Id") AS "lastWarnedAt",
+    (SELECT w."Term" FROM "Warnings" w
+        -- Only a warning given as the report was closed, not one from before it was reopened
+        WHERE w."ReportId" = r."Id" AND r."Status" = 'actioned' AND w."CreatedAt" = r."HandledAt"
+        ORDER BY w."Id" DESC LIMIT 1) AS "warningTerm"`;
 
 const ReportJoins = `JOIN "Users" reporter ON reporter."Id" = r."ReporterId"
     JOIN "Users" reported ON reported."Id" = r."ReportedUserId"
@@ -137,13 +152,40 @@ class ReportService extends EventEmitter {
 
     async resolveReport(id, { status, note }, moderator, now = new Date()) {
         const open = status === 'open';
-        let rows;
+        let result;
         try {
-            rows = await this.db.query(
-                `UPDATE "Reports" SET "Status" = $2, "ModeratorNote" = $3, "HandledById" = $4, "HandledAt" = $5
-                WHERE "Id" = $1 RETURNING "Id"`,
-                [id, status, note, open ? null : moderator.id, open ? null : now]
-            );
+            result = await this.db.transaction(async (client) => {
+                // Only an open report can be closed and only a closed one reopened, so two moderators can't undo each other
+                const rows = await this.db.queryTran(
+                    client,
+                    `UPDATE "Reports" SET "Status" = $2, "ModeratorNote" = $3, "HandledById" = $4, "HandledAt" = $5
+                    WHERE "Id" = $1 AND ("Status" = 'open') = $6 RETURNING "ReportedUserId"`,
+                    [id, status, note, open ? null : moderator.id, open ? null : now, !open]
+                );
+                if (rows.length === 0) {
+                    const existing = await this.db.queryTran(
+                        client,
+                        'SELECT 1 FROM "Reports" WHERE "Id" = $1',
+                        [id]
+                    );
+
+                    return existing.length > 0 ? { error: 'changed' } : {};
+                }
+                if (!open) {
+                    return { found: true };
+                }
+
+                const withdrawn = await this.db.queryTran(
+                    client,
+                    'DELETE FROM "Warnings" WHERE "ReportId" = $1 AND "AcknowledgedAt" IS NULL RETURNING "Id"',
+                    [id]
+                );
+
+                return {
+                    found: true,
+                    withdrawnFrom: withdrawn.length > 0 && rows[0].ReportedUserId
+                };
+            });
         } catch (err) {
             if (err.code === UniqueViolation) {
                 return { error: 'alreadyopen' };
@@ -151,13 +193,91 @@ class ReportService extends EventEmitter {
 
             throw err;
         }
-        if (rows.length === 0) {
+        if (result.error) {
+            return { error: result.error };
+        }
+        if (!result.found) {
             return undefined;
         }
 
         this.emit('reportsChanged');
+        if (result.withdrawnFrom) {
+            this.emit('warningsChanged', result.withdrawnFrom);
+        }
 
         return { report: await this.getReport(id) };
+    }
+
+    /**
+     * @returns {Promise<{ report?: object, error?: 'notopen' | 'alreadywarned' } | undefined>}
+     */
+    async warnFromReport(id, { term, message, note }, moderator, now = new Date()) {
+        const result = await this.db.transaction(async (client) => {
+            const rows = await this.db.queryTran(
+                client,
+                'SELECT "ReportedUserId", "Status" FROM "Reports" WHERE "Id" = $1 FOR UPDATE',
+                [id]
+            );
+            if (rows.length === 0) {
+                return undefined;
+            }
+            if (rows[0].Status !== 'open') {
+                return { error: 'notopen' };
+            }
+
+            const given = await this.db.queryTran(
+                client,
+                'SELECT 1 FROM "Warnings" WHERE "ReportId" = $1',
+                [id]
+            );
+            if (given.length > 0) {
+                return { error: 'alreadywarned' };
+            }
+
+            await this.db.queryTran(
+                client,
+                `INSERT INTO "Warnings" ("UserId", "ReportId", "Term", "Message", "IssuedById", "CreatedAt")
+                VALUES ($1, $2, $3, $4, $5, $6)`,
+                [rows[0].ReportedUserId, id, term, message, moderator.id, now]
+            );
+            await this.db.queryTran(
+                client,
+                `UPDATE "Reports" SET "Status" = 'actioned', "ModeratorNote" = $2, "HandledById" = $3, "HandledAt" = $4
+                WHERE "Id" = $1`,
+                [id, note, moderator.id, now]
+            );
+
+            return { userId: rows[0].ReportedUserId };
+        });
+        if (!result?.userId) {
+            return result;
+        }
+
+        this.emit('reportsChanged');
+        this.emit('warningsChanged', result.userId);
+
+        return { report: await this.getReport(id) };
+    }
+
+    async getPendingWarning(userId) {
+        const rows = await this.db.query(
+            `SELECT "Id"::text AS "id", "Term" AS "term", "Message" AS "message", "CreatedAt" AS "createdAt"
+            FROM "Warnings" WHERE "UserId" = $1 AND "AcknowledgedAt" IS NULL
+            ORDER BY "CreatedAt", "Id" LIMIT 1`,
+            [userId]
+        );
+
+        return rows[0];
+    }
+
+    async acknowledgeWarning(id, userId, now = new Date()) {
+        const rows = await this.db.query(
+            `UPDATE "Warnings" SET "AcknowledgedAt" = $3
+            WHERE "Id" = $1 AND "UserId" = $2 AND "AcknowledgedAt" IS NULL RETURNING "Id"`,
+            [id, userId, now]
+        );
+
+        return rows.length > 0;
     }
 
     async countOpen() {
@@ -176,8 +296,12 @@ class ReportService extends EventEmitter {
             RETURNING "Id"`,
             [before(DismissedRetentionDays), before(ActionedRetentionDays)]
         );
+        const warnings = await this.db.query(
+            'DELETE FROM "Warnings" WHERE "CreatedAt" < $1 RETURNING "Id"',
+            [before(WarningRetentionDays)]
+        );
 
-        return rows.length;
+        return rows.length + warnings.length;
     }
 }
 

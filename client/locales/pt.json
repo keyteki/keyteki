@@ -1405,5 +1405,11 @@
     "termsnotice.reporting": "Use a bandeira ao lado de uma mensagem ou jogador para denunciá-lo e bloqueie quem você não quiser ler.",
     "termsnotice.moderation": "Os moderadores podem remover mensagens, impedir um jogador de conversar e encerrar contas que violem estas regras.",
     "termsnotice.read": "Leia os <terms>termos de uso</terms> e a <privacy>política de privacidade</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Um moderador mudou seu nome de usuário para {{name}}. Faça login novamente."
+    "A moderator changed your username to {{name}}. Please log in again.": "Um moderador mudou seu nome de usuário para {{name}}. Faça login novamente.",
+    "warningnotice.title": "Um aviso dos moderadores",
+    "warningnotice.intro": "Um moderador avisou-te por violares esta parte dos nossos termos de uso:",
+    "warningnotice.message": "Acrescentou:",
+    "warningnotice.next": "Lê novamente os <terms>termos de uso</terms>. Se voltar a acontecer, poderás ficar impedido de usar o chat ou a tua conta poderá ser encerrada.",
+    "I understand": "Compreendo",
+    "privacy.warnings": "Se um moderador te avisar, guardamos o aviso, a parte dos termos a que se refere e qualquer mensagem durante um ano, para que os moderadores o possam ver se fores denunciado novamente."
 }

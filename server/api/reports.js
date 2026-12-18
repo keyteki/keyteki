@@ -4,7 +4,7 @@ const ConfigService = require('../services/ConfigService');
 const EmailService = require('../services/EmailService');
 const ServiceFactory = require('../services/ServiceFactory');
 const UserService = require('../services/UserService');
-const { ReportStatuses, parseResolution } = require('../reports');
+const { ReportStatuses, parseResolution, parseWarning } = require('../reports');
 const { validateUserName } = require('../usernames');
 const logger = require('../log');
 const { wrapAsync } = require('../util');
@@ -60,6 +60,21 @@ module.exports.init = function (server, options = {}) {
     const configService = options.configService || new ConfigService();
     const emailService = options.emailService || new EmailService(configService);
 
+    // The report is already closed by now, so a failure is reported back rather than thrown
+    async function removeReportedMessage(report, moderator) {
+        if (report.source !== 'lobby') {
+            return {};
+        }
+
+        try {
+            await messageService.removeMessage(Number(report.reference), moderator);
+            return { report: await reportService.getReport(report.id) };
+        } catch (err) {
+            logger.error('Failed to remove a reported lobby message', err);
+            return { report, messageNotRemoved: true };
+        }
+    }
+
     server.get(
         '/api/reports',
         authenticate,
@@ -102,15 +117,6 @@ module.exports.init = function (server, options = {}) {
                 return res.status(400).send({ success: false, message: error });
             }
 
-            const existing = await reportService.getReport(req.params.id);
-            if (!existing) {
-                return res.status(404).send({ success: false, message: 'Report not found' });
-            }
-
-            if (req.body.deleteMessage === true && existing.source === 'lobby') {
-                await messageService.removeMessage(Number(existing.reference), req.user);
-            }
-
             const result = await reportService.resolveReport(req.params.id, resolution, req.user);
             if (!result) {
                 return res.status(404).send({ success: false, message: 'Report not found' });
@@ -119,11 +125,79 @@ module.exports.init = function (server, options = {}) {
                 return res.status(409).send({
                     success: false,
                     message:
-                        'The same player has an open report about this already, so this one cannot be reopened'
+                        result.error === 'changed'
+                            ? 'Another moderator has already dealt with this report'
+                            : 'The same player has an open report about this already, so this one cannot be reopened'
                 });
             }
 
-            res.send({ success: true, report: result.report });
+            const removal =
+                req.body.deleteMessage === true && resolution.status === 'actioned'
+                    ? await removeReportedMessage(result.report, req.user)
+                    : {};
+
+            res.send({ success: true, report: result.report, ...removal });
+        })
+    );
+
+    server.post(
+        '/api/reports/:id/warn',
+        authenticate,
+        requireModerator,
+        requireReportId,
+        wrapAsync(async (req, res) => {
+            const { warning, error } = parseWarning(req.body);
+            if (error) {
+                return res.status(400).send({ success: false, message: error });
+            }
+
+            const result = await reportService.warnFromReport(req.params.id, warning, req.user);
+            if (!result) {
+                return res.status(404).send({ success: false, message: 'Report not found' });
+            }
+            if (result.error) {
+                return res.status(409).send({
+                    success: false,
+                    message:
+                        result.error === 'alreadywarned'
+                            ? 'The player has already been warned about this report'
+                            : 'This report has already been closed, reopen it to warn the player'
+                });
+            }
+
+            logger.info(`${req.user.username} warned ${result.report.reportedUser}`);
+
+            const removal =
+                req.body.deleteMessage === true
+                    ? await removeReportedMessage(result.report, req.user)
+                    : {};
+
+            res.send({ success: true, report: result.report, ...removal });
+        })
+    );
+
+    server.get(
+        '/api/warnings/pending',
+        authenticate,
+        wrapAsync(async (req, res) => {
+            res.send({
+                success: true,
+                warning: (await reportService.getPendingWarning(req.user.id)) ?? null
+            });
+        })
+    );
+
+    server.post(
+        '/api/warnings/:id/acknowledge',
+        authenticate,
+        wrapAsync(async (req, res) => {
+            if (!IdPattern.test(req.params.id)) {
+                return res.status(404).send({ success: false, message: 'Warning not found' });
+            }
+
+            await reportService.acknowledgeWarning(req.params.id, req.user.id);
+
+            res.send({ success: true });
         })
     );
 

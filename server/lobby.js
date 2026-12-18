@@ -44,6 +44,7 @@ class Lobby {
         this.userService.on('onChatBanChanged', this.onChatBanChanged.bind(this));
         this.userService.on('onUserRenamed', this.onUserRenamed.bind(this));
         this.reportService.on('reportsChanged', () => this.broadcastReportCount());
+        this.reportService.on('warningsChanged', this.onWarningsChanged.bind(this));
 
         this.io =
             options.io ||
@@ -459,6 +460,7 @@ class Lobby {
 
         this.broadcastGameList(socket);
         this.sendReportCount(socket);
+        this.sendPendingWarning(socket);
 
         const game = this.findGameForUser(user.username);
         if (game && game.started) {
@@ -1385,10 +1387,29 @@ class Lobby {
         try {
             const purged = await this.reportService.purgeOldReports();
             if (purged > 0) {
-                logger.info(`Deleted ${purged} reports past their retention period`);
+                logger.info(`Deleted ${purged} reports and warnings past their retention period`);
             }
         } catch (err) {
             logger.error('Failed to delete old reports', err);
+        }
+    }
+
+    // A warning given while this socket was away or logging in had no socket to be sent to
+    async sendPendingWarning(socket) {
+        try {
+            if (await this.reportService.getPendingWarning(socket.user.id)) {
+                socket.send('warned');
+            }
+        } catch (err) {
+            logger.error('Failed to look up pending warnings', err);
+        }
+    }
+
+    onWarningsChanged(userId) {
+        for (const socket of Object.values(this.sockets)) {
+            if (socket.user?.id === userId) {
+                socket.send('warned');
+            }
         }
     }
 

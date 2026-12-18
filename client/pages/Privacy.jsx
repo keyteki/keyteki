@@ -102,6 +102,13 @@ const Privacy = () => {
                             a year after they act on them.
                         </Trans>
                     </p>
+                    <p>
+                        <Trans i18nKey='privacy.warnings'>
+                            If a moderator warns you, we keep the warning, which part of the terms
+                            it was for and any message with it for a year, so that moderators can
+                            see it if you are reported again.
+                        </Trans>
+                    </p>
                 </div>
             </Frame>
         </Page>

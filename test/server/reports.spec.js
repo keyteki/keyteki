@@ -10,6 +10,7 @@ const {
     chatReportTarget,
     parseReport,
     parseResolution,
+    parseWarning,
     userReportTarget
 } = require('../../server/reports');
 
@@ -53,6 +54,29 @@ describe('reports', function () {
 
         it('needs a known status', function () {
             expect(parseResolution({ status: 'closed' }).error).toMatch(/status/);
+        });
+    });
+
+    describe('parseWarning', function () {
+        it('reads a term, a message and a note', function () {
+            expect(
+                parseWarning({ term: 'harassment', message: ' Keep it civil ', note: ' first ' })
+            ).toEqual({ warning: { term: 'harassment', message: 'Keep it civil', note: 'first' } });
+        });
+
+        it('stores no message or note when none are given', function () {
+            expect(parseWarning({ term: 'spam' })).toEqual({
+                warning: { term: 'spam', message: null, note: null }
+            });
+        });
+
+        it('needs a known term', function () {
+            expect(parseWarning({ term: 'rudeness' }).error).toMatch(/term/);
+            expect(parseWarning(undefined).error).toMatch(/term/);
+        });
+
+        it('limits how long the message is', function () {
+            expect(parseWarning({ term: 'spam', message: 'x'.repeat(501) }).error).toMatch(/500/);
         });
     });
 

@@ -13,6 +13,7 @@ import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import { TextAreaField } from '../Components/Site/Field';
 import { ReportReasons } from '../Components/Reports/ReportDialog';
 import RenameDialog from '../Components/Admin/RenameDialog';
+import WarnDialog, { MessageNotRemoved, WarningTerms } from '../Components/Admin/WarnDialog';
 import {
     useGetReportsQuery,
     useResolveReportMutation,
@@ -28,6 +29,26 @@ const Statuses = [
 const ReasonLabels = Object.fromEntries(
     ReportReasons.map((reason) => [reason.value, reason.label])
 );
+
+const TermLabels = Object.fromEntries(WarningTerms.map((term) => [term.id, term.label]));
+
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+const historyLabel = (report) => {
+    const parts = [];
+    if (report.otherReports > 0) {
+        parts.push(
+            `${plural(report.otherReports, 'other report')} from ${plural(report.otherReporters, 'player')}, ${report.otherReportsActioned} actioned`
+        );
+    }
+    if (report.otherWarnings > 0) {
+        parts.push(
+            `${plural(report.otherWarnings, 'other warning')}, the last ${moment(report.lastWarnedAt).fromNow()}`
+        );
+    }
+
+    return parts.length > 0 ? parts.join(' · ') : 'No other reports or warnings';
+};
 
 const sourceLabel = (report) => {
     const gameName = report.snapshot?.gameName;
@@ -100,19 +121,23 @@ const ReportRow = ({ report, canManageUsers }) => {
     const [resolveReport, { isLoading: isResolving, originalArgs }] = useResolveReportMutation();
     const [setChatBanned, { isLoading: isBanning }] = useSetChatBannedMutation();
     const [isRenaming, setIsRenaming] = useState(false);
+    const [isWarning, setIsWarning] = useState(false);
     const isOpen = report.status === 'open';
     const reportedMessage = report.snapshot.messages?.find((message) => message.reported);
     const canDeleteMessage = isOpen && report.source === 'lobby' && !reportedMessage?.deleted;
 
     const resolve = async (status) => {
         try {
-            await resolveReport({
+            const result = await resolveReport({
                 id: report.id,
                 status,
                 note,
                 deleteMessage: canDeleteMessage && status === 'actioned' && deleteMessage
             }).unwrap();
             toast.success(status === 'open' ? 'Report reopened' : 'Report closed');
+            if (result.messageNotRemoved) {
+                toast.warning(MessageNotRemoved);
+            }
         } catch (err) {
             toast.danger(err?.data?.message || 'The report could not be saved. Try again later.');
         }
@@ -153,6 +178,7 @@ const ReportRow = ({ report, canManageUsers }) => {
                 {report.reportedUserChatBanned && <Tag tone='warning'>Banned from chat</Tag>}
                 {report.reportedUserDisabled && <Tag tone='danger'>Account disabled</Tag>}
             </p>
+            <p className='text-xs text-ink-faint'>{historyLabel(report)}</p>
             {report.details && (
                 <blockquote className='border-l-2 border-gold-hair px-3 text-sm text-ink wrap-anywhere'>
                     {report.details}
@@ -184,7 +210,11 @@ const ReportRow = ({ report, canManageUsers }) => {
                 </div>
             ) : (
                 <p className='text-sm text-ink-dim'>
-                    {report.status === 'actioned' ? 'Actioned' : 'Dismissed'}
+                    {report.status === 'dismissed'
+                        ? 'Dismissed'
+                        : report.warningTerm
+                          ? `Warned for ${TermLabels[report.warningTerm]?.toLowerCase()}`
+                          : 'Actioned'}
                     {report.handledBy && ` by ${report.handledBy}`}
                     {report.handledAt && ` ${moment(report.handledAt).fromNow()}`}
                     {report.moderatorNote && (
@@ -213,6 +243,14 @@ const ReportRow = ({ report, canManageUsers }) => {
                         >
                             Dismiss
                         </PendingButton>
+                        <Button
+                            size='sm'
+                            variant='secondary'
+                            isDisabled={isResolving}
+                            onPress={() => setIsWarning(true)}
+                        >
+                            Warn {report.reportedUser}
+                        </Button>
                     </>
                 ) : (
                     <PendingButton
@@ -254,6 +292,14 @@ const ReportRow = ({ report, canManageUsers }) => {
                     </Button>
                 )}
             </div>
+            {isWarning && (
+                <WarnDialog
+                    report={report}
+                    note={note}
+                    deleteMessage={canDeleteMessage && deleteMessage}
+                    onClose={() => setIsWarning(false)}
+                />
+            )}
             {isRenaming && (
                 <RenameDialog username={report.reportedUser} onClose={() => setIsRenaming(false)} />
             )}

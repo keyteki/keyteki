@@ -1428,5 +1428,11 @@
     "termsnotice.reporting": "使用消息或玩家旁的旗帜举报他们，并屏蔽你不想看到的人。",
     "termsnotice.moderation": "管理员可以删除消息、禁止玩家聊天，并关闭违反这些规则的账户。",
     "termsnotice.read": "请阅读<terms>使用条款</terms>和<privacy>隐私政策</privacy>。",
-    "A moderator changed your username to {{name}}. Please log in again.": "管理员已将你的用户名改为 {{name}}。请重新登录。"
+    "A moderator changed your username to {{name}}. Please log in again.": "管理员已将你的用户名改为 {{name}}。请重新登录。",
+    "warningnotice.title": "来自管理员的警告",
+    "warningnotice.intro": "管理员因你违反了使用条款的以下内容而向你发出警告：",
+    "warningnotice.message": "管理员补充：",
+    "warningnotice.next": "请重新阅读<terms>使用条款</terms>。如果再次违反，你可能会被禁止聊天或账号被关闭。",
+    "I understand": "我明白了",
+    "privacy.warnings": "如果管理员向你发出警告，我们会将警告、相关的条款内容以及附带的消息保存一年，以便你再次被举报时管理员可以查看。"
 }

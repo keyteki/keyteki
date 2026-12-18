@@ -162,6 +162,24 @@ describe('ReportService', function () {
         expect(await service.countOpen()).toBe(1);
     });
 
+    it('should not let two moderators undo each other', async function () {
+        const { id } = await service.createReport(report());
+        await service.resolveReport(id, { status: 'dismissed', note: null }, { id: ids.moderator });
+
+        expect(
+            await service.resolveReport(
+                id,
+                { status: 'actioned', note: null },
+                { id: ids.moderator }
+            )
+        ).toEqual({ error: 'changed' });
+        await service.resolveReport(id, { status: 'open', note: null }, { id: ids.moderator });
+        expect(
+            await service.resolveReport(id, { status: 'open', note: null }, { id: ids.moderator })
+        ).toEqual({ error: 'changed' });
+        expect((await service.getReport(id)).status).toBe('open');
+    });
+
     it('should not find a report that does not exist', async function () {
         expect(await service.getReport('999')).toBeUndefined();
         expect(
@@ -287,6 +305,134 @@ describe('ReportService', function () {
                     [ids.bob, true]
                 ])
             );
+        });
+    });
+
+    describe('warnings', function () {
+        const moderator = () => ({ id: ids.moderator });
+        const warning = { term: 'harassment', message: 'Keep it civil', note: 'First time' };
+
+        it('should warn the reported player and close the report as actioned', async function () {
+            const warned = vi.fn();
+            service.on('warningsChanged', warned);
+            const { id } = await service.createReport(report());
+
+            const { report: closed } = await service.warnFromReport(id, warning, moderator(), now);
+
+            expect(warned).toHaveBeenCalledWith(ids.bob);
+            expect(closed).toEqual(
+                expect.objectContaining({
+                    status: 'actioned',
+                    moderatorNote: 'First time',
+                    handledBy: 'Moderator',
+                    warningTerm: 'harassment',
+                    otherWarnings: 0
+                })
+            );
+            expect(await service.getPendingWarning(ids.bob)).toEqual({
+                id: expect.any(String),
+                term: 'harassment',
+                message: 'Keep it civil',
+                createdAt: now
+            });
+        });
+
+        it('should not warn from a report that is closed or does not exist', async function () {
+            const { id } = await service.createReport(report());
+            await service.resolveReport(id, { status: 'dismissed', note: null }, moderator());
+
+            expect(await service.warnFromReport(id, warning, moderator())).toEqual({
+                error: 'notopen'
+            });
+            expect(await service.warnFromReport('999999', warning, moderator())).toBeUndefined();
+            expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
+        });
+
+        it('should withdraw a warning the player has not seen when its report is reopened', async function () {
+            const changed = vi.fn();
+            const { id } = await service.createReport(report());
+            await service.warnFromReport(id, warning, moderator(), daysAgo(1));
+            service.on('warningsChanged', changed);
+
+            await service.resolveReport(id, { status: 'open', note: null }, moderator());
+
+            expect(changed).toHaveBeenCalledWith(ids.bob);
+            expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
+
+            await service.resolveReport(id, { status: 'actioned', note: null }, moderator(), now);
+
+            expect(await service.getReport(id)).toEqual(
+                expect.objectContaining({ status: 'actioned', warningTerm: null })
+            );
+        });
+
+        it('should keep a warning the player has seen, and not warn twice for one report', async function () {
+            const { id } = await service.createReport(report());
+            await service.warnFromReport(id, warning, moderator(), daysAgo(1));
+            const seen = await service.getPendingWarning(ids.bob);
+            await service.acknowledgeWarning(seen.id, ids.bob);
+
+            await service.resolveReport(id, { status: 'open', note: null }, moderator());
+
+            expect(await service.warnFromReport(id, warning, moderator())).toEqual({
+                error: 'alreadywarned'
+            });
+            const rows = await db.query('SELECT count(*)::int AS "Count" FROM "Warnings"');
+            expect(rows[0].Count).toBe(1);
+            expect((await service.getReport(id)).status).toBe('open');
+        });
+
+        it('should show warnings oldest first until each is acknowledged by its player', async function () {
+            const first = await service.createReport(report());
+            const second = await service.createReport(report({ reference: '2' }));
+            await service.warnFromReport(first.id, warning, moderator(), daysAgo(2));
+            await service.warnFromReport(
+                second.id,
+                { ...warning, term: 'spam' },
+                moderator(),
+                daysAgo(1)
+            );
+
+            const pending = await service.getPendingWarning(ids.bob);
+            expect(pending.term).toBe('harassment');
+            expect(await service.acknowledgeWarning(pending.id, ids.alice)).toBe(false);
+            expect(await service.acknowledgeWarning(pending.id, ids.bob)).toBe(true);
+            expect(await service.acknowledgeWarning(pending.id, ids.bob)).toBe(false);
+
+            expect((await service.getPendingWarning(ids.bob)).term).toBe('spam');
+        });
+
+        it("should show the reported player's other reports and warnings", async function () {
+            await addUser('Charlie');
+            const first = await service.createReport(report());
+            await service.createReport(report({ reference: '2' }));
+            const third = await service.createReport(report({ reporter: 'Charlie' }));
+            await service.warnFromReport(first.id, warning, moderator(), daysAgo(3));
+
+            const shown = await service.getReport(third.id);
+
+            expect(shown).toEqual(
+                expect.objectContaining({
+                    otherReports: 2,
+                    otherReportsActioned: 1,
+                    otherReporters: 1,
+                    otherWarnings: 1,
+                    lastWarnedAt: daysAgo(3),
+                    warningTerm: null
+                })
+            );
+        });
+
+        it('should delete warnings a year after they were given', async function () {
+            const old = await service.createReport(report());
+            const recent = await service.createReport(report({ reference: '2' }));
+            await service.warnFromReport(old.id, warning, moderator(), daysAgo(366));
+            await service.warnFromReport(recent.id, warning, moderator(), daysAgo(364));
+
+            await service.purgeOldReports(now);
+
+            const rows = await db.query('SELECT "ReportId" FROM "Warnings"');
+            expect(rows).toEqual([{ ReportId: Number(recent.id) }]);
         });
     });
 });

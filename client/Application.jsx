@@ -14,6 +14,7 @@ import AppRoutes from './AppRoutes';
 import { tryParseJSON } from './util.jsx';
 import AlertPanel from './Components/Site/AlertPanel';
 import TermsNotice from './Components/Site/TermsNotice';
+import WarningNotice from './Components/Site/WarningNotice';
 import { authActions, setAuthTokens } from './redux/slices/authSlice';
 import {
     useGetCardsQuery,
@@ -231,6 +232,9 @@ const Application = () => {
                 </div>
             </main>
             <TermsNotice user={user} />
+            {user && !user.mustAcceptTerms && !gameBoardVisible && (
+                <WarningNotice userId={user.id} />
+            )}
         </>
     );
 };
