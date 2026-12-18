@@ -1415,5 +1415,11 @@
     "termsnotice.reporting": "Melde Nachrichten oder Spieler über die Flagge daneben und blockiere alle, von denen du nichts hören möchtest.",
     "termsnotice.moderation": "Moderatoren können Nachrichten entfernen, Spieler vom Chat ausschließen und Konten schließen, die gegen diese Regeln verstoßen.",
     "termsnotice.read": "Bitte lies die <terms>Nutzungsbedingungen</terms> und die <privacy>Datenschutzerklärung</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Ein Moderator hat deinen Benutzernamen in {{name}} geändert. Bitte melde dich erneut an."
+    "A moderator changed your username to {{name}}. Please log in again.": "Ein Moderator hat deinen Benutzernamen in {{name}} geändert. Bitte melde dich erneut an.",
+    "warningnotice.title": "Eine Verwarnung der Moderatoren",
+    "warningnotice.intro": "Ein Moderator hat dich verwarnt, weil du gegen diesen Teil unserer Nutzungsbedingungen verstoßen hast:",
+    "warningnotice.message": "Er hat hinzugefügt:",
+    "warningnotice.next": "Bitte lies die <terms>Nutzungsbedingungen</terms> noch einmal. Wenn es wieder vorkommt, kannst du vom Chat ausgeschlossen oder dein Konto geschlossen werden.",
+    "I understand": "Verstanden",
+    "privacy.warnings": "Wenn ein Moderator dich verwarnt, speichern wir die Verwarnung, den betroffenen Teil der Nutzungsbedingungen und eine eventuelle Nachricht ein Jahr lang, damit Moderatoren sie sehen können, falls du erneut gemeldet wirst."
 }

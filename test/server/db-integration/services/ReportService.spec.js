@@ -289,4 +289,98 @@ describe('ReportService', function () {
             );
         });
     });
+
+    describe('warnings', function () {
+        const moderator = () => ({ id: ids.moderator });
+        const warning = { term: 'harassment', message: 'Keep it civil', note: 'First time' };
+
+        it('should warn the reported player and close the report as actioned', async function () {
+            const warned = vi.fn();
+            service.on('userWarned', warned);
+            const { id } = await service.createReport(report());
+
+            const { report: closed } = await service.warnFromReport(id, warning, moderator(), now);
+
+            expect(warned).toHaveBeenCalledWith(ids.bob);
+            expect(closed).toEqual(
+                expect.objectContaining({
+                    status: 'actioned',
+                    moderatorNote: 'First time',
+                    handledBy: 'Moderator',
+                    warningTerm: 'harassment',
+                    warnings: 1
+                })
+            );
+            expect(await service.getPendingWarning(ids.bob)).toEqual({
+                id: expect.any(String),
+                term: 'harassment',
+                message: 'Keep it civil',
+                createdAt: now
+            });
+        });
+
+        it('should not warn from a report that is closed or does not exist', async function () {
+            const { id } = await service.createReport(report());
+            await service.resolveReport(id, { status: 'dismissed', note: null }, moderator());
+
+            expect(await service.warnFromReport(id, warning, moderator())).toEqual({
+                error: 'notopen'
+            });
+            expect(await service.warnFromReport('999999', warning, moderator())).toBeUndefined();
+            expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
+        });
+
+        it('should show warnings oldest first until each is acknowledged by its player', async function () {
+            const first = await service.createReport(report());
+            const second = await service.createReport(report({ reference: '2' }));
+            await service.warnFromReport(first.id, warning, moderator(), daysAgo(2));
+            await service.warnFromReport(
+                second.id,
+                { ...warning, term: 'spam' },
+                moderator(),
+                daysAgo(1)
+            );
+
+            const pending = await service.getPendingWarning(ids.bob);
+            expect(pending.term).toBe('harassment');
+            expect(await service.acknowledgeWarning(pending.id, ids.alice)).toBe(false);
+            expect(await service.acknowledgeWarning(pending.id, ids.bob)).toBe(true);
+            expect(await service.acknowledgeWarning(pending.id, ids.bob)).toBe(false);
+
+            expect((await service.getPendingWarning(ids.bob)).term).toBe('spam');
+        });
+
+        it("should show the reported player's other reports and warnings", async function () {
+            await addUser('Charlie');
+            const first = await service.createReport(report());
+            await service.createReport(report({ reference: '2' }));
+            const third = await service.createReport(report({ reporter: 'Charlie' }));
+            await service.warnFromReport(first.id, warning, moderator(), daysAgo(3));
+
+            const shown = await service.getReport(third.id);
+
+            expect(shown).toEqual(
+                expect.objectContaining({
+                    otherReports: 2,
+                    otherReportsActioned: 1,
+                    otherReporters: 1,
+                    warnings: 1,
+                    lastWarnedAt: daysAgo(3),
+                    warningTerm: null
+                })
+            );
+        });
+
+        it('should delete warnings a year after they were given', async function () {
+            const old = await service.createReport(report());
+            const recent = await service.createReport(report({ reference: '2' }));
+            await service.warnFromReport(old.id, warning, moderator(), daysAgo(366));
+            await service.warnFromReport(recent.id, warning, moderator(), daysAgo(364));
+
+            await service.purgeOldReports(now);
+
+            const rows = await db.query('SELECT "ReportId" FROM "Warnings"');
+            expect(rows).toEqual([{ ReportId: Number(recent.id) }]);
+        });
+    });
 });

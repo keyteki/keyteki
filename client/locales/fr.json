@@ -1409,5 +1409,11 @@
     "termsnotice.reporting": "Utilisez le drapeau à côté d'un message ou d'un joueur pour le signaler, et bloquez les personnes que vous ne voulez plus lire.",
     "termsnotice.moderation": "Les modérateurs peuvent supprimer des messages, empêcher un joueur de discuter et fermer les comptes qui enfreignent ces règles.",
     "termsnotice.read": "Veuillez lire les <terms>conditions d'utilisation</terms> et la <privacy>politique de confidentialité</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Un modérateur a changé votre nom d'utilisateur en {{name}}. Veuillez vous reconnecter."
+    "A moderator changed your username to {{name}}. Please log in again.": "Un modérateur a changé votre nom d'utilisateur en {{name}}. Veuillez vous reconnecter.",
+    "warningnotice.title": "Un avertissement des modérateurs",
+    "warningnotice.intro": "Un modérateur vous a averti pour avoir enfreint cette partie de nos conditions d'utilisation :",
+    "warningnotice.message": "Il a ajouté :",
+    "warningnotice.next": "Veuillez relire les <terms>conditions d'utilisation</terms>. Si cela se reproduit, vous pourriez ne plus pouvoir utiliser le chat ou votre compte pourrait être fermé.",
+    "I understand": "J'ai compris",
+    "privacy.warnings": "Si un modérateur vous avertit, nous conservons l'avertissement, la partie des conditions concernée et tout message associé pendant un an, afin que les modérateurs puissent le voir si vous êtes à nouveau signalé."
 }

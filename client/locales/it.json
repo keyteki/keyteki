@@ -1404,5 +1404,11 @@
     "termsnotice.reporting": "Usa la bandierina accanto a un messaggio o a un giocatore per segnalarlo, e blocca chi non vuoi più leggere.",
     "termsnotice.moderation": "I moderatori possono rimuovere messaggi, impedire a un giocatore di usare la chat e chiudere gli account che violano queste regole.",
     "termsnotice.read": "Leggi le <terms>condizioni d'uso</terms> e l'<privacy>informativa sulla privacy</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Un moderatore ha cambiato il tuo nome utente in {{name}}. Accedi di nuovo."
+    "A moderator changed your username to {{name}}. Please log in again.": "Un moderatore ha cambiato il tuo nome utente in {{name}}. Accedi di nuovo.",
+    "warningnotice.title": "Un avvertimento dai moderatori",
+    "warningnotice.intro": "Un moderatore ti ha avvertito per aver violato questa parte delle nostre condizioni d'uso:",
+    "warningnotice.message": "Ha aggiunto:",
+    "warningnotice.next": "Rileggi le <terms>condizioni d'uso</terms>. Se succede di nuovo, potresti non poter più usare la chat o il tuo account potrebbe essere chiuso.",
+    "I understand": "Ho capito",
+    "privacy.warnings": "Se un moderatore ti avverte, conserviamo l'avvertimento, la parte delle condizioni a cui si riferisce e l'eventuale messaggio per un anno, così che i moderatori possano vederlo se vieni segnalato di nuovo."
 }

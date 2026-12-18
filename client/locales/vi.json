@@ -1406,5 +1406,11 @@
     "termsnotice.reporting": "Dùng lá cờ bên cạnh tin nhắn hoặc người chơi để báo cáo, và chặn bất kỳ ai bạn không muốn đọc.",
     "termsnotice.moderation": "Người kiểm duyệt có thể xóa tin nhắn, cấm người chơi trò chuyện và đóng tài khoản vi phạm các quy tắc này.",
     "termsnotice.read": "Vui lòng đọc <terms>điều khoản sử dụng</terms> và <privacy>chính sách quyền riêng tư</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Người kiểm duyệt đã đổi tên người dùng của bạn thành {{name}}. Vui lòng đăng nhập lại."
+    "A moderator changed your username to {{name}}. Please log in again.": "Người kiểm duyệt đã đổi tên người dùng của bạn thành {{name}}. Vui lòng đăng nhập lại.",
+    "warningnotice.title": "Cảnh cáo từ người kiểm duyệt",
+    "warningnotice.intro": "Một người kiểm duyệt đã cảnh cáo bạn vì vi phạm phần này trong điều khoản sử dụng:",
+    "warningnotice.message": "Họ ghi thêm:",
+    "warningnotice.next": "Vui lòng đọc lại <terms>điều khoản sử dụng</terms>. Nếu tái phạm, bạn có thể bị cấm trò chuyện hoặc bị đóng tài khoản.",
+    "I understand": "Tôi đã hiểu",
+    "privacy.warnings": "Nếu người kiểm duyệt cảnh cáo bạn, chúng tôi lưu cảnh cáo, phần điều khoản liên quan và mọi tin nhắn kèm theo trong một năm, để người kiểm duyệt có thể xem nếu bạn bị báo cáo lại."
 }

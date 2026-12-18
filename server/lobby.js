@@ -44,6 +44,7 @@ class Lobby {
         this.userService.on('onChatBanChanged', this.onChatBanChanged.bind(this));
         this.userService.on('onUserRenamed', this.onUserRenamed.bind(this));
         this.reportService.on('reportsChanged', () => this.broadcastReportCount());
+        this.reportService.on('userWarned', this.onUserWarned.bind(this));
 
         this.io =
             options.io ||
@@ -1385,10 +1386,18 @@ class Lobby {
         try {
             const purged = await this.reportService.purgeOldReports();
             if (purged > 0) {
-                logger.info(`Deleted ${purged} reports past their retention period`);
+                logger.info(`Deleted ${purged} reports and warnings past their retention period`);
             }
         } catch (err) {
             logger.error('Failed to delete old reports', err);
+        }
+    }
+
+    onUserWarned(userId) {
+        for (const socket of Object.values(this.sockets)) {
+            if (socket.user?.id === userId) {
+                socket.send('warned');
+            }
         }
     }
 

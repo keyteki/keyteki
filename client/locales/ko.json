@@ -1381,5 +1381,11 @@
     "termsnotice.reporting": "메시지나 플레이어 옆의 깃발을 눌러 신고하고, 보고 싶지 않은 사람은 차단하세요.",
     "termsnotice.moderation": "운영자는 이 규칙을 어긴 메시지를 삭제하고, 채팅을 금지하고, 계정을 폐쇄할 수 있습니다.",
     "termsnotice.read": "<terms>이용 약관</terms>과 <privacy>개인정보 처리방침</privacy>을 읽어 주세요.",
-    "A moderator changed your username to {{name}}. Please log in again.": "운영자가 사용자 이름을 {{name}}(으)로 변경했습니다. 다시 로그인해 주세요."
+    "A moderator changed your username to {{name}}. Please log in again.": "운영자가 사용자 이름을 {{name}}(으)로 변경했습니다. 다시 로그인해 주세요.",
+    "warningnotice.title": "운영진의 경고",
+    "warningnotice.intro": "운영진이 이용 약관의 다음 부분을 위반하여 경고를 보냈습니다:",
+    "warningnotice.message": "추가 메시지:",
+    "warningnotice.next": "<terms>이용 약관</terms>을 다시 읽어 주세요. 다시 위반하면 채팅이 제한되거나 계정이 정지될 수 있습니다.",
+    "I understand": "확인했습니다",
+    "privacy.warnings": "운영진이 경고를 보내면, 다시 신고될 경우 운영진이 확인할 수 있도록 경고 내용, 위반한 약관 항목, 함께 보낸 메시지를 1년간 보관합니다."
 }

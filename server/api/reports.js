@@ -4,7 +4,7 @@ const ConfigService = require('../services/ConfigService');
 const EmailService = require('../services/EmailService');
 const ServiceFactory = require('../services/ServiceFactory');
 const UserService = require('../services/UserService');
-const { ReportStatuses, parseResolution } = require('../reports');
+const { ReportStatuses, parseResolution, parseWarning } = require('../reports');
 const { validateUserName } = require('../usernames');
 const logger = require('../log');
 const { wrapAsync } = require('../util');
@@ -124,6 +124,59 @@ module.exports.init = function (server, options = {}) {
             }
 
             res.send({ success: true, report: result.report });
+        })
+    );
+
+    server.post(
+        '/api/reports/:id/warn',
+        authenticate,
+        requireModerator,
+        requireReportId,
+        wrapAsync(async (req, res) => {
+            const { warning, error } = parseWarning(req.body);
+            if (error) {
+                return res.status(400).send({ success: false, message: error });
+            }
+
+            const result = await reportService.warnFromReport(req.params.id, warning, req.user);
+            if (!result) {
+                return res.status(404).send({ success: false, message: 'Report not found' });
+            }
+            if (result.error) {
+                return res.status(409).send({
+                    success: false,
+                    message: 'This report has already been closed, reopen it to warn the player'
+                });
+            }
+
+            logger.info(`${req.user.username} warned ${result.report.reportedUser}`);
+
+            res.send({ success: true, report: result.report });
+        })
+    );
+
+    server.get(
+        '/api/warnings/pending',
+        authenticate,
+        wrapAsync(async (req, res) => {
+            res.send({
+                success: true,
+                warning: (await reportService.getPendingWarning(req.user.id)) ?? null
+            });
+        })
+    );
+
+    server.post(
+        '/api/warnings/:id/acknowledge',
+        authenticate,
+        wrapAsync(async (req, res) => {
+            if (!IdPattern.test(req.params.id)) {
+                return res.status(404).send({ success: false, message: 'Warning not found' });
+            }
+
+            await reportService.acknowledgeWarning(req.params.id, req.user.id);
+
+            res.send({ success: true });
         })
     );
 

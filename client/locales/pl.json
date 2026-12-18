@@ -1392,5 +1392,11 @@
     "termsnotice.reporting": "Użyj flagi obok wiadomości lub gracza, aby go zgłosić, i zablokuj każdego, kogo nie chcesz czytać.",
     "termsnotice.moderation": "Moderatorzy mogą usuwać wiadomości, blokować graczom czat i zamykać konta, które łamią te zasady.",
     "termsnotice.read": "Przeczytaj <terms>regulamin</terms> i <privacy>politykę prywatności</privacy>.",
-    "A moderator changed your username to {{name}}. Please log in again.": "Moderator zmienił Twoją nazwę użytkownika na {{name}}. Zaloguj się ponownie."
+    "A moderator changed your username to {{name}}. Please log in again.": "Moderator zmienił Twoją nazwę użytkownika na {{name}}. Zaloguj się ponownie.",
+    "warningnotice.title": "Ostrzeżenie od moderatorów",
+    "warningnotice.intro": "Moderator ostrzegł cię za naruszenie tej części regulaminu:",
+    "warningnotice.message": "Dodał:",
+    "warningnotice.next": "Przeczytaj ponownie <terms>regulamin</terms>. Jeśli to się powtórzy, możesz stracić możliwość pisania na czacie lub twoje konto może zostać zamknięte.",
+    "I understand": "Rozumiem",
+    "privacy.warnings": "Jeśli moderator cię ostrzeże, przechowujemy ostrzeżenie, część regulaminu, której dotyczy, i ewentualną wiadomość przez rok, by moderatorzy mogli je zobaczyć, jeśli zostaniesz ponownie zgłoszony."
 }

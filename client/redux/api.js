@@ -647,6 +647,25 @@ export const api = createApi({
             }),
             invalidatesTags: [TAG_TYPES.REPORTS]
         }),
+        warnFromReport: builder.mutation({
+            query: ({ id, term, message, note }) => ({
+                url: `/reports/${id}/warn`,
+                method: 'POST',
+                body: { term, message, note }
+            }),
+            invalidatesTags: [TAG_TYPES.REPORTS]
+        }),
+        getPendingWarning: builder.query({
+            query: () => '/warnings/pending',
+            providesTags: [TAG_TYPES.WARNINGS]
+        }),
+        acknowledgeWarning: builder.mutation({
+            query: (id) => ({
+                url: `/warnings/${id}/acknowledge`,
+                method: 'POST'
+            }),
+            invalidatesTags: [TAG_TYPES.WARNINGS]
+        }),
         setChatBanned: builder.mutation({
             query: ({ username, chatBanned }) => ({
                 url: `/reports/users/${encodeURIComponent(username)}/chatban`,
@@ -736,7 +755,10 @@ export const {
     useGetReportsQuery,
     useResolveReportMutation,
     useSetChatBannedMutation,
-    useForceRenameMutation
+    useForceRenameMutation,
+    useWarnFromReportMutation,
+    useGetPendingWarningQuery,
+    useAcknowledgeWarningMutation
 } = api;
 
 export default api;
