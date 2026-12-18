@@ -29,6 +29,9 @@ const TermForReason = {
 
 const MaxMessageLength = 500;
 
+export const MessageNotRemoved =
+    "The message couldn't be removed. Remove it from the lobby chat instead.";
+
 const WarnDialog = ({ report, note, deleteMessage, onClose }) => {
     const [term, setTerm] = useState(TermForReason[report.reason] ?? null);
     const [message, setMessage] = useState('');
@@ -37,8 +40,17 @@ const WarnDialog = ({ report, note, deleteMessage, onClose }) => {
 
     const warn = async () => {
         try {
-            await warnFromReport({ id: report.id, term, message, note, deleteMessage }).unwrap();
+            const result = await warnFromReport({
+                id: report.id,
+                term,
+                message,
+                note,
+                deleteMessage
+            }).unwrap();
             toast.success(`${report.reportedUser} has been warned`);
+            if (result.messageNotRemoved) {
+                toast.warning(MessageNotRemoved);
+            }
             onClose();
         } catch (err) {
             setError(err?.data?.message || 'The warning could not be saved. Try again later.');

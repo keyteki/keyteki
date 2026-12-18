@@ -155,14 +155,24 @@ class ReportService extends EventEmitter {
         let result;
         try {
             result = await this.db.transaction(async (client) => {
+                // Only an open report can be closed and only a closed one reopened, so two moderators can't undo each other
                 const rows = await this.db.queryTran(
                     client,
                     `UPDATE "Reports" SET "Status" = $2, "ModeratorNote" = $3, "HandledById" = $4, "HandledAt" = $5
-                    WHERE "Id" = $1 RETURNING "ReportedUserId"`,
-                    [id, status, note, open ? null : moderator.id, open ? null : now]
+                    WHERE "Id" = $1 AND ("Status" = 'open') = $6 RETURNING "ReportedUserId"`,
+                    [id, status, note, open ? null : moderator.id, open ? null : now, !open]
                 );
-                if (rows.length === 0 || !open) {
-                    return { found: rows.length > 0 };
+                if (rows.length === 0) {
+                    const existing = await this.db.queryTran(
+                        client,
+                        'SELECT 1 FROM "Reports" WHERE "Id" = $1',
+                        [id]
+                    );
+
+                    return existing.length > 0 ? { error: 'changed' } : {};
+                }
+                if (!open) {
+                    return { found: true };
                 }
 
                 const withdrawn = await this.db.queryTran(
@@ -182,6 +192,9 @@ class ReportService extends EventEmitter {
             }
 
             throw err;
+        }
+        if (result.error) {
+            return { error: result.error };
         }
         if (!result.found) {
             return undefined;

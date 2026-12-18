@@ -497,6 +497,7 @@ class Lobby {
                 socket.user = dbUser;
 
                 this.doPostAuth(socket);
+                this.sendPendingWarning(socket);
             })
             .catch((err) => {
                 logger.error(err);
@@ -1390,6 +1391,17 @@ class Lobby {
             }
         } catch (err) {
             logger.error('Failed to delete old reports', err);
+        }
+    }
+
+    // A warning given while this socket was away or logging in had no socket to be sent to
+    async sendPendingWarning(socket) {
+        try {
+            if (await this.reportService.getPendingWarning(socket.user.id)) {
+                socket.send('warned');
+            }
+        } catch (err) {
+            logger.error('Failed to look up pending warnings', err);
         }
     }
 

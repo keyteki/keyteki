@@ -162,6 +162,24 @@ describe('ReportService', function () {
         expect(await service.countOpen()).toBe(1);
     });
 
+    it('should not let two moderators undo each other', async function () {
+        const { id } = await service.createReport(report());
+        await service.resolveReport(id, { status: 'dismissed', note: null }, { id: ids.moderator });
+
+        expect(
+            await service.resolveReport(
+                id,
+                { status: 'actioned', note: null },
+                { id: ids.moderator }
+            )
+        ).toEqual({ error: 'changed' });
+        await service.resolveReport(id, { status: 'open', note: null }, { id: ids.moderator });
+        expect(
+            await service.resolveReport(id, { status: 'open', note: null }, { id: ids.moderator })
+        ).toEqual({ error: 'changed' });
+        expect((await service.getReport(id)).status).toBe('open');
+    });
+
     it('should not find a report that does not exist', async function () {
         expect(await service.getReport('999')).toBeUndefined();
         expect(

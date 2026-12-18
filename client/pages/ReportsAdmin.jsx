@@ -13,7 +13,7 @@ import LoadingSpinner from '../Components/Site/LoadingSpinner';
 import { TextAreaField } from '../Components/Site/Field';
 import { ReportReasons } from '../Components/Reports/ReportDialog';
 import RenameDialog from '../Components/Admin/RenameDialog';
-import WarnDialog, { WarningTerms } from '../Components/Admin/WarnDialog';
+import WarnDialog, { MessageNotRemoved, WarningTerms } from '../Components/Admin/WarnDialog';
 import {
     useGetReportsQuery,
     useResolveReportMutation,
@@ -128,13 +128,16 @@ const ReportRow = ({ report, canManageUsers }) => {
 
     const resolve = async (status) => {
         try {
-            await resolveReport({
+            const result = await resolveReport({
                 id: report.id,
                 status,
                 note,
                 deleteMessage: canDeleteMessage && status === 'actioned' && deleteMessage
             }).unwrap();
             toast.success(status === 'open' ? 'Report reopened' : 'Report closed');
+            if (result.messageNotRemoved) {
+                toast.warning(MessageNotRemoved);
+            }
         } catch (err) {
             toast.danger(err?.data?.message || 'The report could not be saved. Try again later.');
         }

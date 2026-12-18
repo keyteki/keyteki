@@ -232,7 +232,7 @@ const Application = () => {
                 </div>
             </main>
             <TermsNotice user={user} />
-            {user && !user.mustAcceptTerms && !currentGame?.started && (
+            {user && !user.mustAcceptTerms && !gameBoardVisible && (
                 <WarningNotice userId={user.id} />
             )}
         </>
