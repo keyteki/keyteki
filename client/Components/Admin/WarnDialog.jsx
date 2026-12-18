@@ -3,6 +3,7 @@ import { Button, toast } from '@heroui/react';
 
 import Dialog from '../Site/Dialog';
 import SelectField from '../Site/SelectField';
+import Notice from '../Site/Notice';
 import PendingButton from '../Site/PendingButton';
 import { TextAreaField } from '../Site/Field';
 import { useWarnFromReportMutation } from '../../redux/api';
@@ -79,15 +80,18 @@ const WarnDialog = ({ report, note, deleteMessage, onClose }) => {
                     label='Message to the player'
                     description="Optional. Don't say who reported them, or quote what they said."
                     value={message}
-                    onValueChange={setMessage}
+                    onValueChange={(value) => {
+                        setMessage(value);
+                        setError(undefined);
+                    }}
                     minRows={2}
                     maxLength={MaxMessageLength}
-                    errorMessage={error}
                 />
                 <p className='text-sm text-ink-dim'>
                     They see the warning the next time they use the site, and must acknowledge it
                     before carrying on. The report is closed as actioned, with your note.
                 </p>
+                {error && <Notice kind='error'>{error}</Notice>}
             </div>
         </Dialog>
     );

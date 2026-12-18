@@ -296,7 +296,7 @@ describe('ReportService', function () {
 
         it('should warn the reported player and close the report as actioned', async function () {
             const warned = vi.fn();
-            service.on('userWarned', warned);
+            service.on('warningsChanged', warned);
             const { id } = await service.createReport(report());
 
             const { report: closed } = await service.warnFromReport(id, warning, moderator(), now);
@@ -308,7 +308,7 @@ describe('ReportService', function () {
                     moderatorNote: 'First time',
                     handledBy: 'Moderator',
                     warningTerm: 'harassment',
-                    warnings: 1
+                    otherWarnings: 0
                 })
             );
             expect(await service.getPendingWarning(ids.bob)).toEqual({
@@ -330,17 +330,38 @@ describe('ReportService', function () {
             expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
         });
 
-        it('should not say a report was warned once it is reopened and closed another way', async function () {
+        it('should withdraw a warning the player has not seen when its report is reopened', async function () {
+            const changed = vi.fn();
             const { id } = await service.createReport(report());
             await service.warnFromReport(id, warning, moderator(), daysAgo(1));
+            service.on('warningsChanged', changed);
+
             await service.resolveReport(id, { status: 'open', note: null }, moderator());
-            expect((await service.getReport(id)).warningTerm).toBeNull();
+
+            expect(changed).toHaveBeenCalledWith(ids.bob);
+            expect(await service.getPendingWarning(ids.bob)).toBeUndefined();
 
             await service.resolveReport(id, { status: 'actioned', note: null }, moderator(), now);
 
             expect(await service.getReport(id)).toEqual(
-                expect.objectContaining({ status: 'actioned', warningTerm: null, warnings: 1 })
+                expect.objectContaining({ status: 'actioned', warningTerm: null })
             );
+        });
+
+        it('should keep a warning the player has seen, and not warn twice for one report', async function () {
+            const { id } = await service.createReport(report());
+            await service.warnFromReport(id, warning, moderator(), daysAgo(1));
+            const seen = await service.getPendingWarning(ids.bob);
+            await service.acknowledgeWarning(seen.id, ids.bob);
+
+            await service.resolveReport(id, { status: 'open', note: null }, moderator());
+
+            expect(await service.warnFromReport(id, warning, moderator())).toEqual({
+                error: 'alreadywarned'
+            });
+            const rows = await db.query('SELECT count(*)::int AS "Count" FROM "Warnings"');
+            expect(rows[0].Count).toBe(1);
+            expect((await service.getReport(id)).status).toBe('open');
         });
 
         it('should show warnings oldest first until each is acknowledged by its player', async function () {
@@ -377,7 +398,7 @@ describe('ReportService', function () {
                     otherReports: 2,
                     otherReportsActioned: 1,
                     otherReporters: 1,
-                    warnings: 1,
+                    otherWarnings: 1,
                     lastWarnedAt: daysAgo(3),
                     warningTerm: null
                 })

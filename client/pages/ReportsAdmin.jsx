@@ -41,9 +41,9 @@ const historyLabel = (report) => {
             `${plural(report.otherReports, 'other report')} from ${plural(report.otherReporters, 'player')}, ${report.otherReportsActioned} actioned`
         );
     }
-    if (report.warnings > 0) {
+    if (report.otherWarnings > 0) {
         parts.push(
-            `${plural(report.warnings, 'warning')}, the last ${moment(report.lastWarnedAt).fromNow()}`
+            `${plural(report.otherWarnings, 'other warning')}, the last ${moment(report.lastWarnedAt).fromNow()}`
         );
     }
 

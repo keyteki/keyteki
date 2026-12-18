@@ -23,8 +23,10 @@ const ReportColumns = `r."Id"::text AS "id", r."Source" AS "source", r."Referenc
         WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id" AND o."Status" = 'actioned') AS "otherReportsActioned",
     (SELECT count(DISTINCT o."ReporterId")::int FROM "Reports" o
         WHERE o."ReportedUserId" = r."ReportedUserId" AND o."Id" <> r."Id") AS "otherReporters",
-    (SELECT count(*)::int FROM "Warnings" w WHERE w."UserId" = r."ReportedUserId") AS "warnings",
-    (SELECT max(w."CreatedAt") FROM "Warnings" w WHERE w."UserId" = r."ReportedUserId") AS "lastWarnedAt",
+    (SELECT count(*)::int FROM "Warnings" w
+        WHERE w."UserId" = r."ReportedUserId" AND w."ReportId" IS DISTINCT FROM r."Id") AS "otherWarnings",
+    (SELECT max(w."CreatedAt") FROM "Warnings" w
+        WHERE w."UserId" = r."ReportedUserId" AND w."ReportId" IS DISTINCT FROM r."Id") AS "lastWarnedAt",
     (SELECT w."Term" FROM "Warnings" w
         -- Only a warning given as the report was closed, not one from before it was reopened
         WHERE w."ReportId" = r."Id" AND r."Status" = 'actioned' AND w."CreatedAt" = r."HandledAt"
@@ -150,13 +152,30 @@ class ReportService extends EventEmitter {
 
     async resolveReport(id, { status, note }, moderator, now = new Date()) {
         const open = status === 'open';
-        let rows;
+        let result;
         try {
-            rows = await this.db.query(
-                `UPDATE "Reports" SET "Status" = $2, "ModeratorNote" = $3, "HandledById" = $4, "HandledAt" = $5
-                WHERE "Id" = $1 RETURNING "Id"`,
-                [id, status, note, open ? null : moderator.id, open ? null : now]
-            );
+            result = await this.db.transaction(async (client) => {
+                const rows = await this.db.queryTran(
+                    client,
+                    `UPDATE "Reports" SET "Status" = $2, "ModeratorNote" = $3, "HandledById" = $4, "HandledAt" = $5
+                    WHERE "Id" = $1 RETURNING "ReportedUserId"`,
+                    [id, status, note, open ? null : moderator.id, open ? null : now]
+                );
+                if (rows.length === 0 || !open) {
+                    return { found: rows.length > 0 };
+                }
+
+                const withdrawn = await this.db.queryTran(
+                    client,
+                    'DELETE FROM "Warnings" WHERE "ReportId" = $1 AND "AcknowledgedAt" IS NULL RETURNING "Id"',
+                    [id]
+                );
+
+                return {
+                    found: true,
+                    withdrawnFrom: withdrawn.length > 0 && rows[0].ReportedUserId
+                };
+            });
         } catch (err) {
             if (err.code === UniqueViolation) {
                 return { error: 'alreadyopen' };
@@ -164,17 +183,20 @@ class ReportService extends EventEmitter {
 
             throw err;
         }
-        if (rows.length === 0) {
+        if (!result.found) {
             return undefined;
         }
 
         this.emit('reportsChanged');
+        if (result.withdrawnFrom) {
+            this.emit('warningsChanged', result.withdrawnFrom);
+        }
 
         return { report: await this.getReport(id) };
     }
 
     /**
-     * @returns {Promise<{ report?: object, error?: 'notopen' } | undefined>}
+     * @returns {Promise<{ report?: object, error?: 'notopen' | 'alreadywarned' } | undefined>}
      */
     async warnFromReport(id, { term, message, note }, moderator, now = new Date()) {
         const result = await this.db.transaction(async (client) => {
@@ -188,6 +210,15 @@ class ReportService extends EventEmitter {
             }
             if (rows[0].Status !== 'open') {
                 return { error: 'notopen' };
+            }
+
+            const given = await this.db.queryTran(
+                client,
+                'SELECT 1 FROM "Warnings" WHERE "ReportId" = $1',
+                [id]
+            );
+            if (given.length > 0) {
+                return { error: 'alreadywarned' };
             }
 
             await this.db.queryTran(
@@ -210,7 +241,7 @@ class ReportService extends EventEmitter {
         }
 
         this.emit('reportsChanged');
-        this.emit('userWarned', result.userId);
+        this.emit('warningsChanged', result.userId);
 
         return { report: await this.getReport(id) };
     }

@@ -138,19 +138,6 @@ module.exports.init = function (server, options = {}) {
                 return res.status(400).send({ success: false, message: error });
             }
 
-            const existing = await reportService.getReport(req.params.id);
-            if (!existing) {
-                return res.status(404).send({ success: false, message: 'Report not found' });
-            }
-
-            if (
-                req.body.deleteMessage === true &&
-                existing.source === 'lobby' &&
-                existing.status === 'open'
-            ) {
-                await messageService.removeMessage(Number(existing.reference), req.user);
-            }
-
             const result = await reportService.warnFromReport(req.params.id, warning, req.user);
             if (!result) {
                 return res.status(404).send({ success: false, message: 'Report not found' });
@@ -158,13 +145,22 @@ module.exports.init = function (server, options = {}) {
             if (result.error) {
                 return res.status(409).send({
                     success: false,
-                    message: 'This report has already been closed, reopen it to warn the player'
+                    message:
+                        result.error === 'alreadywarned'
+                            ? 'The player has already been warned about this report'
+                            : 'This report has already been closed, reopen it to warn the player'
                 });
             }
 
             logger.info(`${req.user.username} warned ${result.report.reportedUser}`);
 
-            res.send({ success: true, report: result.report });
+            let report = result.report;
+            if (req.body.deleteMessage === true && report.source === 'lobby') {
+                await messageService.removeMessage(Number(report.reference), req.user);
+                report = await reportService.getReport(req.params.id);
+            }
+
+            res.send({ success: true, report });
         })
     );
 

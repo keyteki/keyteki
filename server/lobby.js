@@ -44,7 +44,7 @@ class Lobby {
         this.userService.on('onChatBanChanged', this.onChatBanChanged.bind(this));
         this.userService.on('onUserRenamed', this.onUserRenamed.bind(this));
         this.reportService.on('reportsChanged', () => this.broadcastReportCount());
-        this.reportService.on('userWarned', this.onUserWarned.bind(this));
+        this.reportService.on('warningsChanged', this.onWarningsChanged.bind(this));
 
         this.io =
             options.io ||
@@ -1393,7 +1393,7 @@ class Lobby {
         }
     }
 
-    onUserWarned(userId) {
+    onWarningsChanged(userId) {
         for (const socket of Object.values(this.sockets)) {
             if (socket.user?.id === userId) {
                 socket.send('warned');
