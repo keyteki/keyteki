@@ -460,6 +460,7 @@ class Lobby {
 
         this.broadcastGameList(socket);
         this.sendReportCount(socket);
+        this.sendPendingWarning(socket);
 
         const game = this.findGameForUser(user.username);
         if (game && game.started) {
@@ -497,7 +498,6 @@ class Lobby {
                 socket.user = dbUser;
 
                 this.doPostAuth(socket);
-                this.sendPendingWarning(socket);
             })
             .catch((err) => {
                 logger.error(err);
