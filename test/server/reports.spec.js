@@ -35,6 +35,16 @@ describe('reports', function () {
             expect(parseReport(undefined).error).toMatch(/reason/);
         });
 
+        it('needs details when a player is reported for more than their name', function () {
+            const error = 'Say what the player did, so a moderator can look into it';
+
+            expect(parseReport({ source: 'user', reason: 'harassment', details: ' ' })).toEqual({
+                error
+            });
+            expect(parseReport({ source: 'user', reason: 'username' }).error).toBeUndefined();
+            expect(parseReport({ source: 'game', reason: 'harassment' }).error).toBeUndefined();
+        });
+
         it('limits the details to 1000 characters', function () {
             expect(
                 parseReport({ reason: 'other', details: 'x'.repeat(1000) }).report
@@ -169,6 +179,61 @@ describe('reports', function () {
             });
             expect(userReportTarget('', undefined)).toBeUndefined();
             expect(userReportTarget({ username: 'x' }, undefined)).toBeUndefined();
+        });
+
+        describe('for a user in a game', function () {
+            beforeEach(function () {
+                const alice = person('alice');
+                this.game = new PendingGame(alice, { name: 'Friendly', allowSpectators: true });
+                this.game.newGame('a', alice, undefined, true);
+                this.game.join('b', person('bob'));
+            });
+
+            it('includes the recent chat, marking what the reported user said', function () {
+                this.game.chat('alice', 'please leave');
+                this.game.chat('bob', 'no');
+
+                const { snapshot } = userReportTarget('bob', this.game);
+
+                expect(snapshot.role).toBe('player');
+                expect(snapshot.messages).toEqual([
+                    expect.objectContaining({
+                        from: 'alice',
+                        text: 'please leave',
+                        reported: false
+                    }),
+                    expect.objectContaining({ from: 'bob', text: 'no', reported: true })
+                ]);
+            });
+
+            it('keeps the last 50 messages', function () {
+                for (let i = 0; i < 60; i++) {
+                    this.game.chat('bob', `message ${i}`);
+                }
+
+                const { messages } = userReportTarget('bob', this.game).snapshot;
+
+                expect(messages.length).toBe(50);
+                expect(messages[0].text).toBe('message 10');
+                expect(messages[49].text).toBe('message 59');
+            });
+
+            it('says when nobody has chatted', function () {
+                expect(userReportTarget('bob', this.game).snapshot.messages).toEqual([]);
+            });
+
+            it('says when the reported user was watching', function () {
+                this.game.watch('c', person('carol'));
+
+                expect(userReportTarget('carol', this.game).snapshot.role).toBe('spectator');
+            });
+
+            it('leaves the chat out for a user who is not in the game', function () {
+                expect(userReportTarget('dave', this.game).snapshot).toEqual({
+                    username: 'dave',
+                    gameName: 'Friendly'
+                });
+            });
         });
     });
 
@@ -605,6 +670,19 @@ describe('reports', function () {
 
             expect(reply).toHaveBeenCalledWith({ success: true });
             expect(this.server.pendingReports.size).toBe(0);
+        });
+
+        it('sends the game chat with a reported player', function () {
+            this.server.onReport(
+                this.socket,
+                { source: 'user', username: 'bob', reason: 'harassment', details: 'rude' },
+                vi.fn()
+            );
+
+            const { target } = this.server.gameSocket.send.mock.calls[0][1];
+            expect(target.snapshot.messages).toEqual([
+                expect.objectContaining({ from: 'bob', text: 'hi', reported: true })
+            ]);
         });
 
         it('only reports users who are in the game', function () {

@@ -6,6 +6,7 @@ const Spectator = require('./spectator.js');
 const Player = require('./player.js');
 
 const ReportContextMessages = 20;
+const PlayerReportMessages = 50;
 
 class GameChat {
     constructor(game) {
@@ -46,16 +47,28 @@ class GameChat {
         return {
             from: reported.from,
             fromId: reported.fromId,
-            messages: chat
-                .slice(Math.max(0, index - ReportContextMessages), index + 1)
-                .map((message) => ({
-                    id: message.id,
-                    from: message.from,
-                    text: message.message.slice(2).join(''),
-                    time: message.date,
-                    reported: message === reported
-                }))
+            messages: this.toReportMessages(
+                chat.slice(Math.max(0, index - ReportContextMessages), index + 1),
+                (message) => message === reported
+            )
         };
+    }
+
+    getPlayerReportMessages(username) {
+        return this.toReportMessages(
+            this.messages.filter((message) => message.type === 'chat').slice(-PlayerReportMessages),
+            (message) => message.from === username
+        );
+    }
+
+    toReportMessages(messages, isReported) {
+        return messages.map((message) => ({
+            id: message.id,
+            from: message.from,
+            text: message.message.slice(2).join(''),
+            time: message.date,
+            reported: isReported(message)
+        }));
     }
 
     getFormattedMessage(message) {

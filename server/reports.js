@@ -37,6 +37,9 @@ function parseReport(body) {
     if (details.length > MaxDetailsLength) {
         return { error: `Details can be at most ${MaxDetailsLength} characters` };
     }
+    if (body.source === 'user' && body.reason !== 'username' && !details) {
+        return { error: 'Say what the player did, so a moderator can look into it' };
+    }
 
     return { report: { reason: body.reason, details: details || null } };
 }
@@ -106,13 +109,21 @@ function userReportTarget(username, game) {
         return undefined;
     }
 
+    const player = playerInGame(game, username);
+    const snapshot = { username, gameName: game?.name };
+    if (player) {
+        snapshot.role =
+            game.spectators?.[username] || game.isSpectator?.(player) ? 'spectator' : 'player';
+        snapshot.messages = game.gameChat.getPlayerReportMessages(username);
+    }
+
     return {
         source: 'user',
         reference: username.toLowerCase(),
         reportedUsername: username,
-        reportedUserId: playerInGame(game, username)?.user?.id,
+        reportedUserId: player?.user?.id,
         gameId: game?.id,
-        snapshot: { username, gameName: game?.name }
+        snapshot
     };
 }
 
