@@ -328,6 +328,25 @@ describe('reports', function () {
             expect(reply).toHaveBeenCalledWith({ success: true });
         });
 
+        it('only sends the chat with a reported player until the game starts', async function () {
+            const game = new PendingGame(this.alice, { name: 'Friendly' });
+            game.newGame('a', this.alice, undefined, true);
+            game.join('b', person('bob'));
+            game.chat('bob', 'hello');
+            this.lobby.findGameForUser.mockReturnValue(game);
+            const request = { source: 'user', username: 'bob', reason: 'spam', details: 'spam' };
+
+            await this.lobby.onReport(this.socket, request, vi.fn());
+            game.started = true;
+            await this.lobby.onReport(this.socket, request, vi.fn());
+
+            const [before, after] = this.lobby.reportService.createReport.mock.calls.map(
+                ([report]) => report.snapshot
+            );
+            expect(before.messages).toEqual([expect.objectContaining({ text: 'hello' })]);
+            expect(after).toEqual({ username: 'bob', gameName: 'Friendly', role: 'player' });
+        });
+
         it('refuses a report without a reason', async function () {
             const reply = vi.fn();
 

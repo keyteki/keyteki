@@ -104,7 +104,7 @@ const playerInGame = (game, username) =>
     game?.players?.[username] ??
     game?.spectators?.[username];
 
-function userReportTarget(username, game) {
+function userReportTarget(username, game, { includeChat = true } = {}) {
     if (typeof username !== 'string' || !username || username.length > MaxUsernameLength) {
         return undefined;
     }
@@ -114,6 +114,8 @@ function userReportTarget(username, game) {
     if (player) {
         snapshot.role =
             game.spectators?.[username] || game.isSpectator?.(player) ? 'spectator' : 'player';
+    }
+    if (player && includeChat) {
         snapshot.messages = game.gameChat.getPlayerReportMessages(username);
     }
 
