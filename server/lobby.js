@@ -1316,7 +1316,8 @@ class Lobby {
         } else if (request.source === 'pendinggame' && game && !game.started) {
             target = chatReportTarget('pendinggame', game, request.messageId, username);
         } else if (request.source === 'user') {
-            target = userReportTarget(request.username, game);
+            // Once a game starts its chat is on the game node, and the lobby only has what was said before
+            target = userReportTarget(request.username, game, { includeChat: !game?.started });
         }
 
         reply(await this.fileReport({ username, id: socket.user.id }, target, report));

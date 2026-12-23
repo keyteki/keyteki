@@ -60,33 +60,28 @@ const sourceLabel = (report) => {
         case 'game':
             return `Chat in ${gameName ? `"${gameName}"` : 'a game'}`;
         default:
-            return gameName ? `Player in "${gameName}"` : 'Player';
+            if (!gameName) {
+                return 'Player';
+            }
+            return `${report.snapshot.role === 'spectator' ? 'Spectator' : 'Player'} in "${gameName}"`;
     }
 };
 
-const Snapshot = ({ report }) => {
-    // The reported message is the last, after the chat that led up to it
+const ChatSnapshot = ({ messages }) => {
+    // The latest chat matters most: a reported message is always the last
     const scrollToEnd = useCallback((list) => {
         if (list) {
             list.scrollTop = list.scrollHeight;
         }
     }, []);
-    const reportedDay = moment(report.snapshot.messages?.at(-1)?.time);
-
-    if (report.source === 'user') {
-        return (
-            <p className='text-sm text-ink-dim'>
-                Reported username: <span className='text-ink'>{report.snapshot.username}</span>
-            </p>
-        );
-    }
+    const reportedDay = moment(messages.at(-1)?.time);
 
     return (
         <ol
             ref={scrollToEnd}
             className='flex max-h-72 flex-col gap-0.5 overflow-y-auto border border-gold-hair bg-well p-2 text-sm'
         >
-            {report.snapshot.messages.map((message) => (
+            {messages.map((message) => (
                 <li
                     key={message.id}
                     className={classNames(
@@ -112,6 +107,29 @@ const Snapshot = ({ report }) => {
                 </li>
             ))}
         </ol>
+    );
+};
+
+const Snapshot = ({ report }) => {
+    const { username, gameName, messages } = report.snapshot;
+    if (report.source !== 'user') {
+        return <ChatSnapshot messages={messages} />;
+    }
+
+    return (
+        <>
+            <p className='text-sm text-ink-dim'>
+                Reported username: <span className='text-ink'>{username}</span>
+            </p>
+            {messages?.length > 0 && <ChatSnapshot messages={messages} />}
+            {gameName && !messages?.length && (
+                <p className='text-sm text-ink-faint'>
+                    {messages
+                        ? 'Nobody had chatted in this game when the report was sent.'
+                        : 'No chat was saved with this report.'}
+                </p>
+            )}
+        </>
     );
 };
 

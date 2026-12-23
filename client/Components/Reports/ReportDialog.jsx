@@ -34,6 +34,7 @@ const ReportDialog = ({ target, onClose }) => {
     const alreadyBlocked = useBlockedNames().has(target.username.toLowerCase());
     const [block, setBlock] = useState(!alreadyBlocked);
     const [isSending, setIsSending] = useState(false);
+    const needsDetails = target.source === 'user' && !!reason && reason !== 'username';
 
     const send = async () => {
         setIsSending(true);
@@ -69,7 +70,7 @@ const ReportDialog = ({ target, onClose }) => {
                     </Button>
                     <PendingButton
                         variant='danger'
-                        isDisabled={!reason || isSending}
+                        isDisabled={!reason || (needsDetails && !details.trim()) || isSending}
                         isPending={isSending}
                         onPress={send}
                     >
@@ -95,6 +96,11 @@ const ReportDialog = ({ target, onClose }) => {
                 />
                 <TextAreaField
                     label={t('Anything else a moderator should know')}
+                    description={
+                        needsDetails
+                            ? t('Say what the player did, so a moderator can look into it')
+                            : undefined
+                    }
                     value={details}
                     onValueChange={setDetails}
                     minRows={3}
