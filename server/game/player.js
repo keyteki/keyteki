@@ -46,6 +46,7 @@ class Player extends GameObject {
         this.disconnectedAt = null;
         this.lastEventAt = Date.now();
         this.inactive = false;
+        this.forcePassCount = 0;
 
         this.promptState = new PlayerPromptState(this);
     }

@@ -1422,5 +1422,10 @@
     "warningnotice.message": "Er hat hinzugefügt:",
     "warningnotice.next": "Bitte lies die <terms>Nutzungsbedingungen</terms> noch einmal. Wenn es wieder vorkommt, kannst du vom Chat ausgeschlossen oder dein Konto geschlossen werden.",
     "I understand": "Verstanden",
-    "privacy.warnings": "Wenn ein Moderator dich verwarnt, speichern wir die Verwarnung, den betroffenen Teil der Nutzungsbedingungen und eine eventuelle Nachricht ein Jahr lang, damit Moderatoren sie sehen können, falls du erneut gemeldet wirst."
+    "privacy.warnings": "Wenn ein Moderator dich verwarnt, speichern wir die Verwarnung, den betroffenen Teil der Nutzungsbedingungen und eine eventuelle Nachricht ein Jahr lang, damit Moderatoren sie sehen können, falls du erneut gemeldet wirst.",
+    "Claim Win": "Sieg beanspruchen",
+    "Claim the win?": "Den Sieg beanspruchen?",
+    "Your opponent has kept the game waiting too long. Claiming records a win for you and a loss for them.": "Dein Gegner lässt das Spiel zu lange warten. Wenn du den Sieg beanspruchst, wird für dich ein Sieg und für ihn eine Niederlage gewertet.",
+    "Keep waiting": "Weiter warten",
+    "Their opponent abandoned the game": "Der Gegner hat das Spiel verlassen"
 }

@@ -40,6 +40,8 @@ const DiscardOrder = require('./discardOrder');
 const GameStats = require('./GameStats');
 
 const abandonedAfter = 5 * 60 * 1000;
+const claimWinAfter = 5 * 60 * 1000;
+const claimWinAfterForcePasses = 2;
 
 /**
  * @import {EventName} from './Events/types');
@@ -146,8 +148,8 @@ class Game extends EventEmitter {
         // Server-side inactivity tracking: when the active player hasn't sent
         // any game commands for the threshold, the opponent can force-pass.
         this.inactivityThresholdMs = 5 * 60 * 1000; // 5 minutes
-        this.forcePassCount = 0; // how many times force-pass has been used
         this.forcePassAvailable = false; // non-blocking flag exposed in game state
+        this.abandonedBy = undefined;
     }
 
     /*
@@ -190,16 +192,147 @@ class Game extends EventEmitter {
 
         player.lastEventAt = Date.now();
 
-        // If the player was marked inactive and they just acted, clear the flag
-        if (player.inactive) {
-            player.inactive = false;
-            this.forcePassCount = 0;
-        }
+        // Any move ends a run of force-passed turns, whether or not the player was flagged at the time
+        player.inactive = false;
+        player.forcePassCount = 0;
 
         // If force-pass is available and the active player acts, cancel it
         if (this.forcePassAvailable && player === this.activePlayer) {
             this.forcePassAvailable = false;
         }
+
+        this.clearAbandonment(player);
+    }
+
+    /**
+     * What a player's move changes, to tell afterwards whether a command was one. A refused or empty command moves
+     * no prompt on and writes nothing to the log, so it doesn't show the player is still playing. Selecting cards
+     * doesn't either until the choice is made, on purpose: minutes spent picking keep the opponent waiting too.
+     */
+    moveMarker(playerName) {
+        const player = this.getPlayerByName(playerName);
+        if (!player) {
+            return undefined;
+        }
+
+        return { logLength: this.gameChat.messages.length, promptId: player.promptState.promptId };
+    }
+
+    noteMoveSince(playerName, marker) {
+        const player = this.getPlayerByName(playerName);
+        if (
+            player &&
+            marker &&
+            (player.promptState.promptId !== marker.promptId ||
+                this.gameChat.messages.length !== marker.logLength)
+        ) {
+            this.notePlayerEvent(playerName);
+        }
+    }
+
+    /**
+     * The player who has kept the game waiting long enough for their opponent to claim the win, if any. Only the
+     * time the game waits on a player counts, so being away during the opponent's turn costs nothing.
+     * @returns {Player|undefined}
+     */
+    findAbandonment(now = Date.now()) {
+        if (this.finishedAt || !this.started || this.challonge) {
+            return undefined;
+        }
+
+        return this.getPlayers().find((player) => {
+            const opponent = this.getOtherPlayer(player);
+            if (player.left || !opponent || opponent.left || opponent.disconnectedAt) {
+                return false;
+            }
+
+            // Checked whether or not the player is connected, so dropping out can't take back a claim already earned
+            if (
+                player === this.activePlayer &&
+                player.inactive &&
+                this.forcePassAvailable &&
+                player.forcePassCount >= claimWinAfterForcePasses &&
+                this.isIdle(player, 0, now)
+            ) {
+                return true;
+            }
+
+            if (!player.disconnectedAt || !player.awaitedSince) {
+                return false;
+            }
+
+            // A drop that took many players at once is the site's fault, so its time doesn't count
+            const since = Math.max(
+                player.disconnectedAt.getTime(),
+                player.awaitedSince,
+                this.router?.lastOutageAt ?? 0
+            );
+
+            return now - since >= claimWinAfter;
+        });
+    }
+
+    /**
+     * Whether the game has waited on a player for at least `threshold` ms without them acting. A player the game
+     * is not waiting on is never idle, so an opponent who sits on a reaction prompt can't make them look it.
+     */
+    isIdle(player, threshold, now = Date.now()) {
+        if (!player.awaitedSince) {
+            return false;
+        }
+
+        return now - Math.max(player.awaitedSince, player.lastEventAt || 0) >= threshold;
+    }
+
+    /**
+     * Called periodically by the game server sweep, after checkInactivity.
+     * @returns {Boolean} true if game state changed (caller should push state)
+     */
+    checkAbandonment() {
+        const player = this.findAbandonment();
+        if (player?.name === this.abandonedBy) {
+            return false;
+        }
+
+        this.abandonedBy = player?.name;
+        if (player && !player.abandonmentAnnounced) {
+            player.abandonmentAnnounced = true;
+            this.addAlert(
+                'warning',
+                '{0} has kept the game waiting too long. {1} may claim the win, or leave without a result.',
+                player,
+                this.getOtherPlayer(player)
+            );
+        }
+
+        return true;
+    }
+
+    clearAbandonment(player) {
+        player.abandonmentAnnounced = false;
+        if (this.abandonedBy === player.name) {
+            this.abandonedBy = undefined;
+        }
+    }
+
+    /**
+     * Game command: a player whose opponent has abandoned the game takes the win.
+     * @param {String} playerName
+     */
+    claimWin(playerName) {
+        const player = this.getPlayerByName(playerName);
+        const absent = this.findAbandonment();
+        if (!player || !absent || absent === player || absent.name !== this.abandonedBy) {
+            return;
+        }
+
+        this.addAlert(
+            'warning',
+            '{0} claims the win as {1} has abandoned the game',
+            player,
+            absent
+        );
+        this.recordWinner(player, 'abandoned');
     }
 
     /**
@@ -222,14 +355,11 @@ class Game extends EventEmitter {
             return false;
         }
 
-        const now = Date.now();
-        const lastEvent = activePlayer.lastEventAt || 0;
-
         // On the first detection use 5 min; on subsequent force-passed turns
         // trigger immediately (the client grays out the button for 5s instead).
-        const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
+        const threshold = activePlayer.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
 
-        if (now - lastEvent < threshold) {
+        if (!this.isIdle(activePlayer, threshold)) {
             return false;
         }
 
@@ -244,7 +374,7 @@ class Game extends EventEmitter {
 
         // Only show the alert on the first detection. On re-detection after a
         // force-pass the opponent already knows; just re-enable the button.
-        if (this.forcePassCount === 0) {
+        if (activePlayer.forcePassCount === 0) {
             this.addAlert(
                 'warning',
                 '{0} has been inactive for 5 minutes. {1} may force them to pass their turn, or leave the game without recording a loss.',
@@ -1031,19 +1161,6 @@ class Game extends EventEmitter {
         this.forcePassAvailable = false;
         this.loopGuard.reset();
 
-        // Give the active player a fresh timestamp so they aren't immediately
-        // flagged — unless they were already force-passed (inactive), in which
-        // case keep their old timestamp to enable immediate re-detection.
-        if (!this.activePlayer.inactive) {
-            this.activePlayer.lastEventAt = Date.now();
-        }
-
-        // If the active player was previously force-passed, check immediately
-        // so the opponent gets the button without waiting for the next sweep.
-        if (this.forcePassCount > 0 && this.activePlayer.inactive) {
-            this.checkInactivity();
-        }
-
         this.raiseEvent(EVENTS.onTurnStart, { player: this.activePlayer });
         this.activePlayer.beginRound();
         this.queueStep(new SimpleStep(this, () => this.finalizeBeginRound(0)));
@@ -1379,7 +1496,7 @@ class Game extends EventEmitter {
         const opponent = this.getPlayers().find((p) => p !== player);
         this.addAlert(
             'info',
-            '{0} has disconnected. {1} may wait for them to reconnect, or after 30 seconds may leave without recording a loss.',
+            '{0} has disconnected. {1} may wait for them to reconnect, or leave without a result.',
             player,
             opponent
         );
@@ -1442,6 +1559,10 @@ class Game extends EventEmitter {
         player.id = socket.id;
         player.socket = socket;
         player.disconnectedAt = undefined;
+        // Coming back takes back only a claim earned by being away, not one earned by idling
+        if (this.findAbandonment() !== player) {
+            this.clearAbandonment(player);
+        }
 
         this.jsonForUsers[player.name] = undefined;
 
@@ -1545,10 +1666,8 @@ class Game extends EventEmitter {
         }
 
         // Re-verify the active player is actually inactive right now
-        const now = Date.now();
-        const lastEvent = this.activePlayer.lastEventAt || 0;
-        const threshold = this.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
-        if (now - lastEvent < threshold) {
+        const threshold = this.activePlayer.forcePassCount > 0 ? 0 : this.inactivityThresholdMs;
+        if (!this.isIdle(this.activePlayer, threshold)) {
             this.forcePassAvailable = false;
             this.activePlayer.inactive = false;
             return;
@@ -1561,7 +1680,7 @@ class Game extends EventEmitter {
             this.activePlayer
         );
 
-        this.forcePassCount++;
+        this.activePlayer.forcePassCount++;
         this.forcePassAvailable = false;
 
         // Clear all remaining steps in the pipeline (cancels prompts a la manual mode)
@@ -1730,6 +1849,12 @@ class Game extends EventEmitter {
 
     continue() {
         this.pipeline.continue();
+
+        // A player force-passed before is idle as soon as the game waits on them, which is known only once the
+        // pipeline has set its prompts, so the opponent gets the button without waiting for the next sweep
+        if (this.activePlayer?.forcePassCount > 0) {
+            this.checkInactivity();
+        }
     }
 
     /*
@@ -1809,6 +1934,10 @@ class Game extends EventEmitter {
             this.timeLimit.checkForTimeLimitReached();
 
             return {
+                abandonedBy:
+                    this.abandonedBy && this.findAbandonment()?.name === this.abandonedBy
+                        ? this.abandonedBy
+                        : undefined,
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,

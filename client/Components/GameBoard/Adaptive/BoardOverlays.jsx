@@ -50,6 +50,7 @@ const nameOf = (player) => player?.user?.username ?? player?.name;
 const reasons = {
     keys: 'Forged three keys',
     concede: 'Their opponent conceded',
+    abandoned: 'Their opponent abandoned the game',
     clock: 'Their opponent ran out of time',
     'keys after time': 'Most keys when time was called',
     'amber after time': 'Most Æmber when time was called',

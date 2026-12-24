@@ -1,3 +1,10 @@
+const notGameActions = new Set([
+    'chat',
+    'toggleManualMode',
+    'toggleMuteSpectators',
+    'toggleOptionSetting'
+]);
+
 /**
  * The commands a client is allowed to send to a game. The game server only dispatches
  * messages to methods defined on this class, so anything added here is callable by any
@@ -22,6 +29,16 @@ class GameCommands {
             Object.hasOwn(GameCommands.prototype, command) &&
             typeof GameCommands.prototype[command] === 'function'
         );
+    }
+
+    /**
+     * Whether a command is a move in the game, so it shows the player is still playing. Chat and settings are not,
+     * or a stalling player could keep their opponent waiting by taunting them.
+     * @param {string} command
+     * @returns {boolean}
+     */
+    static isGameAction(command) {
+        return GameCommands.isCommand(command) && !notGameActions.has(command);
     }
 
     cardClicked(playerName, cardId, promptId) {
@@ -50,6 +67,10 @@ class GameCommands {
 
     clickProphecy(playerName, prophecyCardId) {
         return this.game.clickProphecy(playerName, prophecyCardId);
+    }
+
+    claimWin(playerName) {
+        return this.game.claimWin(playerName);
     }
 
     clickTide(playerName) {

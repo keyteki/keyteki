@@ -248,6 +248,20 @@ const MonthlyStats = ({ month, stats }) => {
                                     'Opponents conceded 1 game to you.',
                                     'Opponents conceded {{count}} games to you.'
                                 )}
+                        {stats.abandonedByOpponent > 0 &&
+                            ' ' +
+                                plural(
+                                    stats.abandonedByOpponent,
+                                    'Opponents abandoned 1 game to you.',
+                                    'Opponents abandoned {{count}} games to you.'
+                                )}
+                        {stats.abandonedByYou > 0 &&
+                            ' ' +
+                                plural(
+                                    stats.abandonedByYou,
+                                    'You abandoned 1 game.',
+                                    'You abandoned {{count}} games.'
+                                )}
                     </p>
                 </Section>
             </div>

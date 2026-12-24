@@ -1460,5 +1460,10 @@
     "warningnotice.message": "They added:",
     "warningnotice.next": "Please read the <terms>terms of use</terms> again. If it happens again, you may be stopped from chatting or your account may be closed.",
     "I understand": "I understand",
-    "privacy.warnings": "If a moderator warns you, we keep the warning, which part of the terms it was for and any message with it for a year, so that moderators can see it if you are reported again."
+    "privacy.warnings": "If a moderator warns you, we keep the warning, which part of the terms it was for and any message with it for a year, so that moderators can see it if you are reported again.",
+    "Claim Win": "Claim Win",
+    "Claim the win?": "Claim the win?",
+    "Your opponent has kept the game waiting too long. Claiming records a win for you and a loss for them.": "Your opponent has kept the game waiting too long. Claiming records a win for you and a loss for them.",
+    "Keep waiting": "Keep waiting",
+    "Their opponent abandoned the game": "Their opponent abandoned the game"
 }

@@ -120,6 +120,19 @@ describe('User stats', function () {
             expect(summary.concededByYou).toBe(2);
         });
 
+        it('should count abandoned games on both sides, as wins and losses', function () {
+            const summary = summarise([
+                game({ WinReason: 'abandoned' }),
+                game({ WinReason: 'abandoned', Won: false })
+            ]);
+
+            expect(summary.abandonedByOpponent).toBe(1);
+            expect(summary.abandonedByYou).toBe(1);
+            expect(summary.wins).toBe(1);
+            expect(summary.losses).toBe(1);
+            expect(summary.concededByOpponent).toBe(0);
+        });
+
         it('should find the longest win streak', function () {
             const results = [true, true, false, true, true, true, false, true];
             const summary = summarise(results.map((Won) => game({ Won })));
