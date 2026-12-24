@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { faBars, faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import Icon from '../Icon';
-import { RightMenu, ProfileMenu, LeftMenu } from '../../menus';
+import { RightMenu, ProfileMenu, LeftMenu, ReportsPath } from '../../menus';
 import LanguageSelector from './LanguageSelector';
 import ProfileDropdown from './ProfileDropdown';
 import ServerStatus from './ServerStatus';
@@ -45,6 +45,10 @@ const Navigation = ({ user, overBoard = false }) => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const lobby = useSelector((state) => state.lobby);
     const game = useSelector((state) => state.games);
+    const reportCount = useSelector((state) => state.lobby.reportCount);
+    const countOf = (menuItem) =>
+        menuItem.path === ReportsPath && user?.permissions?.canModerateChat ? reportCount : 0;
+    const withCount = (title, count) => (count > 0 ? `${title} (${count})` : title);
 
     useEffect(() => {
         setIsMenuOpen(false);
@@ -80,11 +84,14 @@ const Navigation = ({ user, overBoard = false }) => {
                 return children.length > 0 ? (
                     <NavDropdown
                         key={menuItem.title}
-                        title={t(menuItem.title)}
+                        title={withCount(
+                            t(menuItem.title),
+                            children.reduce((sum, child) => sum + countOf(child), 0)
+                        )}
                         isCurrent={children.some((child) => isCurrent(child.path))}
                         items={children.map((child) => ({
                             key: child.path,
-                            label: t(child.title),
+                            label: withCount(t(child.title), countOf(child)),
                             isCurrent: isCurrent(child.path)
                         }))}
                         onAction={navigate}

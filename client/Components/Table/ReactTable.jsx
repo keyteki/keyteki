@@ -530,8 +530,12 @@ function ReactTable({
                 ascending: t('{{name}}, ascending', { name }),
                 descending: t('{{name}}, descending', { name })
             };
+            const entries = Object.entries(labels);
+            if (column.meta?.sortDescFirst) {
+                entries.reverse();
+            }
 
-            return Object.entries(labels).map(([direction, label]) => ({
+            return entries.map(([direction, label]) => ({
                 id: `${column.id}:${direction}`,
                 label
             }));
@@ -642,6 +646,14 @@ function ReactTable({
                         }
                         onSortChange={(nextSort) => {
                             const nextDescriptor = normalizeSort(nextSort);
+                            if (
+                                nextDescriptor?.column &&
+                                nextDescriptor.column !== sortDescriptor?.column &&
+                                columnById[nextDescriptor.column]?.meta?.sortDescFirst
+                            ) {
+                                nextDescriptor.direction = 'descending';
+                            }
+
                             if (areSortDescriptorsEqual(sortDescriptor, nextDescriptor)) {
                                 return;
                             }

@@ -1,3 +1,7 @@
+{{- /* Not urlParse: Go rejects passwords that node-redis accepts. Takes host:port after the last @. */}}
+{{- $redisUrl := .Values.nodeConfig.redisUrl | default "redis://redis.shared-services.svc.cluster.local:6379" }}
+{{- $redisHostPort := regexReplaceAll "/.*$" (regexReplaceAll "^.*@" (regexReplaceAll "^[a-z]+://" $redisUrl "") "") "" }}
+{{- $redisHost := split ":" $redisHostPort }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -28,6 +32,18 @@ spec:
                 deployTime: {{ .Values.deployTime | default "0" | quote }}
         spec:
             terminationGracePeriodSeconds: 7200
+            # NOAUTH means Redis is up and only wants a password, so this needs no secrets
+            initContainers:
+                - name: wait-for-redis
+                  image: redis:7
+                  imagePullPolicy: IfNotPresent
+                  command:
+                      - sh
+                      - -c
+                      - |
+                          until timeout 3 redis-cli -h {{ $redisHost._0 }} -p {{ $redisHost._1 | default "6379" }} ping 2>&1 | grep -qE 'PONG|NOAUTH'; do
+                              echo 'Waiting for redis...'; sleep 2
+                          done
             containers:
                 - name: keyteki-node
                   image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}'

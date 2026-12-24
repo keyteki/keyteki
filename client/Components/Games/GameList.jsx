@@ -177,7 +177,7 @@ const OpenGame = ({
                             {t('Join')}
                         </GameActionButton>
                     )}
-                    {isStarting && canWatch && (
+                    {canWatch && (
                         <GameActionButton
                             size='sm'
                             quiet

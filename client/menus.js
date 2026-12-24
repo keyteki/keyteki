@@ -14,8 +14,11 @@ export const AdminSections = [
     { key: 'nodes', path: '/nodes', title: 'Nodes', permission: 'canManageNodes' },
     { key: 'banlist', path: '/banlist', title: 'Ban List', permission: 'canManageBanlist' },
     { key: 'motd', path: '/admin/motd', title: 'Motd', permission: 'canManageMotd' },
-    { key: 'banners', path: '/admin/banners', title: 'Banners', permission: 'canManageBanners' }
+    { key: 'banners', path: '/admin/banners', title: 'Banners', permission: 'canManageBanners' },
+    { key: 'reports', path: '/admin/reports', title: 'Reports', permission: 'canModerateChat' }
 ];
+
+export const ReportsPath = '/admin/reports';
 
 /**
  * @type {MenuItem[]} The list of menu items for the left side menu
@@ -35,7 +38,8 @@ export const LeftMenu = [
         childItems: [
             { path: '/how-to-play', title: 'How To Play' },
             { path: '/about', title: 'About' },
-            { path: '/privacy', title: 'Privacy Policy' }
+            { path: '/privacy', title: 'Privacy Policy' },
+            { path: '/terms', title: 'Terms of Use' }
         ]
     },
     {

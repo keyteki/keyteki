@@ -94,6 +94,21 @@ const Privacy = () => {
                             altogether at our discretion.
                         </Trans>
                     </p>
+                    <p>
+                        <Trans i18nKey='privacy.reports'>
+                            When you report a message or a player, we store your report, the
+                            reported message or username and the chat before it, so that a moderator
+                            can look at it. Reports are deleted six months after a moderator
+                            dismisses them, or a year after they act on them.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans i18nKey='privacy.warnings'>
+                            If a moderator warns you, we keep the warning, which part of the terms
+                            it was for and any message with it for a year, so that moderators can
+                            see it if you are reported again.
+                        </Trans>
+                    </p>
                 </div>
             </Frame>
         </Page>

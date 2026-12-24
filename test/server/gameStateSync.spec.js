@@ -50,7 +50,8 @@ describe('sending game state', function () {
             gameChat: { messages: [] },
             playersAndSpectators: { player1 },
             commands: { cardClicked: () => {} },
-            notePlayerEvent: () => {},
+            moveMarker: () => {},
+            noteMoveSince: () => {},
             continue: () => {},
             getPlayersAndSpectators: () => game.playersAndSpectators,
             getState: () => ({

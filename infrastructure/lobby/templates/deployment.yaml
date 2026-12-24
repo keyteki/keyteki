@@ -1,3 +1,9 @@
+{{- /* Not urlParse: Go rejects passwords that node-redis accepts. Takes host:port after the last @. */}}
+{{- $redisUrl := .Values.nodeConfig.redisUrl | default "redis://redis.shared-services.svc.cluster.local:6379" }}
+{{- $redisHostPort := regexReplaceAll "/.*$" (regexReplaceAll "^.*@" (regexReplaceAll "^[a-z]+://" $redisUrl "") "") "" }}
+{{- $redisHost := split ":" $redisHostPort }}
+{{- $dbHost := .Values.nodeConfig.dbHost | default "postgres.shared-services.svc.cluster.local" }}
+{{- $dbPort := .Values.nodeConfig.dbPort | default 5432 }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,12 +23,48 @@ spec:
                 #prettier-ignore
                 deployTime: {{ .Values.deployTime | default "0" | quote }}
         spec:
+            # NOAUTH means Redis is up and only wants a password, so these need no secrets
+            initContainers:
+                - name: wait-for-postgres
+                  image: postgres:16
+                  imagePullPolicy: IfNotPresent
+                  command:
+                      - sh
+                      - -c
+                      - |
+                          until pg_isready -h {{ $dbHost }} -p {{ $dbPort }} -t 3; do
+                              echo 'Waiting for postgres...'; sleep 2
+                          done
+                - name: wait-for-redis
+                  image: redis:7
+                  imagePullPolicy: IfNotPresent
+                  command:
+                      - sh
+                      - -c
+                      - |
+                          until timeout 3 redis-cli -h {{ $redisHost._0 }} -p {{ $redisHost._1 | default "6379" }} ping 2>&1 | grep -qE 'PONG|NOAUTH'; do
+                              echo 'Waiting for redis...'; sleep 2
+                          done
             containers:
                 - name: keyteki-lobby
                   image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}'
                   imagePullPolicy: Always
                   ports:
                       - containerPort: 80
+                  readinessProbe:
+                      httpGet:
+                          path: /health
+                          port: 80
+                      initialDelaySeconds: 5
+                      periodSeconds: 10
+                      failureThreshold: 3
+                  livenessProbe:
+                      httpGet:
+                          path: /health
+                          port: 80
+                      initialDelaySeconds: 60
+                      periodSeconds: 10
+                      failureThreshold: 6
                   env:
                       - name: NODE_CONFIG
                         valueFrom:

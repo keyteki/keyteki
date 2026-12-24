@@ -4,11 +4,18 @@ import { api } from '../api';
 
 const userSlice = createSlice({
     name: 'user',
-    initialState: { blockList: [] },
+    initialState: { blockList: [], blockedFormerNames: {} },
     reducers: {
         clearBlockListStatus: (state) => {
             state.blockListAdded = false;
             state.blockListDeleted = false;
+        },
+        // Chat already on screen still carries a blocked player's old names
+        blockedPlayerRenamed: (state, action) => {
+            const { from, to } = action.payload;
+            const former = state.blockedFormerNames[from] || [];
+            delete state.blockedFormerNames[from];
+            state.blockedFormerNames[to] = [...new Set([from, ...former])];
         },
         clearSessionStatus: (state) => {
             state.sessionRemoved = false;
@@ -36,7 +43,7 @@ const userSlice = createSlice({
             })
             .addMatcher(api.endpoints.addBlockListEntry.matchFulfilled, (state, action) => {
                 state.blockListAdded = true;
-                if (state.blockList) {
+                if (state.blockList && action.payload.success) {
                     state.blockList.push(action.payload.username);
                 }
             })

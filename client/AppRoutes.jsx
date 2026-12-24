@@ -22,9 +22,11 @@ import Patreon from './pages/Patreon';
 import Privacy from './pages/Privacy';
 import Profile from './pages/Profile';
 import Register from './pages/Register';
+import ReportsAdmin from './pages/ReportsAdmin';
 import ResetPassword from './pages/ResetPassword';
 import Security from './pages/Security.jsx';
 import Stats from './pages/Stats';
+import Terms from './pages/Terms';
 import TournamentLobby from './Components/Games/TournamentLobby';
 import Unauthorised from './pages/Unauthorised';
 import Unsubscribe from './pages/Unsubscribe';
@@ -96,6 +98,7 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route path='/users' element={requirePermission('canManageUsers', <UserAdmin />)} />
             <Route path='/nodes' element={requirePermission('canManageNodes', <NodesAdmin />)} />
             <Route path='/privacy' element={<Privacy />} />
+            <Route path='/terms' element={<Terms />} />
             <Route
                 path='/banlist'
                 element={requirePermission(
@@ -107,6 +110,10 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route
                 path='/admin/banners'
                 element={requirePermission('canManageBanners', <BannersAdmin />)}
+            />
+            <Route
+                path='/admin/reports'
+                element={requirePermission('canModerateChat', <ReportsAdmin />)}
             />
             <Route
                 path='/patreon'

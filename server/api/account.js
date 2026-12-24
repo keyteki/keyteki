@@ -10,6 +10,8 @@ const { createCanvas, loadImage } = require('canvas');
 const logger = require('../log.js');
 const { wrapAsync } = require('../util.js');
 const UserService = require('../services/UserService');
+const { validateUserName } = require('../usernames');
+const { CurrentTermsVersion } = require('../terms');
 const ConfigService = require('../services/ConfigService');
 const BanlistService = require('../services/BanlistService');
 const PatreonService = require('../services/PatreonService');
@@ -69,22 +71,6 @@ function isValidImage(base64Image) {
     const buffer = Buffer.from(base64Image, 'base64');
 
     return buffer.toString('hex', 0, 4) === '89504e47' || buffer.toString('hex', 0, 2) === 'ffd8';
-}
-
-function validateUserName(username) {
-    if (!username) {
-        return 'You must specify a username';
-    }
-
-    if (username.length < 3 || username.length > 15) {
-        return 'Username must be at least 3 characters and no more than 15 characters long';
-    }
-
-    if (!username.match(/^[A-Za-z0-9_-]+$/)) {
-        return 'Usernames must only use the characters a-z, 0-9, _ and -';
-    }
-
-    return undefined;
 }
 
 function validateEmail(email) {
@@ -282,7 +268,8 @@ module.exports.init = function (server, options) {
                 avatar: req.body.username,
                 email: req.body.email,
                 challonge: req.body.challonge,
-                registerIp: ip
+                registerIp: ip,
+                termsVersion: CurrentTermsVersion
             };
 
             if (configService.getValueForSection('lobby', 'requireActivation')) {
@@ -447,6 +434,21 @@ module.exports.init = function (server, options) {
             }
 
             user.tokens = [];
+
+            res.send({ success: true });
+        })
+    );
+
+    server.post(
+        '/api/account/terms',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async (req, res) => {
+            const user = await userService.getFullUserByUsername(req.user.username);
+            if (!user) {
+                return res.status(404).send({ success: false, message: 'User not found' });
+            }
+
+            await userService.acceptTerms(user.id, CurrentTermsVersion);
 
             res.send({ success: true });
         })
@@ -793,6 +795,14 @@ module.exports.init = function (server, options) {
             }
 
             if (user.username !== userToSet.username) {
+                // Games know their players by name, so a player renamed mid-game couldn't get back in
+                if (options.isUserInGame?.(user.username)) {
+                    return res.send({
+                        success: false,
+                        message: "You can't change your username while you're in a game"
+                    });
+                }
+
                 const userTest = await userService.doesUserExist(userToSet.username);
                 if (userTest) {
                     return res.send({
@@ -872,6 +882,7 @@ module.exports.init = function (server, options) {
             }
 
             const isChangingUsername = user.username !== userToSet.username;
+            const oldUsername = user.username;
 
             user = user.getDetails();
 
@@ -894,6 +905,14 @@ module.exports.init = function (server, options) {
             }
 
             await userService.update(user);
+
+            if (isChangingUsername) {
+                try {
+                    await userService.moveBlocklistEntries(oldUsername, user.username);
+                } catch (err) {
+                    logger.error('Failed to move blocks to a new username', err);
+                }
+            }
 
             const updatedUser = await userService.getUserById(user.id);
             const safeUser = updatedUser.getWireSafeDetails();

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import moment from 'moment';
 import classNames from 'classnames';
 import { Button } from '@heroui/react';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 
 import Icon from '../Icon';
@@ -29,7 +30,8 @@ const LobbyChat = ({
     isModerator,
     onlineNames,
     onSendMessage,
-    onRemoveMessageClick
+    onRemoveMessageClick,
+    onReportMessageClick
 }) => {
     const { t } = useTranslation();
 
@@ -105,6 +107,9 @@ const LobbyChat = ({
             messageText = getMessageWithLinks(message.message);
         }
 
+        const canReport =
+            username && message.id && message.user.username !== username && !message.deleted;
+
         return (
             <div
                 key={message.id ?? message.time}
@@ -122,18 +127,32 @@ const LobbyChat = ({
                     </time>
                 )}
                 <span className='min-w-0 wrap-anywhere'>{messageText}</span>
-                {isModerator && !message.deleted && (
-                    <Button
-                        isIconOnly
-                        size='sm'
-                        variant='ghost'
-                        aria-label={t('Remove message')}
-                        className='ms-auto h-6 w-6 min-w-6 shrink-0 text-danger focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:hover)]:opacity-0'
-                        onPress={() => onRemoveMessageClick(message.id)}
-                    >
-                        <Icon icon={faTimes} />
-                    </Button>
-                )}
+                <span className='ms-auto flex shrink-0 focus-within:opacity-100 group-hover/line:opacity-100 [@media(hover:hover)]:opacity-0'>
+                    {canReport && (
+                        <Button
+                            isIconOnly
+                            size='sm'
+                            variant='ghost'
+                            aria-label={t('Report message')}
+                            className='h-6 w-6 min-w-6 text-ink-faint'
+                            onPress={() => onReportMessageClick(message)}
+                        >
+                            <Icon icon={faFlag} />
+                        </Button>
+                    )}
+                    {isModerator && !message.deleted && (
+                        <Button
+                            isIconOnly
+                            size='sm'
+                            variant='ghost'
+                            aria-label={t('Remove message')}
+                            className='h-6 w-6 min-w-6 text-danger'
+                            onPress={() => onRemoveMessageClick(message.id)}
+                        >
+                            <Icon icon={faTimes} />
+                        </Button>
+                    )}
+                </span>
             </div>
         );
     };

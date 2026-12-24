@@ -5,6 +5,8 @@ import {
     faCircleInfo,
     faTriangleExclamation
 } from '@fortawesome/free-solid-svg-icons';
+import { faFlag } from '@fortawesome/free-regular-svg-icons';
+import { Button } from '@heroui/react';
 import classNames from 'classnames';
 import React, { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -265,8 +267,10 @@ const Message = memo(function Message({
     showTimes,
     arrive,
     onCardMouseOver,
-    onCardMouseOut
+    onCardMouseOut,
+    onReport
 }) {
+    const { t } = useTranslation();
     // Decided once, when it first shows, so a re-render part way through never cuts the fade short
     const [arriving] = useState(arrive);
     const fragments = Object.values(message.message || {});
@@ -286,12 +290,14 @@ const Message = memo(function Message({
 
     if (sender) {
         const text = fragments.slice(fragments.indexOf(sender) + 1);
+        const canReport =
+            onReport && username && message.id && !message.pending && sender.name !== username;
 
         return (
             <div
                 {...row}
                 data-log-sender=''
-                className={classNames('flex gap-2 py-1 leading-[1.2rem]', {
+                className={classNames('group/line flex gap-2 py-1 leading-[1.2rem]', {
                     '-mx-2 bg-quiet px-2': sender.name === username,
                     'opacity-60': message.pending,
                     'chat-arrive': arriving
@@ -318,6 +324,26 @@ const Message = memo(function Message({
                         <MessageText message={text} {...hover} />
                     </span>
                 </div>
+                {canReport && (
+                    <Button
+                        isIconOnly
+                        size='sm'
+                        variant='ghost'
+                        aria-label={t('Report message')}
+                        className='h-6 w-6 min-w-6 shrink-0 text-ink-faint focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:hover)]:opacity-0'
+                        onPress={() =>
+                            onReport({
+                                messageId: message.id,
+                                username: sender.name,
+                                text: text
+                                    .filter((fragment) => typeof fragment === 'string')
+                                    .join('')
+                            })
+                        }
+                    >
+                        <Icon icon={faFlag} />
+                    </Button>
+                )}
             </div>
         );
     }
@@ -351,7 +377,8 @@ const Messages = ({
     showTimes = false,
     arriveFrom = Infinity,
     onCardMouseOver,
-    onCardMouseOut
+    onCardMouseOut,
+    onReport
 }) => {
     const username = useSelector((state) => state.account.user?.username);
 
@@ -367,6 +394,7 @@ const Messages = ({
                     arrive={index >= arriveFrom}
                     onCardMouseOver={onCardMouseOver}
                     onCardMouseOut={onCardMouseOut}
+                    onReport={onReport}
                 />
             ))}
         </>

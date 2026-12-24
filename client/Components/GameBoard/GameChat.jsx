@@ -156,6 +156,7 @@ const GameChat = ({
     onUnreadChange,
     onCardMouseOver,
     onCardMouseOut,
+    onReport,
     drawerRef,
     animate = false
 }) => {
@@ -337,6 +338,7 @@ const GameChat = ({
                                 arriveFrom={arriveFrom}
                                 onCardMouseOver={onCardMouseOver}
                                 onCardMouseOut={onCardMouseOut}
+                                onReport={onReport}
                             />
                         </ChatArea>
                     </div>

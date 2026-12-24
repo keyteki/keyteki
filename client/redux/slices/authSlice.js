@@ -46,9 +46,13 @@ const authSlice = createSlice({
             state.user = undefined;
             state.username = undefined;
             state.expired = !!action.payload?.expired || undefined;
+            state.renamedTo = action.payload?.renamedTo;
         },
         expiryNoticed: (state) => {
             state.expired = undefined;
+        },
+        renameNoticed: (state) => {
+            state.renamedTo = undefined;
         }
     }
 });

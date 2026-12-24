@@ -65,6 +65,10 @@ class Server {
         );
         app.use(passport.initialize());
 
+        app.get('/health', (req, res) => {
+            res.json({ status: 'ok' });
+        });
+
         // Only trust the X-Forwarded-* headers added by our own reverse proxy (Traefik), so clients
         // can't spoof their IP address to get around bans and rate limits
         app.set('trust proxy', this.configService.getValueForSection('lobby', 'trustProxy') ?? 1);
