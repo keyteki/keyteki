@@ -135,7 +135,7 @@
             "minimatch": "^11.0.8"
         },
         "cross-spawn": "^7.1.2",
-        "ws": "^8.23.2"
+        "ws": "^8.23.4"
     },
     "devDependencies": {
         "@eslint-react/eslint-plugin": "^5.30.8",
